@@ -4,7 +4,7 @@ and backups stay current."""
 
 import os
 
-import FusionExport as fe
+import FusionLifeboat as fe
 
 DESIGN_FMT = {"f3d": True, "step": True, "dxf": False, "pdf": True, "dwg": False}
 

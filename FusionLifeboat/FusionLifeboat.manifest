@@ -1,0 +1,13 @@
+{
+	"autodeskProduct":	"Fusion",
+	"type":	"addin",
+	"id":	"c24807d9-cbcf-4d32-962d-7520b3f74b1b",
+	"author":	"xTremePower (based on fusion-export by Thomas Kroll)",
+	"description":	{
+		"":	"Reliable bulk backup of Autodesk Fusion designs and drawings (f3d/f3z, STEP, sketch DXF, drawing PDF/DWG). Not affiliated with Autodesk."
+	},
+	"version":	"0.2.0",
+	"runOnStartup":	true,
+	"supportedOS":	"windows|mac",
+	"editEnabled":	true
+}

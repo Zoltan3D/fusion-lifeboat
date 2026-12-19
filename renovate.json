@@ -1,7 +1,7 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended"],
-  "timezone": "Europe/Berlin",
+  "timezone": "Europe/Paris",
   "schedule": ["* 0-5 * * 1"],
   "dependencyDashboard": true,
   "automerge": false,

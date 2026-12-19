@@ -1,7 +1,7 @@
 """Content profiles replace the format checkboxes for the common cases. A profile that claims to
 be a complete backup must cover every kind of file the add-in can export."""
 
-import FusionExport as fe
+import FusionLifeboat as fe
 
 KINDS = {applies for _, _, _, applies in fe.FORMATS}
 

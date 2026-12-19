@@ -4,5 +4,5 @@ __pycache__/
 .venv/
 dist/
 # written by the add-in at runtime
-FusionExport/settings.json
-FusionExport/panels.txt
+FusionLifeboat/settings.json
+FusionLifeboat/panels.txt

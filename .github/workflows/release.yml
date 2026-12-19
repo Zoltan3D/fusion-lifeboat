@@ -43,9 +43,9 @@ jobs:
         run: |
           ver=${GITHUB_REF_NAME#v}
           mkdir dist
-          cp README.md CHANGELOG.md LICENSE FusionExport/
-          zip -r -X "dist/FusionExport-$ver.zip" FusionExport -x 'FusionExport/settings.json'
-          cd dist && sha256sum FusionExport-* > SHA256SUMS
+          cp README.md CHANGELOG.md LICENSE FusionLifeboat/
+          zip -r -X "dist/FusionLifeboat-$ver.zip" FusionLifeboat -x 'FusionLifeboat/settings.json'
+          cd dist && sha256sum FusionLifeboat-* > SHA256SUMS
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-checksums: dist/SHA256SUMS

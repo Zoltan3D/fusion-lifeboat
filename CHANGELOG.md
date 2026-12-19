@@ -9,6 +9,19 @@ the change) are credited at the end of their line as `(#N, thanks @handle)`.
 
 ## [Unreleased]
 
+### Changed
+
+- Forked from fusion-export 0.1.1 and renamed to Fusion Lifeboat: add-in folder and files
+  `FusionLifeboat`, new manifest ID, new command and event IDs (so it can run next to
+  fusion-export), metadata folder `.fusion-lifeboat/`, update check against
+  `xTremePower/fusion-lifeboat`.
+- Added NOTICE.md (origin, modifications, additional GPL terms) and docs/PLAN.md.
+
+## Earlier history (fusion-export by Thomas Kroll)
+
+The entries below are fusion-export's own releases, kept unchanged. "Fusion Export" and
+`.fusion-export/` there are the names Fusion Lifeboat replaced.
+
 ## [0.1.1] - 2026-12-01
 
 ### Fixed

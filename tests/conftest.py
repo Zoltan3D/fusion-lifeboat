@@ -20,4 +20,4 @@ for sub in ("core", "fusion", "drawing"):
     sys.modules[f"adsk.{sub}"] = module
 sys.modules["adsk"] = adsk
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "FusionExport"))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "FusionLifeboat"))

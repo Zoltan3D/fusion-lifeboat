@@ -1,12 +1,16 @@
-"""Fusion add-in: bulk export of designs and drawings.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Fusion Lifeboat by xTremePower. Not affiliated with Autodesk.
+# Based on fusion-export, Copyright (C) 2026 Thomas Kroll.
+# Modifications Copyright (C) 2026 xTremePower. See NOTICE.md.
+"""Fusion Lifeboat: reliable bulk backup of Fusion designs and drawings.
 
-Adds "Fusion Export" to Utilities > Add-Ins. The dialog exports the active document, the folder
+Adds "Fusion Lifeboat" to Utilities > Add-Ins. The dialog exports the active document, the folder
 open in the Data Panel, the active document's project, ticked projects or everything, with or
 without subfolders, as Fusion archive (.f3d, or .f3z with external references), STEP, sketch DXF
 and drawing PDF/DWG.
 
 Files land in <target>/<hub>/<project>/<folders>/, so partial exports merge into one tree, or,
-with "Keep cloud folder path" off, straight in <target>. <target>/.fusion-export/ holds:
+with "Keep cloud folder path" off, straight in <target>. <target>/.fusion-lifeboat/ holds:
   export-state.json  cloud version and exported formats per file: a design is exported again
                      when its cloud version changed, otherwise only missing formats are added
   scan-cache.json    file lists of earlier scans, so a scope can be exported without a new scan
@@ -30,16 +34,16 @@ import adsk.core
 import adsk.drawing
 import adsk.fusion
 
-CMD_ID = "thomasFusionExport"
-EVENT_ID = "thomasFusionExportRun"
-UPDATE_EVENT_ID = "thomasFusionExportUpdate"
-REPO = "nofuturekid/fusion-export"
+CMD_ID = "xtremepowerFusionLifeboat"
+EVENT_ID = "xtremepowerFusionLifeboatRun"
+UPDATE_EVENT_ID = "xtremepowerFusionLifeboatUpdate"
+REPO = "xTremePower/fusion-lifeboat"
 ADDIN_DIR = os.path.dirname(os.path.abspath(__file__))
 CHECK_INTERVAL = 24 * 3600  # seconds between update checks
 
 MAX_NAME = 80  # keep Windows paths below 260 characters
 SETTINGS = os.path.join(os.path.dirname(__file__), "settings.json")
-META_DIR = ".fusion-export"  # in the target folder: state, scan cache and log
+META_DIR = ".fusion-lifeboat"  # in the target folder: state, scan cache and log
 STATE_FILE = "export-state.json"
 CACHE_FILE = "scan-cache.json"
 LOG_FILE = "export-log.txt"
@@ -207,7 +211,7 @@ def save_json(path, data):
 
 
 def meta_path(root, name):
-    """Path of a metadata file in <root>/.fusion-export/. Files from versions that kept them
+    """Path of a metadata file in <root>/.fusion-lifeboat/. Files from versions that kept them
     in <root> itself are moved there."""
     folder = os.path.join(root, META_DIR)
     os.makedirs(folder, exist_ok=True)
@@ -572,7 +576,7 @@ def parse_version(text):
 
 
 def installed_version():
-    return load_json(os.path.join(ADDIN_DIR, "FusionExport.manifest"), {}).get("version", "0.0.0")
+    return load_json(os.path.join(ADDIN_DIR, "FusionLifeboat.manifest"), {}).get("version", "0.0.0")
 
 
 def is_newer(candidate, current):
@@ -599,7 +603,7 @@ def checksum_for(sums_text, filename):
 
 
 def fetch(url, timeout=20):
-    req = urllib.request.Request(url, headers={"User-Agent": "fusion-export-addin"})
+    req = urllib.request.Request(url, headers={"User-Agent": "fusion-lifeboat-addin"})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         return resp.read()
 
@@ -614,7 +618,7 @@ def latest_release():
 def install_release(version, assets):
     """Download, verify and unpack the release zip over the add-in folder. settings.json
     stays. The new code runs after a Fusion restart."""
-    zip_name = f"FusionExport-{version}.zip"
+    zip_name = f"FusionLifeboat-{version}.zip"
     if zip_name not in assets or "SHA256SUMS" not in assets:
         raise RuntimeError(f"release {version} lacks {zip_name} or SHA256SUMS")
     expected = checksum_for(fetch(assets["SHA256SUMS"]).decode(), zip_name)
@@ -630,8 +634,8 @@ def install_release(version, assets):
                 if member.startswith("/") or ".." in member.split("/"):
                     raise RuntimeError(f"unsafe path in archive: {member}")
             z.extractall(tmp)
-        src = os.path.join(tmp, "FusionExport")
-        manifest = load_json(os.path.join(src, "FusionExport.manifest"), {})
+        src = os.path.join(tmp, "FusionLifeboat")
+        manifest = load_json(os.path.join(src, "FusionLifeboat.manifest"), {})
         if manifest.get("version") != version:
             raise RuntimeError("archive does not hold the expected version")
         shutil.copytree(src, ADDIN_DIR, dirs_exist_ok=True)
@@ -668,12 +672,12 @@ class UpdateHandler(adsk.core.CustomEventHandler):
             if len(notes) > 1200:
                 notes = notes[:1200] + " ..."
             answer = ui.messageBox(
-                f"Fusion Export {version} is available (installed: {installed_version()}).\n\n"
+                f"Fusion Lifeboat {version} is available (installed: {installed_version()}).\n\n"
                 f"{notes}\n\n"
                 "Yes = Install now (takes effect after restarting Fusion)\n"
                 "No = Later (asks again tomorrow)\n"
                 "Cancel = Skip this version",
-                "Fusion Export update",
+                "Fusion Lifeboat update",
                 adsk.core.MessageBoxButtonTypes.YesNoCancelButtonType,
             )
             if answer == adsk.core.DialogResults.DialogCancel:
@@ -682,7 +686,7 @@ class UpdateHandler(adsk.core.CustomEventHandler):
                 save_settings(settings)
             elif answer == adsk.core.DialogResults.DialogYes:
                 install_release(version, info["assets"])
-                ui.messageBox(f"Fusion Export {version} is installed. Restart Fusion to use it.")
+                ui.messageBox(f"Fusion Lifeboat {version} is installed. Restart Fusion to use it.")
         except Exception:
             ui.messageBox("Update failed, nothing changed:\n" + traceback.format_exc())
 
@@ -972,7 +976,7 @@ def run(context):
         if not cmd_def:
             cmd_def = ui.commandDefinitions.addButtonDefinition(
                 CMD_ID,
-                "Fusion Export",
+                "Fusion Lifeboat",
                 "Export the active document, a folder, projects or everything as Fusion "
                 "archive, STEP, sketch DXF and drawing PDF/DWG.",
                 os.path.join(os.path.dirname(__file__), "resources"),
@@ -987,7 +991,7 @@ def run(context):
                 control.isPromoted = True
         check_in_background()
     except Exception:
-        ui.messageBox("Fusion Export failed to start:\n" + traceback.format_exc())
+        ui.messageBox("Fusion Lifeboat failed to start:\n" + traceback.format_exc())
 
 
 def is_addin_panel(panel_id):

@@ -1,6 +1,6 @@
 #!/bin/sh
 # Print the CHANGELOG.md section for a release tag (vX.Y.Z or X.Y.Z).
-# Fails unless FusionExport.manifest and pyproject.toml have that version and CHANGELOG.md has
+# Fails unless FusionLifeboat.manifest and pyproject.toml have that version and CHANGELOG.md has
 # a "## [X.Y.Z]" heading with content below it. Used by the release workflow.
 set -eu
 cd "$(dirname "$0")/.."

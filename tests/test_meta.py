@@ -1,13 +1,13 @@
-"""Metadata lives in <target>/.fusion-export/ so the export tree only holds exported files."""
+"""Metadata lives in <target>/.fusion-lifeboat/ so the export tree only holds exported files."""
 
 import os
 
-import FusionExport as fe
+import FusionLifeboat as fe
 
 
 def test_metadata_goes_into_its_own_folder(tmp_path):
     path = fe.meta_path(str(tmp_path), fe.STATE_FILE)
-    assert path == os.path.join(str(tmp_path), ".fusion-export", fe.STATE_FILE)
+    assert path == os.path.join(str(tmp_path), ".fusion-lifeboat", fe.STATE_FILE)
     assert os.path.isdir(os.path.dirname(path))
 
 
@@ -21,7 +21,7 @@ def test_metadata_from_older_versions_is_moved_not_lost(tmp_path):
 
 
 def test_existing_metadata_folder_wins_over_a_stray_old_file(tmp_path):
-    meta = tmp_path / ".fusion-export"
+    meta = tmp_path / ".fusion-lifeboat"
     meta.mkdir()
     (meta / fe.STATE_FILE).write_text('{"new": 1}')
     (tmp_path / fe.STATE_FILE).write_text('{"old": 1}')

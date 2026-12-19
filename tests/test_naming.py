@@ -1,7 +1,7 @@
 """Names in the export tree. They decide where files land and whether a later run finds them
 again, so they must be stable and safe to use from a shell and on Windows."""
 
-import FusionExport as fe
+import FusionLifeboat as fe
 
 
 def test_apostrophes_are_dropped_so_paths_work_in_shells():
