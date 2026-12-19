@@ -3,12 +3,12 @@
 ## Monitor (available now, read only)
 
 The monitor ships inside the add-in, in `FusionLifeboat/monitor/`, in two forms:
-`FusionLifeboat-Window.ps1`, a small Windows window (Windows Forms, no install, no console)
+`FusionLifeboat-Viewer.ps1`, a small Windows window (Windows Forms, no install, no console)
 that the add-in opens, and `FusionLifeboat-Monitor.ps1` / `Monitor.cmd`, the same in a console.
 Before opening it, the add-in removes the "downloaded from the internet" mark from its own
 monitor files (like Windows' `Unblock-File`), so Windows does not ask to confirm. The panel opens it when a
 backup starts (setting *Open the monitor window when a backup starts*) and with the button
-**Open monitor window**; it never opens a second one. `Monitor.cmd` opens a console window that shows the backup live, from **outside** Fusion.
+**Monitor** (or **Catalog**); it never opens a second one. `Monitor.cmd` opens a console window that shows the backup live, from **outside** Fusion.
 While Fusion opens or exports a big design it freezes completely, its own window and the
 add-in panel included; this window keeps showing:
 

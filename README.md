@@ -100,11 +100,28 @@ want that.
 
 ### Follow it from outside Fusion
 
-While Fusion exports a big design it freezes, panel included. A small monitor window opens next
-to Fusion when the backup starts (or with **Open monitor window**): it runs outside Fusion and
-keeps showing the current file, for how long, whether Fusion still uses the processor, and the
-progress. It only reads. It is `FusionLifeboat\monitor\Monitor.cmd` if you want to start it
-yourself; see [supervisor/README.md](supervisor/README.md).
+While Fusion exports a big design it freezes, panel included. The **Fusion Lifeboat window**
+opens next to Fusion when the backup starts (or with **Monitor**): it runs outside Fusion and
+its *Backup* tab keeps showing the current file, for how long, whether Fusion still uses the
+processor, and the progress. It only reads. See [supervisor/README.md](supervisor/README.md).
+
+### Previews and catalog (also without Fusion)
+
+Each design's folder gets `preview.png`, the picture Fusion shows in its data panel, and
+Windows Explorer shows it as the folder's icon (`folder.ico` + `desktop.ini`, hidden; a
+`desktop.ini` you made yourself is never touched). For designs saved before previews existed,
+**Fetch missing previews** downloads only the pictures: no design is opened, nothing is
+exported again. Needs Fusion of November 2025 or later (`DataFile.thumbnail`).
+
+The *Catalog* tab of the same window (**Catalog** button) shows the backup as a grid of
+previews with a folder tree, search, and sort by name or date; double-click opens a design's
+folder, right-click opens the `.f3d` (in Fusion if installed) or the STEP file. It reads the
+backup folder itself every time, so designs added later or copied in by hand show up too.
+
+A copy of the window is kept in every backup (`.fusion-lifeboat/viewer/`) with
+**Fusion Lifeboat Viewer.cmd** at its root: double-click it to browse the backup on any
+Windows PC, without Fusion, the add-in or an Autodesk account, also after moving the backup
+to another disk.
 
 ### Something went wrong?
 

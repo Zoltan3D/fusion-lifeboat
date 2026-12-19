@@ -52,15 +52,18 @@ import lifeboat.layout  # noqa: E402
 import lifeboat.policy  # noqa: E402
 import lifeboat.report  # noqa: E402
 import lifeboat.status  # noqa: E402
+import lifeboat.thumbs  # noqa: E402
 
 # Stop + Run in Scripts and Add-Ins must load edited modules, not the cached ones.
 for _module in (
     lifeboat.policy, lifeboat.layout, lifeboat.journal, lifeboat.status, lifeboat.report,
+    lifeboat.thumbs,
 ):  # fmt: skip
     importlib.reload(_module)
 
 from lifeboat import report as lbreport  # noqa: E402
 from lifeboat import status as lbstatus  # noqa: E402
+from lifeboat import thumbs as lbthumbs  # noqa: E402
 from lifeboat.journal import JOURNAL_FILE, Journal  # noqa: E402
 
 CMD_ID = "xtremepowerFusionLifeboat"
@@ -70,7 +73,10 @@ UPDATE_EVENT_ID = "xtremepowerFusionLifeboatUpdate"
 PALETTE_ID = "xtremepowerFusionLifeboatPalette"
 PALETTE_HTML = os.path.join(ADDIN_DIR, "palette.html")
 MONITOR_DIR = os.path.join(ADDIN_DIR, "monitor")
-MONITOR_SCRIPT = os.path.join(MONITOR_DIR, "FusionLifeboat-Window.ps1")  # the window version
+VIEWER_NAME = "FusionLifeboat-Viewer.ps1"
+MONITOR_SCRIPT = os.path.join(MONITOR_DIR, VIEWER_NAME)  # the window: backup + catalog tabs
+VIEWER_DIR = "viewer"  # copy of the viewer in <backup>/.fusion-lifeboat/, usable without Fusion
+VIEWER_LAUNCHER = "Fusion Lifeboat Viewer.cmd"  # at the root of the backup
 REPO = "xTremePower/fusion-lifeboat"
 CHECK_INTERVAL = 24 * 3600  # seconds between update checks
 
@@ -95,6 +101,8 @@ DEFAULTS = {
     "update_check": True,
     "hide_start_warning": False,  # "Don't show again" on the warning before a backup starts
     "open_monitor": True,  # open the monitor window (outside Fusion) when a backup starts
+    "previews": True,
+    "folder_icons": True,
 }
 SCAN_CHUNK = 25  # file details read per inventory step; each read can be a cloud call
 SCAN_PAUSE = 0.25  # seconds between inventory steps, for Fusion's own events (window, mouse)
@@ -102,6 +110,8 @@ RETRY_MAX_GROWTH_MB = 4096  # no second attempt with a window after a first one 
 MAX_AUTO_RESUMES = 2  # automatic resumes in a row that finish no file before stopping
 RESUME_COUNTDOWN = 60  # seconds the panel shows "resumes in ..." with Resume now / Don't
 RESUME_DELAY = 20  # seconds after add-in start before resuming, so Fusion can finish loading
+PREVIEW_TIMEOUT = 60  # seconds to wait for one thumbnail from the cloud
+PREVIEW_PARALLEL = 4  # thumbnails asked for at once when fetching the missing ones
 
 DESIGN_EXTENSIONS = ("f3d", "f3z")
 DRAWING_EXTENSIONS = ("f2d",)
@@ -431,6 +441,7 @@ class Engine:
         self.scan_id = None
         self.scan_errors = 0
         self.scan_counts = {"folders": 0, "files": 0}
+        self.previews = Previews(self)
 
     # --- settings and log ---------------------------------------------------------
 
@@ -468,6 +479,7 @@ class Engine:
         self.plan = run.get("plan")
         self.outcome = self.journal.get("outcome")
         self.save(root=root)
+        self.install_viewer()
 
     def reorganize(self, automatic=False):
         """Move already exported files to where the layout now puts them (e.g. a new cloud
@@ -524,8 +536,15 @@ class Engine:
                 self.export_step()
             elif self.mode == "countdown":
                 self.countdown_step()
+            elif self.mode == "previews":
+                self.previews_step()
+            elif self.previews.pending:  # thumbnails asked for at the end of a backup
+                self.previews.poll()
+                if self.previews.pending:
+                    self.schedule(1.0)
         except Exception:
             self.mode = "paused" if self.mode == "running" else "idle"
+            self.previews.reset()
             self.message = "Stopped by an error, see the log: " + last_line()
             self.log("ERROR", "engine", traceback.format_exc().replace("\n", " | "))
             self.publish()
@@ -538,6 +557,8 @@ class Engine:
         self.need_root()
         if self.mode in ("scanning", "running", "restart", "countdown"):
             raise UserError("Wait until the current inventory or backup is paused or done.")
+        if self.mode == "previews":
+            raise UserError("Wait until the previews are fetched, or press Stop.")
         self.mode = "scanning"
         self.outcome = None
         self.scan_started = time.time()
@@ -651,7 +672,7 @@ class Engine:
 
     def start_run(self):
         self.need_root()
-        if self.mode in ("scanning", "running", "restart", "countdown"):
+        if self.mode in ("scanning", "running", "restart", "countdown", "previews"):
             raise UserError("Already busy.")
         if not self.journal.get("scanned_at"):
             raise UserError("Take the inventory first.")
@@ -677,14 +698,16 @@ class Engine:
         self.log("RUN", "start", f"{counts['todo']} file versions to export")
         self.begin_running()
 
-    def open_monitor(self, automatic=False):
-        """Open the monitor window unless one is already open."""
+    def open_monitor(self, automatic=False, tab=""):
+        """Open the viewer window (backup and catalog tabs) unless one is already open."""
         if automatic and not self.settings()["open_monitor"]:
             return
         if monitor_running():
+            if tab and not automatic:
+                raise UserError("The Fusion Lifeboat window is already open: use its tabs.")
             return
         try:
-            error = launch_monitor()
+            error = launch_monitor(self.root, tab)
         except Exception:
             error = last_line()
         if error and not automatic:
@@ -727,6 +750,90 @@ class Engine:
             os.startfile(url)  # noqa: S606
         return {"ok": True, "path": path, "url": url}
 
+    # --- previews and the viewer ----------------------------------------------------
+
+    def start_previews(self):
+        """Fetch the thumbnails missing in already backed-up design folders. Downloads small
+        pictures only: no design is opened, nothing is exported again."""
+        self.need_root()
+        if self.mode not in ("idle", "paused"):  # a paused backup stays paused meanwhile
+            raise UserError("Pause the backup first (or wait until the inventory is done).")
+        folders = {t["rel_folder"]: t for t in self.journal.preview_targets()}
+        todo = [folders[rel] for rel in lbthumbs.missing(self.root, list(folders))]
+        if not todo:
+            self.message = "Every backed-up design already has its preview."
+            self.outcome = {"kind": "previews", "ok": True, "text": self.message,
+                            "time": time.strftime("%H:%M")}  # fmt: skip
+            self.publish()
+            return
+        self.previews.begin(todo)
+        self.mode_before_previews = self.mode
+        self.mode = "previews"
+        self.outcome = None
+        self.message = f"Fetching {len(todo)} previews"
+        self.log("PREVIEW", "start", f"{len(todo)} design folders without preview")
+        self.publish()
+        self.schedule(0.2)
+
+    def previews_step(self):
+        p = self.previews
+        p.poll()
+        while p.queue and len(p.pending) < PREVIEW_PARALLEL:
+            row = p.queue.pop(0)
+            label = os.path.join(row["rel_folder"], row["export_name"])
+            folder = os.path.join(self.root, row["rel_folder"])
+            try:
+                data_file = self.app.data.findFileById(row["file_id"])
+                if not data_file:
+                    raise RuntimeError("not found in the cloud (deleted or moved?)")
+                p.request(data_file, folder, label)
+            except Exception:
+                p.counts["none"] += 1
+                self.log("PREVIEW", label, "none: " + last_line())
+            if not p.supported:
+                p.queue = []
+        if not p.queue and not p.pending:
+            return self.finish_previews()
+        done = p.counts["saved"] + p.counts["none"]
+        self.message = f"Previews: {done} of {p.total}"
+        self.publish(throttle=True)
+        self.schedule(0.5)
+
+    def finish_previews(self, stopped=False):
+        p = self.previews
+        if self.timer:
+            self.timer.cancel()
+        self.mode = getattr(self, "mode_before_previews", "idle")  # back to paused, if it was
+        text = f"Previews: {p.counts['saved']} saved, {p.counts['none']} without preview."
+        if stopped:
+            text = "Stopped. " + text + " Fetch previews again to get the missing ones."
+        elif not p.supported:
+            text = (
+                "This Fusion version cannot give the cloud thumbnails (Fusion of November 2025 "
+                "or later is needed)."
+            )
+        if self.mode == "paused":
+            text += " The backup is still paused: Resume continues it."
+        ok = stopped or p.supported
+        p.reset()
+        self.outcome = {"kind": "previews", "ok": ok, "text": text,
+                        "time": time.strftime("%H:%M")}  # fmt: skip
+        self.journal.set("outcome", self.outcome)
+        self.message = text
+        self.log("PREVIEW", "finished", text)
+        self.install_viewer()
+        self.publish()
+
+    def install_viewer(self):
+        """Copy the viewer into the backup (<root>/.fusion-lifeboat/viewer/) with a launcher at
+        the root, so the catalog opens without Fusion, the add-in or an Autodesk account."""
+        if not self.root or sys.platform != "win32":
+            return
+        try:
+            install_viewer(self.root)
+        except OSError:
+            self.log("WARN", "viewer", "could not copy the viewer into the backup: " + last_line())
+
     def begin_running(self):
         self.mode = "running"
         self.outcome = None
@@ -760,6 +867,8 @@ class Engine:
         self.begin_running()
 
     def stop_run(self):
+        if self.mode == "previews":
+            return self.finish_previews(stopped=True)
         if self.mode not in ("running", "paused", "restart", "countdown"):
             return
         if self.timer:
@@ -916,6 +1025,7 @@ class Engine:
             stats["files"] += 1
 
     def export_step(self):
+        self.previews.poll()
         if self.check_guard():
             return
         task = self.journal.next_task(self.plan)
@@ -983,6 +1093,12 @@ class Engine:
             self.journal.finish(task, written)
             self.failures_in_a_row = 0
             ok = True
+            if (
+                task["version"] == task["latest"]
+                and lifeboat.policy.own_folder(task["ext"])
+                and self.settings()["previews"]
+            ):
+                self.previews.request(data_file, folder, label)
         except Exception:
             self.journal.fail(task, last_line(), written)
             self.failures_in_a_row += 1
@@ -1039,7 +1155,10 @@ class Engine:
         self.journal.set("outcome", self.outcome)
         self.message = text
         self.log("RUN", "finished", text)
+        self.install_viewer()
         self.publish()
+        if self.previews.pending:
+            self.schedule(1.0)
 
     def retry(self):
         self.need_root()
@@ -1061,7 +1180,13 @@ class Engine:
         else:
             message = self.message
         spt = self.journal.seconds_per_task(self.plan, self.run_started) if self.plan else None
-        return lbstatus.build(
+        if self.mode == "scanning":
+            started = self.scan_started
+        elif self.mode == "previews":
+            started = self.previews.started
+        else:
+            started = self.run_started
+        status = lbstatus.build(
             phase=phase,
             root=self.root,
             counts=counts,
@@ -1069,7 +1194,7 @@ class Engine:
             message=message,
             seconds_per_task=spt,
             pause=float(self.settings()["pause"]),
-            started=self.scan_started if self.mode == "scanning" else self.run_started,
+            started=started,
             fusion_version=getattr(self.app, "version", None),
             recent=self.recent[:15],
             outcome=self.outcome,
@@ -1078,6 +1203,11 @@ class Engine:
             countdown_until=self.countdown_until if self.mode == "countdown" else None,
             addin_version=installed_version(),
         )
+        if self.mode == "previews":
+            p = self.previews
+            done = p.counts["saved"] + p.counts["none"]
+            status.update(total=p.total, finished=done, previews={"total": p.total, **p.counts})
+        return status
 
     _last_publish = 0.0
 
@@ -1171,7 +1301,7 @@ class Engine:
             if self.root and os.path.isdir(self.root):
                 dlg.initialDirectory = self.root
             if dlg.showDialog() == adsk.core.DialogResults.DialogOK:
-                if self.mode in ("scanning", "running", "restart", "countdown"):
+                if self.mode in ("scanning", "running", "restart", "countdown", "previews"):
                     raise UserError("Pause or stop first.")
                 found = os.path.exists(meta_path_only(dlg.folder, JOURNAL_FILE))
                 self.missing_root = None
@@ -1192,13 +1322,15 @@ class Engine:
         if action == "report":
             return self.make_report(bool(data.get("hide_names", True)))
         if action == "open_monitor":
-            self.open_monitor()
+            self.open_monitor(tab=data.get("tab") or "")
             return {"ok": True}
         if action == "open_root":
             if self.root and sys.platform == "win32":
                 os.startfile(self.root)  # noqa: S606
             return {}
-        if action == "scan":
+        if action == "previews":
+            self.start_previews()
+        elif action == "scan":
             self.start_scan()
         elif action == "check":
             self.need_root()
@@ -1240,6 +1372,131 @@ class Engine:
         else:
             return {}
         return {"ok": True, "mode": self.mode, "message": self.message}
+
+
+class Previews:
+    """Design thumbnails from the cloud, saved as preview.png (and the folder icon) in each
+    design's folder: see lifeboat/thumbs.py.
+
+    DataFile.thumbnail (Fusion of November 2025 and later) only STARTS a download and returns
+    a future; poll() saves the pictures that arrived. Nothing here waits, so Fusion never
+    freezes for a thumbnail."""
+
+    def __init__(self, engine):
+        self.engine = engine
+        self.supported = True
+        self.reset()
+
+    def reset(self):
+        self.pending = []  # [future, folder, label, asked at]
+        self.queue = []  # journal rows still to ask for ("Fetch previews")
+        self.total = 0
+        self.started = None
+        self.counts = {"saved": 0, "none": 0}
+
+    def begin(self, rows):
+        self.reset()
+        self.queue = list(rows)
+        self.total = len(rows)
+        self.started = time.time()
+
+    def request(self, data_file, folder, label):
+        """Ask Fusion for the thumbnail of a cloud file. False if it cannot."""
+        if not self.supported:
+            return False
+        try:
+            future = data_file.thumbnail
+        except AttributeError:
+            self.supported = False
+            self.engine.log("WARN", "previews", "this Fusion version has no cloud thumbnails")
+            return False
+        if future is None:
+            self.counts["none"] += 1
+            return False
+        self.pending.append([future, folder, label, time.time()])
+        return True
+
+    def poll(self):
+        """Save the thumbnails that arrived; give up on the ones that take too long."""
+        if not self.pending:
+            return
+        failed_state = getattr(getattr(adsk.core, "FutureStates", None), "FailedFutureState", -1)
+        waiting = []
+        for item in self.pending:
+            future, folder, label, asked = item
+            try:
+                data = future.dataObject
+                if data:
+                    self.save(folder, data)
+                    self.counts["saved"] += 1
+                    continue
+                if future.state == failed_state:
+                    raise RuntimeError("no preview in the cloud for this file")
+                if time.time() - asked > PREVIEW_TIMEOUT:
+                    raise RuntimeError("no answer from the cloud")
+                waiting.append(item)
+            except Exception:
+                self.counts["none"] += 1
+                self.engine.log("PREVIEW", label, "none: " + last_line())
+        self.pending = waiting
+
+    def save(self, folder, data):
+        import base64
+
+        png = base64.b64decode(data.getAsBase64String())
+        lbthumbs.save_preview(folder, png)
+        if self.engine.settings()["folder_icons"]:
+            try:
+                lbthumbs.set_folder_icon(folder)
+            except (OSError, ValueError):
+                self.engine.log("WARN", folder, "folder icon: " + last_line())
+
+
+def install_viewer(root):
+    """Copy the viewer script into <root>/.fusion-lifeboat/viewer/ and write the launcher at
+    the root. Written by the add-in itself, so Windows does not see them as downloaded files
+    and runs them without asking. Only rewritten when the add-in brings a newer viewer."""
+    src = MONITOR_SCRIPT
+    if not os.path.exists(src):
+        return
+    folder = os.path.join(root, META_DIR, VIEWER_DIR)
+    os.makedirs(folder, exist_ok=True)
+    dst = os.path.join(folder, VIEWER_NAME)
+    with open(src, "rb") as f:
+        new = f.read()
+    try:
+        with open(dst, "rb") as f:
+            same = f.read() == new
+    except OSError:
+        same = False
+    if not same:
+        with open(dst + ".tmp", "wb") as f:
+            f.write(new)
+        os.replace(dst + ".tmp", dst)
+    launcher = os.path.join(root, VIEWER_LAUNCHER)
+    text = viewer_launcher_text()
+    try:
+        with open(launcher, encoding="ascii", newline="") as f:
+            if f.read() == text:
+                return
+    except (OSError, UnicodeDecodeError):
+        pass
+    with open(launcher, "w", encoding="ascii", newline="") as f:
+        f.write(text)
+
+
+def viewer_launcher_text():
+    """The double-click launcher at the root of a backup. %~dp0 = the backup's folder, so it
+    keeps working when the backup is moved to another disk or PC."""
+    script = "%~dp0" + META_DIR + "\\" + VIEWER_DIR + "\\" + VIEWER_NAME
+    return (
+        "@echo off\r\n"
+        "rem Fusion Lifeboat Viewer: browse this backup (works without Fusion or an Autodesk\r\n"
+        "rem account) and follow a running backup. Free software, GPL-3.0. Not affiliated with\r\n"
+        "rem Autodesk.\r\n"
+        'start "" powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File '
+        f'"{script}" -Root "%~dp0." -Tab catalog\r\n'
+    )
 
 
 def file_url(path):
@@ -1306,10 +1563,9 @@ def unblock_monitor_files():
             pass  # no mark, or not an NTFS disk
 
 
-def launch_monitor():
-    """Open the monitor window as its own process, so it keeps running when Fusion freezes or
-    crashes. No console window: only the monitor's own window appears. Returns an error text,
-    or None."""
+def launch_monitor(root=None, tab=""):
+    """Open the viewer window as its own process, so it keeps running when Fusion freezes or
+    crashes. No console window: only its own window appears. Returns an error text, or None."""
     if sys.platform != "win32":
         return "The monitor window is for Windows."
     if not os.path.exists(MONITOR_SCRIPT):
@@ -1321,6 +1577,10 @@ def launch_monitor():
         "powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden",
         "-File", MONITOR_SCRIPT,
     ]  # fmt: skip
+    if root:
+        args += ["-Root", root]
+    if tab:
+        args += ["-Tab", tab]
     no_console = 0x08000000  # CREATE_NO_WINDOW
     flags = no_console | subprocess.CREATE_NEW_PROCESS_GROUP
     breakaway = 0x01000000  # CREATE_BREAKAWAY_FROM_JOB: survive Fusion closing or crashing

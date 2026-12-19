@@ -594,7 +594,7 @@ def test_the_monitor_opens_by_itself_when_a_backup_starts_and_never_twice(env, m
     open_now = {"yes": False}
     monkeypatch.setattr(fe, "monitor_running", lambda: open_now["yes"])
 
-    def launch():
+    def launch(root=None, tab=""):
         launched.append(1)
         open_now["yes"] = True
 
@@ -612,7 +612,7 @@ def test_the_monitor_does_not_open_by_itself_when_switched_off(env, monkeypatch)
     app, root = env
     launched = []
     monkeypatch.setattr(fe, "monitor_running", lambda: False)
-    monkeypatch.setattr(fe, "launch_monitor", lambda: launched.append(1))
+    monkeypatch.setattr(fe, "launch_monitor", lambda root=None, tab="": launched.append(1))
     engine = scanned(root)
     engine.handle("settings", {"open_monitor": False})
     engine.handle("check", {"ids": ["p1"], "checked": True})
@@ -622,8 +622,8 @@ def test_the_monitor_does_not_open_by_itself_when_switched_off(env, monkeypatch)
     assert launched == [1]
 
 
-def test_the_add_in_opens_the_window_version_of_the_monitor():
-    assert fe.MONITOR_SCRIPT.endswith("FusionLifeboat-Window.ps1")
+def test_the_add_in_opens_the_viewer_window():
+    assert fe.MONITOR_SCRIPT.endswith("FusionLifeboat-Viewer.ps1")
     assert os.path.exists(fe.MONITOR_SCRIPT)  # shipped inside the add-in folder
 
 
@@ -658,3 +658,138 @@ def test_a_moved_backup_folder_is_reported_and_continues_from_its_new_place(env,
     panel.open_root(moved)  # what "Choose..." does with the new place
     panel.start_run()
     assert "Nothing to do" in panel.message  # everything already saved is recognised
+
+
+# --- previews -----------------------------------------------------------------------------
+
+
+class Future:
+    """DataFile.thumbnail: answers after `after` polls, or never (data None, failed)."""
+
+    def __init__(self, data, after=1, failed=False):
+        self.data, self.after, self.failed, self.polls = data, after, failed, 0
+        self.state = 0
+
+    @property
+    def dataObject(self):  # noqa: N802
+        self.polls += 1
+        if self.failed:
+            self.state = -1  # matches the stub's missing FailedFutureState
+            return None
+        return Blob(self.data) if self.polls > self.after else None
+
+
+class Blob:
+    def __init__(self, data):
+        self.data = data
+
+    def getAsBase64String(self):  # noqa: N802
+        import base64
+
+        return base64.b64encode(self.data).decode()
+
+
+def give_thumbnails(app, failing=()):
+    from test_thumbs import png
+
+    for fid, f in app.data.files.items():
+        f.thumbnail = Future(png(), failed=fid in failing)
+        for v in f.versions:
+            v.thumbnail = f.thumbnail
+
+
+def drive_previews(engine, limit=200):
+    for _ in range(limit):
+        if engine.mode != "previews" and not engine.previews.pending:
+            return
+        engine.on_tick()
+    raise AssertionError("previews did not finish")
+
+
+def test_a_backup_saves_the_preview_and_folder_icon_of_each_design(env):
+    app, root = env
+    give_thumbnails(app)
+    engine = scanned(root)
+    engine.handle("check", {"ids": ["p1", "fold-parts"], "checked": True})
+    engine.start_run()
+    drive(engine)
+    drive_previews(engine)
+    for rel in (
+        os.path.join("My Hub", "Proj", "Top"),
+        os.path.join("My Hub", "Proj", "Parts", "Bracket"),
+    ):
+        assert os.path.isfile(os.path.join(root, rel, "preview.png")), rel
+        assert os.path.isfile(os.path.join(root, rel, "desktop.ini")), rel
+    assert engine.previews.counts["saved"] >= 2
+
+
+def test_fetch_previews_fills_in_what_an_older_backup_lacks_without_exporting(env):
+    app, root = env
+    engine = scanned(root)
+    engine.handle("check", {"ids": ["p1", "fold-parts"], "checked": True})
+    engine.start_run()
+    drive(engine)  # the fake Fusion of an older version: no thumbnails
+    top = os.path.join(root, "My Hub", "Proj", "Top")
+    assert not os.path.exists(os.path.join(top, "preview.png"))
+    engine.previews.supported = True
+    give_thumbnails(app, failing={"s"})
+    opened = len(app.opened)
+    engine.handle("previews", {})
+    assert engine.mode == "previews"
+    assert engine.status()["previews"]["total"] >= 2
+    drive_previews(engine)
+    assert engine.mode == "idle"
+    assert len(app.opened) == opened  # no design opened
+    assert os.path.isfile(os.path.join(top, "preview.png"))
+    assert engine.outcome["kind"] == "previews"
+    assert "1 without preview" in engine.outcome["text"]
+    engine.handle("previews", {})  # nothing missing but the one the cloud has none for
+    drive_previews(engine)
+    assert engine.previews.counts == {"saved": 0, "none": 0}
+
+
+def test_stop_ends_fetching_previews(env):
+    app, root = env
+    engine = scanned(root)
+    engine.handle("check", {"ids": ["p1", "fold-parts"], "checked": True})
+    engine.start_run()
+    drive(engine)
+    engine.previews.supported = True
+    give_thumbnails(app)
+    engine.handle("previews", {})
+    engine.handle("stop", {})
+    assert engine.mode == "idle"
+    assert engine.outcome["text"].startswith("Stopped.")
+
+
+def test_the_viewer_is_copied_into_the_backup_with_a_launcher(env, monkeypatch):
+    app, root = env
+    fe.install_viewer(root)
+    script = os.path.join(root, ".fusion-lifeboat", "viewer", fe.VIEWER_NAME)
+    launcher = os.path.join(root, fe.VIEWER_LAUNCHER)
+    assert open(script, "rb").read() == open(fe.MONITOR_SCRIPT, "rb").read()
+    text = open(launcher, encoding="ascii", newline="").read()
+    assert "\r\n" in text and "%~dp0.fusion-lifeboat\\viewer\\" + fe.VIEWER_NAME in text
+    assert "-Root" in text and "-Tab catalog" in text
+    before = os.path.getmtime(script)
+    fe.install_viewer(root)  # unchanged: not rewritten
+    assert os.path.getmtime(script) == before
+
+
+def test_previews_can_be_fetched_while_a_backup_is_paused_and_it_stays_paused(env):
+    app, root = env
+    engine = scanned(root)
+    engine.handle("check", {"ids": ["p1", "fold-parts"], "checked": True})
+    engine.start_run()
+    engine.on_tick()  # one file exported, without previews (older Fusion)
+    engine.pause()
+    engine.previews.supported = True
+    give_thumbnails(app)
+    engine.handle("previews", {})
+    assert engine.mode == "previews"
+    drive_previews(engine)
+    assert engine.mode == "paused"
+    assert "still paused" in engine.message
+    engine.resume()
+    drive(engine)
+    assert engine.mode == "idle"

@@ -9,6 +9,23 @@ the change) are credited at the end of their line as `(#N, thanks @handle)`.
 
 ## [Unreleased]
 
+### Added (previews and catalog)
+
+- `preview.png` in each design's folder: the cloud thumbnail (`DataFile.thumbnail`, Fusion of
+  November 2025 and later), fetched in the background without waiting, after the design's
+  latest version is exported.
+- The preview as the folder icon in Windows Explorer (`folder.ico` and `desktop.ini`, hidden;
+  a `desktop.ini` not written by Fusion Lifeboat is left alone). Settings for both.
+- **Fetch missing previews**: pictures for designs backed up before, four at a time, without
+  opening any design or exporting anything again. Stop ends it.
+- The monitor window became the **Fusion Lifeboat window** with two tabs: *Backup* (the
+  monitor) and *Catalog* (grid of previews, folder tree, search, sort, open folder / `.f3d` /
+  STEP). The catalog reads the backup folder itself, so it needs no Fusion and shows designs
+  added later. **Catalog** button in the panel.
+- A copy of the window in every backup (`.fusion-lifeboat/viewer/`) with
+  `Fusion Lifeboat Viewer.cmd` at the root, to browse a backup without Fusion, the add-in or an
+  Autodesk account, on any Windows PC.
+
 ### Added (phase 1)
 
 - Panel instead of the old dialog: target folder, inventory, selection tree, formats, backup

@@ -139,6 +139,7 @@
       <button id="btnResume" disabled>Resume</button>
       <button id="btnStop" disabled>Stop</button>
       <button id="btnMonitor" title="A window outside Fusion that keeps showing the progress while Fusion is frozen">Monitor</button>
+      <button id="btnCatalog" title="Browse your backup with the previews. Also opens without Fusion: double-click 'Fusion Lifeboat Viewer.cmd' in the backup folder">Catalog</button>
     </div>
     <div class="minibar"><div id="miniBar"></div></div>
   </div>
@@ -226,6 +227,20 @@
 </section>
 
 <section>
+  <h2>5 · Previews and catalog</h2>
+  <div class="small muted">Each design's folder gets <b>preview.png</b> (the picture from your
+    Fusion data panel) and shows it as its folder icon in Windows Explorer. The
+    <b>Catalog</b> lists the backup with these pictures; it also opens without Fusion or an
+    Autodesk account: double-click <b>Fusion Lifeboat Viewer.cmd</b> in the backup folder.</div>
+  <div class="row" style="margin-top:6px">
+    <span class="grow small muted">Designs saved before previews existed:</span>
+    <button id="btnPreviews" disabled>Fetch missing previews</button>
+  </div>
+  <div class="small muted">Downloads only the small pictures: no design is opened, nothing is
+    exported again.</div>
+</section>
+
+<section>
   <div class="row">
     <span class="grow small muted">Something went wrong or looks odd?</span>
     <button id="btnReport">Report a problem…</button>
@@ -263,7 +278,10 @@
     <label><input type="checkbox" id="sResume"> Resume a running backup when Fusion starts
       again</label><br>
     <label><input type="checkbox" id="sWarn"> Show the explanation before a backup starts</label><br>
-    <label><input type="checkbox" id="sMonitor"> Open the monitor window when a backup starts</label>
+    <label><input type="checkbox" id="sMonitor"> Open the monitor window when a backup starts</label><br>
+    <label><input type="checkbox" id="sPreviews"> Save each design's preview (preview.png)</label><br>
+    <label><input type="checkbox" id="sIcons"> Show the preview as the folder icon in Windows
+      Explorer</label>
   </details>
 </section>
 
@@ -582,6 +600,8 @@ function applySnapshot(d) {
   $("sHidden").checked = d.settings.open_hidden !== false;
   $("sWarn").checked = !d.settings.hide_start_warning;
   $("sMonitor").checked = d.settings.open_monitor !== false;
+  $("sPreviews").checked = d.settings.previews !== false;
+  $("sIcons").checked = d.settings.folder_icons !== false;
   $("sDisk").value = d.settings.min_free_gb;
 
   buildTree();
@@ -618,6 +638,12 @@ function bannerState(s) {
       detail: silent ? `No update for ${fmtAge(age)}. A heavy design can take minutes; if this ` +
         `stays for a long time, Fusion may be frozen. Now: ${cur}` : cur };
   }
+  if (phase === "previews") {
+    const p = s.previews || { total: 0, saved: 0, none: 0 };
+    return { cls: "busy", spin: true, icon: "⏳",
+      title: `Fetching previews · ${p.saved + p.none} of ${p.total}`,
+      detail: "Small pictures only: no design is opened. Fusion stays usable. Stop ends it." };
+  }
   if (phase === "countdown") {
     const left = s.countdown_until ? Math.max(0, Math.ceil(s.countdown_until - Date.now() / 1000)) : null;
     return { cls: "warn", icon: "⏱", actions: true,
@@ -635,8 +661,10 @@ function bannerState(s) {
   if (o) {
     const title = o.ok
       ? ({ scan: "Inventory finished", run: "Backup finished", stop: "Backup stopped",
-           layout: "Backup folder reorganized", root: "Backup folder opened" }[o.kind] || "Done")
-      : ({ scan: "Inventory finished with errors", run: "Backup finished with problems" }[o.kind] || "Done");
+           layout: "Backup folder reorganized", root: "Backup folder opened",
+           previews: "Previews fetched" }[o.kind] || "Done")
+      : ({ scan: "Inventory finished with errors", run: "Backup finished with problems",
+           previews: "Previews not available" }[o.kind] || "Done");
     return { cls: o.ok ? "ok" : "warn", icon: o.ok ? "✓" : "⚠", title: `${title} at ${o.time}`,
       detail: o.text };
   }
@@ -685,7 +713,7 @@ function renderBanner() {
 function renderStatus() {
   const s = status || { phase: "idle", counts: {} };
   const phase = s.phase || "idle";
-  const busy = phase === "running" || phase === "scanning";
+  const busy = phase === "running" || phase === "scanning" || phase === "previews";
   const hasRoot = !!(snap && snap.root);
   const halted = phase === "paused" || phase === "restart" || phase === "countdown";
   $("btnScan").disabled = !hasRoot || busy || halted;
@@ -695,7 +723,8 @@ function renderStatus() {
   $("btnResume").disabled = !halted;
   $("btnResume").textContent = phase === "restart" ? "Continue anyway" :
     phase === "countdown" ? "Resume now" : "Resume";
-  $("btnStop").disabled = !(phase === "running" || halted);
+  $("btnStop").disabled = !(phase === "running" || phase === "previews" || halted);
+  $("btnPreviews").disabled = !hasRoot || busy || (halted && phase !== "paused");
 
   const c = s.counts || {};
   const total = s.total || 0, finished = s.finished || 0;
@@ -706,6 +735,8 @@ function renderStatus() {
   if (phase === "scanning") {
     const sc = s.scan || { folders: 0, files: 0 };
     $("progressText").textContent = `Inventory: ${sc.folders} folders, ${sc.files} files so far`;
+  } else if (phase === "previews") {
+    $("progressText").textContent = `Previews: ${finished} of ${total}`;
   } else if (total) {
     $("progressText").textContent = `${finished} of ${total} file versions finished (${(100 * finished / total).toFixed(1)} %)`;
   } else {
@@ -788,10 +819,13 @@ $("warnGo").onclick = () => {
 $("btnPause").onclick = () => send("pause");
 $("btnResume").onclick = () => send("resume");
 $("btnStop").onclick = () => {
+  if (status && status.phase === "previews") return send("stop");
   if (confirm("Stop the backup? What is done stays done; Start continues later.")) send("stop");
 };
 $("btnRetry").onclick = () => send("retry");
 $("btnMonitor").onclick = () => send("open_monitor");
+$("btnCatalog").onclick = () => send("open_monitor", { tab: "catalog" });
+$("btnPreviews").onclick = () => send("previews");
 $("btnReport").onclick = () => {
   $("reportHide").checked = true;
   $("reportOverlay").style.display = "flex";
@@ -836,8 +870,11 @@ const pushSettings = () => send("settings", {
   open_hidden: $("sHidden").checked,
   hide_start_warning: !$("sWarn").checked,
   open_monitor: $("sMonitor").checked,
+  previews: $("sPreviews").checked,
+  folder_icons: $("sIcons").checked,
 });
-for (const id of ["sPause", "sCrashes", "sFailures", "sResume", "sMem", "sDisk", "sHidden", "sWarn", "sMonitor"]) {
+for (const id of ["sPause", "sCrashes", "sFailures", "sResume", "sMem", "sDisk", "sHidden", "sWarn", "sMonitor",
+                  "sPreviews", "sIcons"]) {
   $(id).onchange = () => {
     if (snap) snap.settings.hide_start_warning = !$("sWarn").checked;
     pushSettings();

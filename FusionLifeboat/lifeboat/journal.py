@@ -429,3 +429,18 @@ class Journal:
                 (plan, limit),
             )
         ]
+
+    def preview_targets(self):
+        """[{file_id, rel_folder, export_name}] for every design or drawing whose latest
+        version is backed up: their folders can hold a preview. One entry per folder."""
+        marks = ",".join("?" for _ in pol.OWN_FOLDER_EXTENSIONS)
+        seen, result = set(), []
+        for r in self.db.execute(
+            "SELECT file_id, rel_folder, export_name FROM tasks WHERE state = 'done'"
+            f" AND version = latest AND lower(ext) IN ({marks}) ORDER BY ord",
+            pol.OWN_FOLDER_EXTENSIONS,
+        ):
+            if r["rel_folder"] not in seen:
+                seen.add(r["rel_folder"])
+                result.append(dict(r))
+        return result
