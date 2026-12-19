@@ -28,6 +28,7 @@ import hashlib
 import importlib
 import json
 import os
+import pathlib
 import re
 import shutil
 import sys
@@ -835,15 +836,9 @@ class Engine:
         palette = ui.palettes.itemById(PALETTE_ID)
         if not palette:
             self.ready = False
-            try:
-                palette = ui.palettes.add(
-                    PALETTE_ID, "Fusion Lifeboat", PALETTE_HTML, True, True, True, 520, 760
-                )
-            except Exception:  # some versions want a URL instead of a path
-                url = "file:///" + PALETTE_HTML.replace("\\", "/")
-                palette = ui.palettes.add(
-                    PALETTE_ID, "Fusion Lifeboat", url, True, True, True, 520, 760
-                )
+            palette = ui.palettes.add(
+                PALETTE_ID, "Fusion Lifeboat", file_url(PALETTE_HTML), True, True, True, 520, 760
+            )
             handler = PaletteHandler()
             palette.incomingFromHTML.add(handler)
             handlers.append(handler)
@@ -918,6 +913,14 @@ class Engine:
         else:
             return {}
         return {"ok": True, "mode": self.mode, "message": self.message}
+
+
+def file_url(path):
+    """A proper file:/// URL for a local path. Fusion's browser does not accept a bare Windows
+    path: C:\\Users\\... became file:///C:/%5CUsers%5C... and the panel stayed empty."""
+    if re.match(r"^[A-Za-z]:[\\/]", path) or "\\" in path:
+        return pathlib.PureWindowsPath(path).as_uri()
+    return pathlib.PurePosixPath(path).as_uri()
 
 
 class UserError(Exception):

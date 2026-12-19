@@ -31,6 +31,11 @@ the change) are credited at the end of their line as `(#N, thanks @handle)`.
 - A document the user has open is exported but never closed; with unsaved changes it is left
   alone and reported.
 
+### Fixed
+
+- The panel stayed empty ("This site can't be reached", `file:///C:/%5CUsers...`): Fusion
+  now gets a proper `file:///C:/...` URL for `palette.html`.
+
 ### Removed
 
 - The old one-loop export dialog, `export-state.json` and `scan-cache.json` (replaced by the
