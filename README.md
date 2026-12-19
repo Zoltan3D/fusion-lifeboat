@@ -70,6 +70,12 @@ The **Fusion Lifeboat** button then sits in **Utilities > Add-Ins** and opens th
 
 What is done stays done: running the backup again only exports what is new or missing.
 
+Fusion's memory grows with every design it opens and only a restart gives it back; on the
+first full backup it filled a 64 GB PC after about 100 designs. So the backup watches it:
+above a limit (default 40 % of the PC's RAM) it stops between two files and asks you to
+restart Fusion (File > Exit, then start it), and continues by itself afterwards. It also
+pauses when the backup disk or the Windows disk runs low on space.
+
 If Fusion crashes, restart it: the backup continues by itself after about 20 seconds (setting
 *Resume a running backup when Fusion starts again*). A file that crashes Fusion twice is put in
 quarantine and the backup goes on; *Retry these* tries quarantined and failed files again.

@@ -95,8 +95,11 @@ def process_exe():
     return None
 
 
-def process_memory_mb():
-    """Working set of this process (Fusion) in MB, Windows only."""
+def process_memory():
+    """Memory of this process (Fusion), Windows only: {"working_mb", "private_mb"}.
+
+    private_mb is what Fusion has committed (RAM + page file); it is the number that grew
+    without limit during the first real backup (the working set showed only part of it)."""
     if sys.platform != "win32":
         return None
     try:
@@ -114,6 +117,7 @@ def process_memory_mb():
                 ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
                 ("PagefileUsage", ctypes.c_size_t),
                 ("PeakPagefileUsage", ctypes.c_size_t),
+                ("PrivateUsage", ctypes.c_size_t),
             ]
 
         counters = Counters()
@@ -123,10 +127,64 @@ def process_memory_mb():
         fn = kernel32.K32GetProcessMemoryInfo
         fn.argtypes = [wintypes.HANDLE, ctypes.POINTER(Counters), wintypes.DWORD]
         if fn(kernel32.GetCurrentProcess(), ctypes.byref(counters), counters.cb):
-            return round(counters.WorkingSetSize / 1048576)
+            return {
+                "working_mb": round(counters.WorkingSetSize / 1048576),
+                "private_mb": round(counters.PrivateUsage / 1048576),
+            }
     except Exception:
         return None
     return None
+
+
+def process_memory_mb():
+    """Working set of this process in MB (kept for older readers of status.json)."""
+    mem = process_memory()
+    return mem["working_mb"] if mem else None
+
+
+def system_memory():
+    """Whole PC, Windows only: physical RAM and commit (RAM + page file) in MB.
+
+    When commit_used reaches commit_limit, Windows can no longer give memory to any program:
+    browsers, drivers and Fusion itself start failing. That is what happened on the first
+    full backup (112 of 113 GB committed)."""
+    if sys.platform != "win32":
+        return None
+    try:
+        from ctypes import wintypes
+
+        class Status(ctypes.Structure):
+            _fields_ = [
+                ("dwLength", wintypes.DWORD),
+                ("dwMemoryLoad", wintypes.DWORD),
+                ("ullTotalPhys", ctypes.c_ulonglong),
+                ("ullAvailPhys", ctypes.c_ulonglong),
+                ("ullTotalPageFile", ctypes.c_ulonglong),
+                ("ullAvailPageFile", ctypes.c_ulonglong),
+                ("ullTotalVirtual", ctypes.c_ulonglong),
+                ("ullAvailVirtual", ctypes.c_ulonglong),
+                ("ullAvailExtendedVirtual", ctypes.c_ulonglong),
+            ]
+
+        st = Status()
+        st.dwLength = ctypes.sizeof(Status)
+        if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(st)):
+            mb = 1048576
+            return {
+                "total_mb": round(st.ullTotalPhys / mb),
+                "avail_mb": round(st.ullAvailPhys / mb),
+                "commit_limit_mb": round(st.ullTotalPageFile / mb),
+                "commit_used_mb": round((st.ullTotalPageFile - st.ullAvailPageFile) / mb),
+            }
+    except Exception:
+        return None
+    return None
+
+
+def system_drive():
+    """The Windows drive (C:\\ on most PCs): page file and Fusion's cache live there."""
+    drive = os.environ.get("SystemDrive")
+    return drive + os.sep if drive else None
 
 
 def disk_free_gb(path):
@@ -151,12 +209,15 @@ def build(
     outcome=None,
     scan=None,
 ):
-    """The status dict. phase: idle, scanning, running, paused.
+    """The status dict. phase: idle, scanning, running, paused, restart (Fusion should be
+    restarted to free its memory; the backup continues by itself afterwards).
 
     outcome: the result of the last finished inventory or backup ({"kind", "ok", "text",
     "time"}), shown until something new starts, so "idle" never hides what just happened.
     scan: folders and files counted so far during an inventory."""
     counts = counts or {}
+    proc = process_memory()
+    sysmem = system_memory()
     total = sum(v for k, v in counts.items() if k != "skipped")
     exe = process_exe()
     eta = eta_seconds(counts, seconds_per_task, pause) if phase == "running" else None
@@ -184,7 +245,56 @@ def build(
             "exe": exe,
             "edition": edition_of(exe),
             "version": fusion_version,
-            "memory_mb": process_memory_mb(),
+            "memory_mb": proc.get("working_mb") if proc else None,
+            "private_mb": proc.get("private_mb") if proc else None,
         },
+        "system": sysmem,
         "disk_free_gb": disk_free_gb(root) if root else None,
+        "system_drive": system_drive(),
+        "system_disk_free_gb": disk_free_gb(system_drive()) if system_drive() else None,
     }
+
+
+def guard(
+    *,
+    fusion=None,
+    system=None,
+    target_free_gb=None,
+    system_free_gb=None,
+    max_fusion_gb=0.0,
+    min_free_gb=5.0,
+    max_commit_pct=85.0,
+):
+    """What the backup must do now, from the measurements. Returns None (go on) or
+    (action, message) with action "restart" (restart Fusion to free memory, then continue
+    by itself) or "pause" (the user has to free disk space first).
+
+    max_fusion_gb 0 means automatic: 40 % of the PC's RAM, at least 6 GB. Fusion's own memory
+    keeps growing during a backup and only a restart gives it back."""
+    total_mb = (system or {}).get("total_mb")
+    limit_gb = float(max_fusion_gb or 0)
+    if limit_gb <= 0:
+        limit_gb = max(6.0, 0.4 * total_mb / 1024) if total_mb else 0
+    private_mb = (fusion or {}).get("private_mb")
+    if limit_gb and private_mb and private_mb > limit_gb * 1024:
+        return (
+            "restart",
+            f"Fusion now uses {private_mb / 1024:.1f} GB of memory (limit {limit_gb:.0f} GB). "
+            "Close Fusion (File > Exit) and start it again to free it: the backup continues "
+            "by itself after the restart.",
+        )
+    if system and system.get("commit_limit_mb"):
+        pct = 100.0 * system["commit_used_mb"] / system["commit_limit_mb"]
+        if pct > max_commit_pct:
+            return (
+                "restart",
+                f"The PC is almost out of memory ({pct:.0f} % of RAM and page file in use). "
+                "Close Fusion (File > Exit) and start it again: the backup continues by itself.",
+            )
+    if target_free_gb is not None and target_free_gb < min_free_gb:
+        return ("pause", f"Only {target_free_gb:.1f} GB free on the backup disk. Free some "
+                "space or choose another target folder, then Resume.")  # fmt: skip
+    if system_free_gb is not None and system_free_gb < min_free_gb:
+        return ("pause", f"Only {system_free_gb:.1f} GB free on the Windows disk (page file "
+                "and Fusion cache live there). Free some space, then Resume.")  # fmt: skip
+    return None

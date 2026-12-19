@@ -82,6 +82,8 @@ DEFAULTS = {
     "max_crashes": 2,  # a file that brought Fusion down this often is quarantined
     "max_failures_in_a_row": 5,  # then pause: probably offline or signed out
     "auto_resume": True,  # continue a running backup when Fusion starts again
+    "max_fusion_gb": 0.0,  # restart Fusion above this much memory; 0 = 40 % of the PC's RAM
+    "min_free_gb": 5.0,  # pause when the backup disk or the Windows disk has less free space
     "update_check": True,
 }
 SCAN_CHUNK = 25  # file details read per inventory step; each read can be a cloud call
@@ -476,7 +478,7 @@ class Engine:
 
     def start_scan(self):
         self.need_root()
-        if self.mode in ("scanning", "running"):
+        if self.mode in ("scanning", "running", "restart"):
             raise UserError("Wait until the current inventory or backup is paused or done.")
         self.mode = "scanning"
         self.outcome = None
@@ -591,7 +593,7 @@ class Engine:
 
     def start_run(self):
         self.need_root()
-        if self.mode in ("scanning", "running"):
+        if self.mode in ("scanning", "running", "restart"):
             raise UserError("Already busy.")
         if not self.journal.get("scanned_at"):
             raise UserError("Take the inventory first.")
@@ -625,7 +627,7 @@ class Engine:
         self.schedule(0.2)
 
     def pause(self, reason="Paused"):
-        if self.mode != "running":
+        if self.mode not in ("running", "restart"):
             return
         self.mode = "paused"
         if self.timer:
@@ -637,14 +639,14 @@ class Engine:
 
     def resume(self):
         self.need_root()
-        if self.mode != "paused" or not self.plan:
+        if self.mode not in ("paused", "restart") or not self.plan:
             raise UserError("Nothing paused to resume.")
         self.journal.set("run", {**(self.journal.get("run") or {}), "state": "running"})
         self.log("RUN", "resume")
         self.begin_running()
 
     def stop_run(self):
-        if self.mode not in ("running", "paused"):
+        if self.mode not in ("running", "paused", "restart"):
             return
         if self.timer:
             self.timer.cancel()
@@ -700,7 +702,41 @@ class Engine:
                 continue
         return None
 
+    def check_guard(self):
+        """Memory and disk limits, checked before every file. Returns True when the backup
+        stopped (restart Fusion, or pause until the user frees disk space)."""
+        s = self.settings()
+        drive = lbstatus.system_drive()
+        verdict = lbstatus.guard(
+            fusion=lbstatus.process_memory(),
+            system=lbstatus.system_memory(),
+            target_free_gb=lbstatus.disk_free_gb(self.root),
+            system_free_gb=lbstatus.disk_free_gb(drive) if drive else None,
+            max_fusion_gb=float(s["max_fusion_gb"]),
+            min_free_gb=float(s["min_free_gb"]),
+        )
+        if not verdict:
+            return False
+        action, message = verdict
+        if action == "restart":
+            self.need_restart(message)
+        else:
+            self.pause(message)
+        return True
+
+    def need_restart(self, message):
+        """Stop between two files and ask for a Fusion restart. The journal keeps the run as
+        running, so it continues by itself when Fusion starts again (auto resume)."""
+        if self.timer:
+            self.timer.cancel()
+        self.mode = "restart"
+        self.message = message
+        self.log("MEMORY", "restart Fusion", message)
+        self.publish()
+
     def export_step(self):
+        if self.check_guard():
+            return
         task = self.journal.next_task(self.plan)
         if task is None:
             return self.finish_run()
@@ -927,7 +963,7 @@ class Engine:
             if self.root and os.path.isdir(self.root):
                 dlg.initialDirectory = self.root
             if dlg.showDialog() == adsk.core.DialogResults.DialogOK:
-                if self.mode in ("scanning", "running"):
+                if self.mode in ("scanning", "running", "restart"):
                     raise UserError("Pause or stop first.")
                 self.open_root(dlg.folder)
             return self.snapshot()
@@ -953,6 +989,10 @@ class Engine:
                 allowed["pause"] = min(60.0, max(0.0, float(allowed["pause"])))
             if "max_crashes" in allowed:
                 allowed["max_crashes"] = min(10, max(1, int(allowed["max_crashes"])))
+            if "max_fusion_gb" in allowed:
+                allowed["max_fusion_gb"] = min(1024.0, max(0.0, float(allowed["max_fusion_gb"])))
+            if "min_free_gb" in allowed:
+                allowed["min_free_gb"] = min(1000.0, max(0.0, float(allowed["min_free_gb"])))
             if "max_failures_in_a_row" in allowed:
                 allowed["max_failures_in_a_row"] = min(
                     100, max(1, int(allowed["max_failures_in_a_row"]))

@@ -31,6 +31,17 @@ the change) are credited at the end of their line as `(#N, thanks @handle)`.
 - A document the user has open is exported but never closed; with unsaved changes it is left
   alone and reported.
 
+### Added (after the first full backup made the PC unstable)
+
+- Memory guard, checked before every file: when Fusion's committed memory passes a limit
+  (default 40 % of the PC's RAM, at least 6 GB) or the whole PC passes 85 % of RAM + page
+  file, the backup stops between two files and asks to restart Fusion; it continues by
+  itself after the restart. "Continue anyway" is possible.
+- Disk guard: pause when the backup disk or the Windows disk (page file, Fusion cache) has
+  less than 5 GB free.
+- status.json: Fusion private memory, PC memory (RAM and commit), free space on the Windows
+  disk; shown in the panel and the monitor.
+
 ### Added (feedback from the first test)
 
 - `supervisor/Monitor.cmd`: a read-only console window that shows the backup from outside

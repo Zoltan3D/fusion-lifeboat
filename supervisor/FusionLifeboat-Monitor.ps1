@@ -190,6 +190,10 @@ function Build-Screen {
         Add-Line "BACKUP RUNNING" "Green"
     } elseif ($phase -eq "scanning") {
         Add-Line "TAKING INVENTORY" "Green"
+    } elseif ($phase -eq "restart") {
+        Add-Line "RESTART FUSION NOW (to free its memory)" "Red"
+        if ($st.message) { Add-Line ("   " + $st.message) }
+        Add-Line "   File > Exit in Fusion, then start Fusion again: the backup continues by itself."
     } elseif ($phase -eq "paused") {
         Add-Line "PAUSED" "Yellow"
         if ($st.message) { Add-Line ("   " + $st.message) }
@@ -254,7 +258,14 @@ function Build-Screen {
         Add-Line ("Fusion process $fusionPid not found.") "DarkGray"
     }
     if ($null -ne $age) { Add-Line ("Last news from the add-in: " + (Format-Duration $age) + " ago") "DarkGray" }
+    if ($st.system -and $st.system.commit_limit_mb) {
+        $pct = [Math]::Round(100.0 * $st.system.commit_used_mb / $st.system.commit_limit_mb)
+        $color = "DarkGray"
+        if ($pct -ge 85) { $color = "Red" } elseif ($pct -ge 70) { $color = "Yellow" }
+        Add-Line ("PC memory in use (RAM + page file): $pct %") $color
+    }
     if ($null -ne $st.disk_free_gb) { Add-Line ("Free space on the backup disk: " + $st.disk_free_gb + " GB   (" + $st.root + ")") "DarkGray" }
+    if ($null -ne $st.system_disk_free_gb) { Add-Line ("Free space on the Windows disk: " + $st.system_disk_free_gb + " GB") "DarkGray" }
 
     # --- recent activity ---
     if ($st.recent -and $st.recent.Count -gt 0) {

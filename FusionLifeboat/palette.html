@@ -209,6 +209,16 @@
       <label class="grow">Pause after this many failures in a row</label>
       <input type="number" id="sFailures" min="1" max="100">
     </div>
+    <div class="row">
+      <label class="grow">Ask to restart Fusion above this much memory (GB, 0 = automatic: 40 % of
+        the PC's RAM)</label>
+      <input type="number" id="sMem" min="0" max="1024" step="1">
+    </div>
+    <div class="row">
+      <label class="grow">Pause when the backup disk or the Windows disk has less free space than
+        (GB)</label>
+      <input type="number" id="sDisk" min="0" max="1000" step="1">
+    </div>
     <label><input type="checkbox" id="sResume"> Resume a running backup when Fusion starts
       again</label>
   </details>
@@ -466,6 +476,8 @@ function applySnapshot(d) {
   $("sCrashes").value = d.settings.max_crashes;
   $("sFailures").value = d.settings.max_failures_in_a_row;
   $("sResume").checked = !!d.settings.auto_resume;
+  $("sMem").value = d.settings.max_fusion_gb;
+  $("sDisk").value = d.settings.min_free_gb;
 
   buildTree();
   renderTree();
@@ -500,6 +512,10 @@ function bannerState(s) {
         `Backing up · ${s.finished || 0} of ${s.total || 0}`,
       detail: silent ? `No update for ${fmtAge(age)}. A heavy design can take minutes; if this ` +
         `stays for a long time, Fusion may be frozen. Now: ${cur}` : cur };
+  }
+  if (phase === "restart") {
+    return { cls: "bad", icon: "↻", title: "Restart Fusion now",
+      detail: s.message || "Close Fusion (File > Exit) and start it again: the backup continues by itself." };
   }
   if (phase === "paused") {
     return { cls: "warn", icon: "⏸", title: "Paused", detail: s.message || "Press Resume to continue." };
@@ -552,12 +568,14 @@ function renderStatus() {
   const phase = s.phase || "idle";
   const busy = phase === "running" || phase === "scanning";
   const hasRoot = !!(snap && snap.root);
-  $("btnScan").disabled = !hasRoot || busy || phase === "paused";
+  const halted = phase === "paused" || phase === "restart";
+  $("btnScan").disabled = !hasRoot || busy || halted;
   $("btnRoot").disabled = busy;
-  $("btnStart").disabled = !hasRoot || busy || phase === "paused" || !(snap && snap.scanned_at);
+  $("btnStart").disabled = !hasRoot || busy || halted || !(snap && snap.scanned_at);
   $("btnPause").disabled = phase !== "running";
-  $("btnResume").disabled = phase !== "paused";
-  $("btnStop").disabled = !(phase === "running" || phase === "paused");
+  $("btnResume").disabled = !halted;
+  $("btnResume").textContent = phase === "restart" ? "Continue anyway" : "Resume";
+  $("btnStop").disabled = !(phase === "running" || halted);
 
   const c = s.counts || {};
   const total = s.total || 0, finished = s.finished || 0;
@@ -581,8 +599,14 @@ function renderStatus() {
 
   const f = s.fusion || {};
   const bits = [];
-  if (f.memory_mb) bits.push(`Fusion memory ${f.memory_mb} MB`);
-  if (s.disk_free_gb !== undefined && s.disk_free_gb !== null) bits.push(`disk free ${s.disk_free_gb} GB`);
+  const gb = (mb) => (mb / 1024).toFixed(1) + " GB";
+  if (f.private_mb) bits.push(`Fusion memory ${gb(f.private_mb)}`);
+  else if (f.memory_mb) bits.push(`Fusion memory ${gb(f.memory_mb)}`);
+  const sys = s.system || {};
+  if (sys.commit_limit_mb) bits.push(`PC memory in use ${Math.round(100 * sys.commit_used_mb / sys.commit_limit_mb)} %`);
+  if (s.disk_free_gb !== undefined && s.disk_free_gb !== null) bits.push(`backup disk free ${s.disk_free_gb} GB`);
+  if (s.system_disk_free_gb !== undefined && s.system_disk_free_gb !== null)
+    bits.push(`${(s.system_drive || "C:").replace(/[\\\/]$/, "")} free ${s.system_disk_free_gb} GB`);
   if (f.edition) bits.push(`Fusion ${f.edition}`);
   if (s.heartbeat_text) bits.push(`updated ${s.heartbeat_text.slice(11)}`);
   $("machine").textContent = bits.join(" · ");
@@ -644,8 +668,9 @@ $("gN").onchange = pushGlobal;
 const pushSettings = () => send("settings", {
   pause: +$("sPause").value, max_crashes: +$("sCrashes").value,
   max_failures_in_a_row: +$("sFailures").value, auto_resume: $("sResume").checked,
+  max_fusion_gb: +$("sMem").value, min_free_gb: +$("sDisk").value,
 });
-for (const id of ["sPause", "sCrashes", "sFailures", "sResume"]) $(id).onchange = pushSettings;
+for (const id of ["sPause", "sCrashes", "sFailures", "sResume", "sMem", "sDisk"]) $(id).onchange = pushSettings;
 
 // Fusion injects window.adsk a moment after the page loads.
 (function hello(tries) {

@@ -391,3 +391,41 @@ def test_status_says_since_when_the_current_file_is_running(env, monkeypatch):
     drive(engine)
     assert seen and seen[0]["since"] <= __import__("time").time()
     assert seen[0]["file"].endswith("Top.f3d")
+
+
+def test_memory_guard_stops_between_files_and_the_restart_continues(env, monkeypatch):
+    app, root = env
+    engine = scanned(root)
+    engine.handle("check", {"ids": ["p1", "fold-parts"], "checked": True})
+    usage = {"mb": 4 * 1024}
+    monkeypatch.setattr(fe.lbstatus, "process_memory", lambda: {"private_mb": usage["mb"]})
+    monkeypatch.setattr(fe.lbstatus, "system_memory", lambda: {"total_mb": 64 * 1024})
+    engine.start_run()
+    engine.on_tick()  # one file at normal memory
+    usage["mb"] = 40 * 1024  # Fusion has grown
+    engine.on_tick()
+    assert engine.mode == "restart" and "start it again" in engine.message
+    assert engine.journal.counts(engine.plan)["in_progress"] == 0  # stopped between files
+    done_before = engine.journal.counts(engine.plan)["done"]
+    engine.journal.close()
+    usage["mb"] = 3 * 1024  # Fusion restarted: memory is back to normal
+    restarted = fe.Engine()
+    restarted.resume_after_restart()
+    assert restarted.mode == "running"
+    drive(restarted)
+    assert restarted.journal.counts(restarted.plan)["done"] == 3 > done_before
+
+
+def test_continue_anyway_is_possible_from_the_restart_state(env, monkeypatch):
+    app, root = env
+    engine = scanned(root)
+    engine.handle("check", {"ids": ["p1"], "checked": True})
+    monkeypatch.setattr(fe.lbstatus, "process_memory", lambda: {"private_mb": 50 * 1024})
+    monkeypatch.setattr(fe.lbstatus, "system_memory", lambda: {"total_mb": 64 * 1024})
+    engine.start_run()
+    engine.on_tick()
+    assert engine.mode == "restart"
+    engine.handle("settings", {"max_fusion_gb": 60})
+    engine.handle("resume", {})
+    drive(engine)
+    assert engine.journal.counts(engine.plan)["done"] == 1

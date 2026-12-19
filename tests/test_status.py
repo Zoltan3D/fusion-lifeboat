@@ -30,3 +30,35 @@ def test_edition_comes_from_the_webdeploy_stream():
     assert status.edition_of(prod) == "production"
     assert status.edition_of(insider) == "insider"
     assert status.edition_of(r"D:\Fusion\Fusion360.exe") is None
+
+
+GB = 1024
+
+
+def test_fusion_above_its_memory_limit_asks_for_a_restart():
+    # First full backup: Fusion grew to 50+ GB and the whole PC became unstable.
+    verdict = status.guard(fusion={"private_mb": 30 * GB}, system={"total_mb": 64 * GB})
+    assert verdict and verdict[0] == "restart" and "start it again" in verdict[1]
+
+
+def test_the_automatic_limit_is_40_percent_of_ram_so_small_pcs_are_protected_too():
+    small_pc = {"total_mb": 16 * GB}
+    assert status.guard(fusion={"private_mb": 6 * GB}, system=small_pc) is None
+    assert status.guard(fusion={"private_mb": 7 * GB}, system=small_pc)[0] == "restart"
+    assert status.guard(fusion={"private_mb": 30 * GB}, system={"total_mb": 64 * GB},
+                        max_fusion_gb=40) is None  # fmt: skip
+
+
+def test_a_pc_almost_out_of_commit_memory_asks_for_a_restart_even_below_the_limit():
+    nearly_full = {"total_mb": 64 * GB, "commit_limit_mb": 113 * GB, "commit_used_mb": 112 * GB}
+    assert status.guard(fusion={"private_mb": 5 * GB}, system=nearly_full)[0] == "restart"
+
+
+def test_low_disk_space_pauses_on_the_backup_disk_and_on_the_windows_disk():
+    assert status.guard(target_free_gb=2.0)[0] == "pause"
+    assert "Windows disk" in status.guard(target_free_gb=200, system_free_gb=1.5)[1]
+    assert status.guard(target_free_gb=200, system_free_gb=50) is None
+
+
+def test_no_measurements_means_no_guard_rather_than_a_false_alarm():
+    assert status.guard() is None

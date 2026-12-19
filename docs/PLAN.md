@@ -62,6 +62,9 @@ always shows where it is.
   `%LOCALAPPDATA%\Autodesk\webdeploy\<same stream>\*\` and
   `%ProgramFiles%\Autodesk\webdeploy\<same stream>\*\` (all-users installs) for folders
   that really contain `Fusion360.exe` and take the newest exe; never switch streams.
+- First full backup (2026-12-19): Fusion's committed memory grew to ~50 GB after ~100
+  designs, the PC reached 112/113 GB commit and other programs failed. The add-in now stops
+  and asks for a restart above a limit; the supervisor will do that restart itself.
 - Detects: process gone (crash), heartbeat stale for X minutes (freeze), RAM above a threshold
   or every N files (preventive restart), free disk below a threshold (pause).
 - Closes the crash reporter window before restarting.
