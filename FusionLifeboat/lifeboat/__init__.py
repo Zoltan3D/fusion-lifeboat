@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Fusion Lifeboat by xTremePower. Not affiliated with Autodesk.
+"""Logic of Fusion Lifeboat that does not need Fusion: version policy, target layout, the
+SQLite journal, status.json and process information. Everything here is tested in tests/."""

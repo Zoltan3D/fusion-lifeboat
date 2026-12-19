@@ -1,0 +1,297 @@
+"""The engine against a fake Fusion: inventory, selection, backup, a crash in the middle and
+the restart that follows. Fusion's own exporters are replaced by a function that writes small
+files, so these tests check the orchestration, not Fusion."""
+
+import json
+import os
+
+import pytest
+
+import FusionLifeboat as fe
+
+
+class Coll(list):
+    @property
+    def count(self):
+        return len(self)
+
+    def item(self, i):
+        return self[i]
+
+    def asArray(self):  # noqa: N802 - Fusion's name
+        return list(self)
+
+
+class File:
+    def __init__(self, fid, name, ext, latest):
+        self.id, self.name, self.fileExtension, self.versionNumber = fid, name, ext, latest
+        self.versions = Coll(Version(self, v) for v in range(latest, 0, -1))
+
+    def download(self, path, _):
+        with open(path, "w") as f:
+            f.write(self.name)
+        return True
+
+
+class Version(File):
+    def __init__(self, parent, number):
+        self.id, self.name, self.fileExtension = parent.id, parent.name, parent.fileExtension
+        self.versionNumber = number
+
+
+class Folder:
+    def __init__(self, fid, name, files=(), folders=()):
+        self.id, self.name = fid, name
+        self.dataFiles, self.dataFolders = Coll(files), Coll(folders)
+
+
+class Project:
+    def __init__(self, pid, name, root):
+        self.id, self.name, self.rootFolder = pid, name, root
+
+
+class Hub:
+    def __init__(self, hid, name, projects):
+        self.id, self.name, self.dataProjects = hid, name, Coll(projects)
+
+
+class Doc:
+    def __init__(self, data_file, modified=False):
+        self.dataFile, self.isModified, self.closed = data_file, modified, False
+
+    def close(self, save):
+        assert save is False  # the backup must never save into the user's cloud
+        self.closed = True
+
+
+class Documents(Coll):
+    def __init__(self, app):
+        super().__init__()
+        self.app = app
+
+    def open(self, data_file, visible):
+        if data_file.id in self.app.crash_on:
+            raise SystemExit("Fusion crashed")  # stands for the process dying
+        doc = Doc(data_file)
+        self.app.opened.append(doc)
+        return doc
+
+
+class Palette:
+    isVisible = False
+
+    def __init__(self):
+        self.incomingFromHTML = Coll()
+        self.incomingFromHTML.add = self.incomingFromHTML.append
+        self.sent = []
+
+    def sendInfoToHTML(self, action, data):  # noqa: N802
+        self.sent.append((action, json.loads(data)))
+
+
+class Palettes:
+    def __init__(self):
+        self.palette = None
+
+    def itemById(self, _):  # noqa: N802
+        return self.palette
+
+    def add(self, *args):
+        self.palette = Palette()
+        return self.palette
+
+
+class UI:
+    def __init__(self):
+        self.palettes = Palettes()
+
+
+class Data:
+    def __init__(self, hubs):
+        self.dataHubs = Coll(hubs)
+        self.files = {}
+
+        def walk(folder):
+            for f in folder.dataFiles:
+                self.files[f.id] = f
+            for sub in folder.dataFolders:
+                walk(sub)
+
+        for hub in hubs:
+            for project in hub.dataProjects:
+                walk(project.rootFolder)
+
+    def findFileById(self, fid):  # noqa: N802
+        return self.files.get(fid)
+
+
+class App:
+    version = "test"
+
+    def __init__(self):
+        self.userInterface = UI()
+        bracket = File("b", "Bracket", "f3d", 3)
+        sheet = File("s", "Sheet", "f2d", 1)
+        top = File("t", "Top", "f3d", 1)
+        lib = File("l", "Power", "flbr", 1)
+        parts = Folder("fold-parts", "Parts", [bracket, sheet, lib])
+        root = Folder("root-p1", "root", [top], [parts])
+        other = Project("p2", "Other", Folder("root-p2", "root", [File("o", "Other", "f3d", 1)]))
+        self.data = Data([Hub("h1", "My Hub", [Project("p1", "Proj", root), other])])
+        self.documents = Documents(self)
+        self.opened = []
+        self.crash_on = set()
+
+    def fireCustomEvent(self, *a):  # noqa: N802
+        pass
+
+
+@pytest.fixture
+def env(tmp_path, monkeypatch):
+    app = App()
+    monkeypatch.setattr(fe.adsk.core.Application, "get", staticmethod(lambda: app), raising=False)
+    monkeypatch.setattr(fe, "SETTINGS", str(tmp_path / "settings.json"))
+    monkeypatch.setenv("APPDATA", str(tmp_path / "appdata"))
+    monkeypatch.setattr(fe, "fire_later", lambda delay, event_id: None)
+
+    def fake_export(doc, folder, name, keys, status=lambda s: None):
+        os.makedirs(folder, exist_ok=True)
+        for key in keys:
+            status(key)
+            ext = {"f3d": ".f3d", "step": ".step", "pdf": ".pdf", "dxf": " - Sketches"}[key]
+            with open(os.path.join(folder, name + ext), "w") as f:
+                f.write(f"v{doc.dataFile.versionNumber}")
+        return list(keys), [f"{len(keys)} files"]
+
+    monkeypatch.setattr(fe, "export_document", fake_export)
+    target = tmp_path / "backup"
+    target.mkdir()
+    return app, str(target)
+
+
+def drive(engine, limit=500):
+    """Process ticks until the engine is idle or paused."""
+    for _ in range(limit):
+        if engine.mode not in ("scanning", "running"):
+            return
+        engine.on_tick()
+    raise AssertionError("engine did not finish")
+
+
+def new_engine(root):
+    engine = fe.Engine()
+    engine.open_root(root)
+    return engine
+
+
+def scanned(root):
+    engine = new_engine(root)
+    engine.start_scan()
+    drive(engine)
+    return engine
+
+
+def test_inventory_builds_the_tree_without_opening_anything(env):
+    app, root = env
+    engine = scanned(root)
+    nodes = {n["id"]: n for n in engine.journal.tree()}
+    assert nodes["fold-parts"]["rel_path"] == os.path.join("My Hub", "Proj", "Parts")
+    assert nodes["fold-parts"]["files"] == 3 and nodes["p1"]["files"] == 1
+    assert app.opened == []
+    assert engine.journal.get("scan_complete") is True
+
+
+def test_backup_keeps_the_cloud_tree_and_closes_every_document(env):
+    app, root = env
+    engine = scanned(root)
+    engine.handle("check", {"ids": ["p1", "fold-parts"], "checked": True})
+    engine.start_run()
+    drive(engine)
+    base = os.path.join(root, "My Hub", "Proj")
+    assert os.path.exists(os.path.join(base, "Top.f3d"))
+    assert os.path.exists(os.path.join(base, "Parts", "Bracket.step"))
+    assert os.path.exists(os.path.join(base, "Parts", "Sheet.pdf"))
+    assert not os.path.exists(os.path.join(root, "My Hub", "Other"))  # not ticked
+    assert app.opened and all(d.closed for d in app.opened)
+    counts = engine.journal.counts(engine.plan)
+    assert counts["done"] == 3 and counts["failed"] == 0
+    status = json.load(open(os.path.join(root, ".fusion-lifeboat", "status.json")))
+    assert status["phase"] == "idle" and status["counts"]["done"] == 3
+
+
+def test_older_versions_follow_the_project_policy(env):
+    app, root = env
+    engine = scanned(root)
+    engine.handle("check", {"ids": ["fold-parts"], "checked": True})
+    engine.handle("policy", {"project_id": "p1", "policy": {"mode": "all"}})
+    engine.start_run()
+    drive(engine)
+    versions = os.path.join(root, "My Hub", "Proj", "Parts", "Bracket - versions")
+    archives = sorted(n for n in os.listdir(versions) if n.endswith((".f3d", ".step")))
+    assert archives == ["v1.f3d", "v1.step", "v2.f3d", "v2.step"]
+    with open(os.path.join(versions, "v1.f3d")) as f:
+        assert f.read() == "v1"  # the old version itself, not the latest one copied
+
+
+def test_a_design_that_crashes_fusion_is_quarantined_and_the_rest_is_saved(env):
+    app, root = env
+    engine = scanned(root)
+    engine.handle("check", {"ids": ["p1", "fold-parts"], "checked": True})
+    engine.start_run()
+    app.crash_on.add("b")
+    for _attempt in range(2):  # Fusion dies twice on Bracket and is restarted each time
+        with pytest.raises(SystemExit):
+            drive(engine)
+        engine.journal.close()
+        engine = fe.Engine()
+        engine.resume_after_restart()
+    assert engine.mode == "running"
+    drive(engine)
+    counts = engine.journal.counts(engine.plan)
+    assert counts["quarantined"] == 1 and counts["done"] == 2
+    assert [p["export_name"] for p in engine.journal.problems(engine.plan)] == ["Bracket"]
+    assert any(r["tag"] == "QUARANTINE" for r in engine.recent)
+    assert app.userInterface.palettes.palette is not None  # the panel opened by itself
+
+
+def test_a_document_the_user_has_open_with_changes_is_left_alone(env):
+    app, root = env
+    engine = scanned(root)
+    engine.handle("check", {"ids": ["p1"], "checked": True})
+    mine = Doc(app.data.files["t"], modified=True)
+    app.documents.append(mine)
+    engine.start_run()
+    drive(engine)
+    assert not mine.closed
+    assert engine.journal.counts(engine.plan)["failed"] == 1
+
+
+def test_many_failures_in_a_row_pause_instead_of_burning_through_the_list(env):
+    app, root = env
+    engine = scanned(root)
+    engine.handle("check", {"ids": ["p1", "fold-parts", "p2"], "checked": True})
+    engine.save(max_failures_in_a_row=2)
+    engine.start_run()
+    app.data.files.clear()  # offline: nothing can be found any more
+    drive(engine)
+    assert engine.mode == "paused"
+    assert engine.journal.counts(engine.plan)["todo"] >= 1
+
+
+def test_a_second_run_only_does_what_is_new(env):
+    app, root = env
+    engine = scanned(root)
+    engine.handle("check", {"ids": ["p1", "fold-parts"], "checked": True})
+    engine.start_run()
+    drive(engine)
+    opened = len(app.opened)
+    engine.start_run()
+    assert engine.mode == "idle" and "Nothing to do" in engine.message
+    assert len(app.opened) == opened
+
+
+def test_panel_errors_are_reported_not_raised(env):
+    app, root = env
+    engine = fe.Engine()
+    with pytest.raises(fe.UserError):
+        engine.handle("scan", {})

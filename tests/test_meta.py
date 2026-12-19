@@ -6,26 +6,25 @@ import FusionLifeboat as fe
 
 
 def test_metadata_goes_into_its_own_folder(tmp_path):
-    path = fe.meta_path(str(tmp_path), fe.STATE_FILE)
-    assert path == os.path.join(str(tmp_path), ".fusion-lifeboat", fe.STATE_FILE)
+    path = fe.meta_path(str(tmp_path), fe.LOG_FILE)
+    assert path == os.path.join(str(tmp_path), ".fusion-lifeboat", fe.LOG_FILE)
     assert os.path.isdir(os.path.dirname(path))
 
 
 def test_metadata_from_older_versions_is_moved_not_lost(tmp_path):
-    # Exports made before 0.1.0 kept their state in the target folder itself; losing it
-    # would export everything again.
-    (tmp_path / fe.STATE_FILE).write_text('{"id-1": {"version": 3, "done": ["f3d"]}}')
-    path = fe.meta_path(str(tmp_path), fe.STATE_FILE)
-    assert not (tmp_path / fe.STATE_FILE).exists()
-    assert fe.load_json(path, {}) == {"id-1": {"version": 3, "done": ["f3d"]}}
+    # Exports made by very old versions kept their files in the target folder itself.
+    (tmp_path / fe.LOG_FILE).write_text('{"a": 1}')
+    path = fe.meta_path(str(tmp_path), fe.LOG_FILE)
+    assert not (tmp_path / fe.LOG_FILE).exists()
+    assert fe.load_json(path, {}) == {"a": 1}
 
 
 def test_existing_metadata_folder_wins_over_a_stray_old_file(tmp_path):
     meta = tmp_path / ".fusion-lifeboat"
     meta.mkdir()
-    (meta / fe.STATE_FILE).write_text('{"new": 1}')
-    (tmp_path / fe.STATE_FILE).write_text('{"old": 1}')
-    assert fe.load_json(fe.meta_path(str(tmp_path), fe.STATE_FILE), {}) == {"new": 1}
+    (meta / fe.LOG_FILE).write_text('{"new": 1}')
+    (tmp_path / fe.LOG_FILE).write_text('{"old": 1}')
+    assert fe.load_json(fe.meta_path(str(tmp_path), fe.LOG_FILE), {}) == {"new": 1}
 
 
 class FakeCollection:

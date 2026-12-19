@@ -4,9 +4,9 @@
 own disk (Fusion archive, STEP, sketch DXF, drawing PDF) and keep a copy that does not depend on
 your Autodesk account.
 
-> **Status: pre-alpha (phase 0).** This repository currently holds the code of
-> [fusion-export](https://github.com/nofuturekid/fusion-export), renamed and prepared for the
-> work described in [docs/PLAN.md](docs/PLAN.md). Do not rely on it for a real backup yet.
+> **Status: pre-alpha (phase 1, untested in Fusion).** The inventory, selection, journal,
+> quarantine and resume are written and tested against a simulated Fusion, not yet on a real
+> account. See [docs/TESTING.md](docs/TESTING.md) and [docs/PLAN.md](docs/PLAN.md).
 
 > Fusion Lifeboat is an independent project. It is **not affiliated with, endorsed by or
 > supported by Autodesk**. Autodesk and Fusion are trademarks of Autodesk, Inc.
@@ -55,13 +55,43 @@ personal one). A STEP opens everywhere but has no history. Keep both.
 2. In Fusion: **Utilities > Add-Ins > Scripts and Add-Ins**, tab **Add-Ins**, select
    **FusionLifeboat**, click **Run**.
 
-The **Fusion Lifeboat** button then sits in **Utilities > Add-Ins**. State, scan cache and log
-are written to `.fusion-lifeboat/` inside the target folder.
+The **Fusion Lifeboat** button then sits in **Utilities > Add-Ins** and opens the panel.
+
+## Use
+
+1. **Target folder**: where the backup goes (a local disk with plenty of space).
+2. **Take inventory**: lists every hub, project and folder with its number of designs,
+   drawings and versions. Nothing is opened or downloaded.
+3. **Tick** what to back up. Choose how many versions to keep for all projects (latest only,
+   last N, all), and override it per project in the tree.
+4. **What to write**: a profile (complete backup by default) or your own formats.
+5. **Start backup** and follow it in the panel: progress, time left, current file, failures
+   and quarantined files. Pause, Resume and Stop at any time.
+
+What is done stays done: running the backup again only exports what is new or missing.
+
+If Fusion crashes, restart it: the backup continues by itself after about 20 seconds (setting
+*Resume a running backup when Fusion starts again*). A file that crashes Fusion twice is put in
+quarantine and the backup goes on; *Retry these* tries quarantined and failed files again.
+Closing Fusion during a backup also resumes it next time; press **Stop** first if you do not
+want that.
+
+### Files in `.fusion-lifeboat/` (inside the target folder)
+
+| File | Purpose |
+|---|---|
+| `journal.sqlite` | inventory, selection, version policies and the state of every file version |
+| `status.json` | what the backup is doing now; readable while Fusion is frozen or closed |
+| `export-log.txt` | one line per file and event, for people |
+
+`%APPDATA%\FusionLifeboat\current.json` points to the current `status.json`.
 
 ## Development
 
-The add-in is one Python file for now, `FusionLifeboat/FusionLifeboat.py`. Tests cover the logic
-that does not need Fusion, with a stub of the `adsk` modules:
+`FusionLifeboat/FusionLifeboat.py` is the Fusion side (engine, panel, exports),
+`FusionLifeboat/lifeboat/` the logic that needs no Fusion (journal, version policy, status) and
+`FusionLifeboat/palette.html` the panel. Tests run without Fusion: a stub of the `adsk` modules
+for the pure logic and a simulated Fusion (hubs, projects, documents, crashes) for the engine:
 
 ```sh
 python -m pip install ruff==0.17.3 pytest==9.2.0

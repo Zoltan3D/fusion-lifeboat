@@ -1,6 +1,7 @@
 # Fusion Lifeboat – Project plan
 
-Status: agreed on 2026-12-19, phase 0 done. Nothing beyond phase 0 is implemented yet.
+Status: agreed on 2026-12-19. Phase 0 done; phase 1 written and tested against a simulated
+Fusion, waiting for the first test on a real account (docs/TESTING.md).
 
 ## Goal
 

@@ -9,7 +9,34 @@ the change) are credited at the end of their line as `(#N, thanks @handle)`.
 
 ## [Unreleased]
 
-### Changed
+### Added (phase 1)
+
+- Panel instead of the old dialog: target folder, inventory, selection tree, formats, backup
+  controls and live progress.
+- Inventory of every hub, project and folder with counts of designs, drawings, other files and
+  versions; nothing is opened or downloaded. One cloud folder per step.
+- Selection with checkboxes down to folder level; new subfolders of a ticked folder are ticked.
+- Version policy: latest only, last N or all versions, globally and per project. Older versions
+  go to `<name> - versions/v<N>`.
+- Journal (`.fusion-lifeboat/journal.sqlite`) with the state of every file version, committed
+  before each document is opened.
+- Quarantine: a file version that was being exported when Fusion went down is retried once,
+  then quarantined; the backup goes on.
+- Backup one file version per step: open, export, close without saving, release memory, pause
+  (2 s by default), hand control back to Fusion. Latest versions of every file come first.
+- `status.json` after every step (progress, time left, current file, Fusion memory, edition and
+  executable, free disk) and `%APPDATA%/FusionLifeboat/current.json` pointing to it.
+- Resume after restart: a running backup continues by itself when Fusion starts again.
+- Pause after 5 failures in a row (offline or signed out) instead of failing every file.
+- A document the user has open is exported but never closed; with unsaved changes it is left
+  alone and reported.
+
+### Removed
+
+- The old one-loop export dialog, `export-state.json` and `scan-cache.json` (replaced by the
+  journal).
+
+### Changed (phase 0)
 
 - Forked from fusion-export 0.1.1 and renamed to Fusion Lifeboat: add-in folder and files
   `FusionLifeboat`, new manifest ID, new command and event IDs (so it can run next to

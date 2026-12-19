@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later
+     Fusion Lifeboat by xTremePower. Not affiliated with Autodesk. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fusion Lifeboat</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --line: #dde1e6; --text: #1d2430; --muted: #687385;
+    --accent: #1f6feb; --ok: #1a7f37; --warn: #b26b00; --bad: #c62828; --sel: #eaf2ff;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.4 "Segoe UI", system-ui, -apple-system, sans-serif;
+         background: var(--bg); color: var(--text); }
+  header { padding: 10px 12px 8px; border-bottom: 1px solid var(--line); background: var(--card); }
+  header h1 { margin: 0; font-size: 15px; }
+  header .sub { color: var(--muted); font-size: 11px; }
+  section { margin: 10px; background: var(--card); border: 1px solid var(--line);
+            border-radius: 6px; padding: 10px; }
+  section h2 { margin: 0 0 8px; font-size: 12px; text-transform: uppercase;
+               letter-spacing: .04em; color: var(--muted); }
+  .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .grow { flex: 1; min-width: 0; }
+  .path { font-family: Consolas, monospace; font-size: 12px; overflow: hidden;
+          text-overflow: ellipsis; white-space: nowrap; }
+  .muted { color: var(--muted); }
+  .small { font-size: 11px; }
+  button { font: inherit; padding: 4px 10px; border: 1px solid var(--line); border-radius: 4px;
+           background: #fff; cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button:disabled { opacity: .45; cursor: default; }
+  select, input[type=number], input[type=text] { font: inherit; padding: 3px 4px;
+           border: 1px solid var(--line); border-radius: 4px; background: #fff; }
+  input[type=number] { width: 56px; }
+  #tree { max-height: 340px; overflow: auto; border: 1px solid var(--line); border-radius: 4px;
+          margin-top: 6px; }
+  .node { display: flex; align-items: center; gap: 4px; padding: 2px 6px 2px 0;
+          border-bottom: 1px solid #f0f2f4; white-space: nowrap; }
+  .node:hover { background: var(--sel); }
+  .caret { width: 16px; text-align: center; cursor: pointer; color: var(--muted);
+           user-select: none; flex: none; }
+  .name { overflow: hidden; text-overflow: ellipsis; flex: 1 1 auto; min-width: 40px; }
+  .kind-hub > .name { font-weight: 600; }
+  .kind-project > .name { font-weight: 600; }
+  .count { color: var(--muted); font-size: 11px; padding-left: 8px; flex: none; }
+  .pol { flex: none; margin-left: 6px; }
+  .node select { font-size: 11px; padding: 1px; }
+  .node input[type=number] { width: 44px; font-size: 11px; padding: 1px; }
+  .bar { height: 10px; background: #e9ecef; border-radius: 5px; overflow: hidden; margin: 6px 0; }
+  .bar > div { height: 100%; background: var(--accent); width: 0; transition: width .3s; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0; }
+  .chip { padding: 1px 8px; border-radius: 10px; background: #eef1f4; font-size: 11px; }
+  .chip.ok { background: #e6f4ea; color: var(--ok); }
+  .chip.bad { background: #fdecea; color: var(--bad); }
+  .chip.warn { background: #fff4e0; color: var(--warn); }
+  .phase { font-weight: 600; }
+  .phase.running, .phase.scanning { color: var(--accent); }
+  .phase.paused { color: var(--warn); }
+  #message { margin: 4px 0; }
+  #error { color: var(--bad); margin: 0 10px; min-height: 0; }
+  .log { max-height: 160px; overflow: auto; font-family: Consolas, monospace; font-size: 11px;
+         border: 1px solid var(--line); border-radius: 4px; padding: 4px; background: #fbfbfc; }
+  .log div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tag-OK { color: var(--ok); } .tag-FAIL, .tag-ERROR { color: var(--bad); }
+  .tag-QUARANTINE, .tag-WARN, .tag-SCANFAIL { color: var(--warn); }
+  table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  td { border-top: 1px solid #f0f2f4; padding: 2px 4px; vertical-align: top; }
+  details summary { cursor: pointer; color: var(--muted); }
+  .formats label { display: block; margin: 2px 0; }
+  footer { margin: 10px; color: var(--muted); font-size: 11px; text-align: center; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Fusion Lifeboat</h1>
+  <div class="sub">Back up your Fusion projects to your own disk. Not affiliated with Autodesk.</div>
+</header>
+
+<div id="error"></div>
+
+<section>
+  <h2>1 · Target folder</h2>
+  <div class="row">
+    <div class="grow path" id="root">No folder chosen</div>
+    <button id="btnRoot">Choose…</button>
+    <button id="btnOpen" disabled>Open</button>
+  </div>
+</section>
+
+<section>
+  <h2>2 · Inventory and selection</h2>
+  <div class="row">
+    <button id="btnScan" class="primary" disabled>Take inventory</button>
+    <span class="muted small" id="scanned">Never taken</span>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <span>Versions, all projects:</span>
+    <select id="gMode">
+      <option value="latest">Latest only</option>
+      <option value="last">Last N</option>
+      <option value="all">All versions</option>
+    </select>
+    <input type="number" id="gN" min="1" value="3" style="display:none">
+  </div>
+  <div class="row" style="margin-top:8px">
+    <input type="text" id="filter" class="grow" placeholder="Filter by name…">
+    <button id="btnAll">All</button>
+    <button id="btnNone">None</button>
+    <button id="btnExpand">Expand</button>
+    <button id="btnCollapse">Collapse</button>
+  </div>
+  <div id="tree"><div class="muted small" style="padding:8px">Take the inventory to see your
+    hubs, projects and folders. Nothing is opened or downloaded.</div></div>
+  <div class="muted small" id="selSummary" style="margin-top:4px"></div>
+</section>
+
+<section>
+  <h2>3 · What to write</h2>
+  <select id="profile" style="width:100%"></select>
+  <div class="formats" id="custom" style="display:none;margin-top:6px"></div>
+</section>
+
+<section>
+  <h2>4 · Backup</h2>
+  <div class="row">
+    <button id="btnStart" class="primary" disabled>Start backup</button>
+    <button id="btnPause" disabled>Pause</button>
+    <button id="btnResume" disabled>Resume</button>
+    <button id="btnStop" disabled>Stop</button>
+    <span class="grow"></span>
+    <span class="phase" id="phase">idle</span>
+  </div>
+  <div class="bar"><div id="bar"></div></div>
+  <div class="row small">
+    <span id="progressText" class="grow">–</span>
+    <span id="eta" class="muted"></span>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div id="message" class="small"></div>
+  <div class="small muted" id="current"></div>
+  <div class="small muted" id="machine"></div>
+  <details style="margin-top:6px">
+    <summary>Recent activity</summary>
+    <div class="log" id="recent"></div>
+  </details>
+  <details id="problemsBox" style="margin-top:6px">
+    <summary>Failed and quarantined files (<span id="problemCount">0</span>)</summary>
+    <div class="row" style="margin:4px 0">
+      <span class="muted small grow">Quarantined = Fusion stopped while exporting it.</span>
+      <button id="btnRetry">Retry these</button>
+    </div>
+    <table id="problems"></table>
+  </details>
+</section>
+
+<section>
+  <details>
+    <summary>Settings</summary>
+    <div class="row" style="margin-top:6px">
+      <label class="grow">Pause between files (seconds)</label>
+      <input type="number" id="sPause" min="0" max="60" step="0.5">
+    </div>
+    <div class="row">
+      <label class="grow">Quarantine a file after this many Fusion crashes</label>
+      <input type="number" id="sCrashes" min="1" max="10">
+    </div>
+    <div class="row">
+      <label class="grow">Pause after this many failures in a row</label>
+      <input type="number" id="sFailures" min="1" max="100">
+    </div>
+    <label><input type="checkbox" id="sResume"> Resume a running backup when Fusion starts
+      again</label>
+  </details>
+</section>
+
+<footer>Fusion Lifeboat · GPL-3.0 · Autodesk and Fusion are trademarks of Autodesk, Inc.</footer>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+let snap = null;        // last snapshot from Fusion
+let status = null;      // last status
+let byId = {}, kids = {}, agg = {};
+let expanded = new Set();
+try { expanded = new Set(JSON.parse(localStorage.getItem("lb-expanded") || "[]")); } catch (e) {}
+
+function saveExpanded() {
+  try { localStorage.setItem("lb-expanded", JSON.stringify([...expanded])); } catch (e) {}
+}
+
+function showError(text) {
+  $("error").textContent = text || "";
+  if (text) setTimeout(() => { if ($("error").textContent === text) $("error").textContent = ""; }, 8000);
+}
+
+function send(action, data) {
+  if (!window.adsk || !adsk.fusionSendData) {
+    showError("Not running inside Fusion.");
+    return Promise.resolve({});
+  }
+  return Promise.resolve(adsk.fusionSendData(action, JSON.stringify(data || {})))
+    .then((r) => {
+      let res = {};
+      try { res = JSON.parse(r || "{}"); } catch (e) {}
+      if (res.error) showError(res.error);
+      if (res.message !== undefined && status) { status.message = res.message; }
+      if (res.mode && status) { status.phase = res.mode; renderStatus(); }
+      return res;
+    });
+}
+
+window.fusionJavaScriptHandler = {
+  handle: function (action, data) {
+    try {
+      const d = JSON.parse(data || "{}");
+      if (action === "progress") { status = d; renderStatus(); }
+      else if (action === "snapshot") { applySnapshot(d); }
+    } catch (e) { showError("Panel error: " + e); }
+    return "OK";
+  }
+};
+
+// --- tree ------------------------------------------------------------------------
+
+function buildTree() {
+  byId = {}; kids = {}; agg = {};
+  for (const n of snap.tree) { byId[n.id] = n; }
+  for (const n of snap.tree) {
+    const p = n.parent_id && byId[n.parent_id] ? n.parent_id : "";
+    (kids[p] = kids[p] || []).push(n.id);
+  }
+  const roots = kids[""] || [];
+  for (const id of roots) aggregate(id);
+}
+
+function aggregate(id) {
+  const n = byId[id];
+  const ext = n.by_ext || {};
+  const a = {
+    designs: (ext.f3d || 0) + (ext.f3z || 0),
+    drawings: ext.f2d || 0,
+    others: n.files - (ext.f3d || 0) - (ext.f3z || 0) - (ext.f2d || 0),
+    versions: n.versions || 0,
+    nodes: 1, checked: n.checked ? 1 : 0,
+    selFiles: n.checked ? n.files : 0,
+    selVersions: n.checked ? (n.versions || 0) : 0,
+  };
+  for (const c of kids[id] || []) {
+    const b = aggregate(c);
+    for (const k in a) a[k] += b[k];
+  }
+  agg[id] = a;
+  return a;
+}
+
+function descendants(id, out) {
+  out.push(id);
+  for (const c of kids[id] || []) descendants(c, out);
+  return out;
+}
+
+function matches(id, text) {
+  if (byId[id].name.toLowerCase().includes(text)) return true;
+  return (kids[id] || []).some((c) => matches(c, text));
+}
+
+function policyText(p) {
+  if (!p) return "";
+  return p.mode === "latest" ? "latest" : p.mode === "all" ? "all versions" : "last " + p.n;
+}
+
+function renderTree() {
+  const tree = $("tree");
+  if (!snap || !snap.tree.length) {
+    tree.innerHTML = '<div class="muted small" style="padding:8px">Take the inventory to see ' +
+      'your hubs, projects and folders. Nothing is opened or downloaded.</div>';
+    $("selSummary").textContent = "";
+    return;
+  }
+  const text = $("filter").value.trim().toLowerCase();
+  const frag = document.createDocumentFragment();
+  const walk = (id, depth) => {
+    if (text && !matches(id, text)) return;
+    frag.appendChild(row(id, depth));
+    const open = text ? true : expanded.has(id);
+    if (open) for (const c of kids[id] || []) walk(c, depth + 1);
+  };
+  for (const id of kids[""] || []) walk(id, 0);
+  tree.innerHTML = "";
+  tree.appendChild(frag);
+  let files = 0, versions = 0;
+  for (const id of kids[""] || []) { files += agg[id].selFiles; versions += agg[id].selVersions; }
+  $("selSummary").textContent = files
+    ? `Selected: ${files} files (${versions} versions in the cloud).`
+    : "Nothing selected yet: tick what to back up.";
+}
+
+function row(id, depth) {
+  const n = byId[id], a = agg[id];
+  const div = document.createElement("div");
+  div.className = "node kind-" + n.kind;
+  div.style.paddingLeft = (4 + depth * 16) + "px";
+
+  const caret = document.createElement("span");
+  caret.className = "caret";
+  const hasKids = (kids[id] || []).length > 0;
+  caret.textContent = hasKids ? (expanded.has(id) ? "▾" : "▸") : "";
+  caret.onclick = () => {
+    if (!hasKids) return;
+    expanded.has(id) ? expanded.delete(id) : expanded.add(id);
+    saveExpanded(); renderTree();
+  };
+  div.appendChild(caret);
+
+  const box = document.createElement("input");
+  box.type = "checkbox";
+  box.checked = a.checked === a.nodes;
+  box.indeterminate = a.checked > 0 && a.checked < a.nodes;
+  box.onchange = () => setChecked(descendants(id, []), box.checked);
+  div.appendChild(box);
+
+  const name = document.createElement("span");
+  name.className = "name";
+  name.textContent = n.name;
+  name.title = n.rel_path;
+  div.appendChild(name);
+
+  const count = document.createElement("span");
+  count.className = "count";
+  const parts = [];
+  const plural = (k, w) => k + " " + w + (k === 1 ? "" : "s");
+  if (a.designs) parts.push(plural(a.designs, "design"));
+  if (a.drawings) parts.push(plural(a.drawings, "drawing"));
+  if (a.others) parts.push(a.others + " other");
+  if (a.versions) parts.push(plural(a.versions, "version"));
+  count.textContent = parts.join(" · ") || "empty";
+  div.appendChild(count);
+  if (n.kind === "project") div.appendChild(projectPolicy(n));
+  return div;
+}
+
+function projectPolicy(n) {
+  const wrap = document.createElement("span");
+  wrap.className = "pol";
+  const own = snap.overrides[n.id];
+  const sel = document.createElement("select");
+  sel.title = "Versions for this project";
+  for (const [v, label] of [["default", "default (" + policyText(snap.policy) + ")"],
+      ["latest", "latest only"], ["last", "last N"], ["all", "all versions"]]) {
+    const o = document.createElement("option");
+    o.value = v; o.textContent = label;
+    sel.appendChild(o);
+  }
+  sel.value = own ? own.mode : "default";
+  const num = document.createElement("input");
+  num.type = "number"; num.min = 1; num.value = own && own.n ? own.n : 3;
+  num.style.display = sel.value === "last" ? "" : "none";
+  const push = () => {
+    num.style.display = sel.value === "last" ? "" : "none";
+    const policy = sel.value === "default" ? null : { mode: sel.value, n: +num.value || 1 };
+    if (policy) snap.overrides[n.id] = policy; else delete snap.overrides[n.id];
+    send("policy", { project_id: n.id, policy: policy });
+  };
+  sel.onchange = push;
+  num.onchange = push;
+  sel.onclick = (e) => e.stopPropagation();
+  wrap.appendChild(sel);
+  wrap.appendChild(num);
+  return wrap;
+}
+
+function setChecked(ids, checked) {
+  for (const id of ids) byId[id].checked = checked ? 1 : 0;
+  for (const id of kids[""] || []) aggregate(id);
+  renderTree();
+  send("check", { ids: ids, checked: checked });
+}
+
+// --- snapshot and status ----------------------------------------------------------
+
+function applySnapshot(d) {
+  snap = d;
+  $("root").textContent = d.root || "No folder chosen";
+  $("root").title = d.root || "";
+  $("btnOpen").disabled = !d.root;
+  $("scanned").textContent = d.scanned_at ? "Last inventory: " + d.scanned_at : "Never taken";
+  $("gMode").value = d.policy.mode;
+  $("gN").value = d.policy.n;
+  $("gN").style.display = d.policy.mode === "last" ? "" : "none";
+
+  const prof = $("profile");
+  prof.innerHTML = "";
+  for (const [k, label] of d.profiles) {
+    const o = document.createElement("option");
+    o.value = k; o.textContent = label;
+    prof.appendChild(o);
+  }
+  prof.value = d.settings.profile;
+  const custom = $("custom");
+  custom.innerHTML = "";
+  for (const [k, label, def] of d.formats) {
+    const l = document.createElement("label");
+    const c = document.createElement("input");
+    c.type = "checkbox"; c.dataset.key = k;
+    c.checked = k in (d.settings.custom || {}) ? !!d.settings.custom[k] : def;
+    c.onchange = saveFormats;
+    l.appendChild(c);
+    l.appendChild(document.createTextNode(" " + label));
+    custom.appendChild(l);
+  }
+  custom.style.display = prof.value === "custom" ? "" : "none";
+
+  $("sPause").value = d.settings.pause;
+  $("sCrashes").value = d.settings.max_crashes;
+  $("sFailures").value = d.settings.max_failures_in_a_row;
+  $("sResume").checked = !!d.settings.auto_resume;
+
+  buildTree();
+  renderTree();
+  if (d.status) { status = d.status; }
+  else { status = { phase: d.mode, counts: {}, message: "" }; }
+  renderStatus();
+}
+
+function saveFormats() {
+  const custom = {};
+  for (const c of $("custom").querySelectorAll("input")) custom[c.dataset.key] = c.checked;
+  $("custom").style.display = $("profile").value === "custom" ? "" : "none";
+  snap.settings.profile = $("profile").value;
+  snap.settings.custom = custom;
+  send("settings", { profile: $("profile").value, custom: custom });
+}
+
+function renderStatus() {
+  const s = status || { phase: "idle", counts: {} };
+  const phase = s.phase || "idle";
+  const busy = phase === "running" || phase === "scanning";
+  const hasRoot = !!(snap && snap.root);
+  $("phase").textContent = phase;
+  $("phase").className = "phase " + phase;
+  $("btnScan").disabled = !hasRoot || busy || phase === "paused";
+  $("btnRoot").disabled = busy;
+  $("btnStart").disabled = !hasRoot || busy || phase === "paused" || !(snap && snap.scanned_at);
+  $("btnPause").disabled = phase !== "running";
+  $("btnResume").disabled = phase !== "paused";
+  $("btnStop").disabled = !(phase === "running" || phase === "paused");
+
+  const c = s.counts || {};
+  const total = s.total || 0, finished = s.finished || 0;
+  $("bar").style.width = total ? (100 * finished / total).toFixed(1) + "%" : "0";
+  $("progressText").textContent = total ? `${finished} / ${total} file versions` : "–";
+  $("eta").textContent = s.eta_text ? "about " + s.eta_text + " left" : "";
+  const chip = (cls, label, n) => n ? `<span class="chip ${cls}">${label} ${n}</span>` : "";
+  $("chips").innerHTML = chip("ok", "done", c.done) + chip("", "to do", c.todo) +
+    chip("bad", "failed", c.failed) + chip("warn", "quarantine", c.quarantined) +
+    chip("", "in progress", c.in_progress);
+  $("message").textContent = s.message || "";
+  $("current").textContent = "";
+  const f = s.fusion || {};
+  const bits = [];
+  if (f.memory_mb) bits.push(`Fusion memory ${f.memory_mb} MB`);
+  if (s.disk_free_gb !== undefined && s.disk_free_gb !== null) bits.push(`disk free ${s.disk_free_gb} GB`);
+  if (f.edition) bits.push(`Fusion ${f.edition}`);
+  if (s.heartbeat_text) bits.push(`updated ${s.heartbeat_text.slice(11)}`);
+  $("machine").textContent = bits.join(" · ");
+
+  $("recent").innerHTML = (s.recent || []).map((r) =>
+    `<div title="${esc(r.what + " " + r.detail)}"><span class="tag-${esc(r.tag)}">${esc(r.time)} ` +
+    `${esc(r.tag)}</span> ${esc(r.what)} ${esc(r.detail)}</div>`).join("");
+
+  const probs = s.problems || [];
+  $("problemCount").textContent = probs.length;
+  $("btnRetry").disabled = !probs.length || busy;
+  $("problems").innerHTML = probs.map((p) =>
+    `<tr><td>${p.state === "quarantined" ? "⚠" : "✗"}</td><td>${esc(p.rel_folder)}/` +
+    `${esc(p.export_name)}.${esc(p.ext)} <span class="muted">v${p.version}</span><br>` +
+    `<span class="muted">${esc(p.error || "")}</span></td></tr>`).join("");
+}
+
+function esc(t) {
+  return String(t === undefined || t === null ? "" : t).replace(/[&<>"]/g,
+    (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
+}
+
+// --- controls ------------------------------------------------------------------------
+
+$("btnRoot").onclick = () => send("choose_root").then((d) => { if (d && d.tree) applySnapshot(d); });
+$("btnOpen").onclick = () => send("open_root");
+$("btnScan").onclick = () => send("scan");
+$("btnStart").onclick = () => send("start");
+$("btnPause").onclick = () => send("pause");
+$("btnResume").onclick = () => send("resume");
+$("btnStop").onclick = () => {
+  if (confirm("Stop the backup? What is done stays done; Start continues later.")) send("stop");
+};
+$("btnRetry").onclick = () => send("retry");
+$("filter").oninput = renderTree;
+$("btnAll").onclick = () => { if (snap) setChecked(snap.tree.map((n) => n.id), true); };
+$("btnNone").onclick = () => { if (snap) setChecked(snap.tree.map((n) => n.id), false); };
+$("btnExpand").onclick = () => {
+  if (!snap) return;
+  for (const n of snap.tree) if ((kids[n.id] || []).length) expanded.add(n.id);
+  saveExpanded(); renderTree();
+};
+$("btnCollapse").onclick = () => { expanded.clear(); saveExpanded(); renderTree(); };
+$("profile").onchange = saveFormats;
+
+const pushGlobal = () => {
+  $("gN").style.display = $("gMode").value === "last" ? "" : "none";
+  const policy = { mode: $("gMode").value, n: +$("gN").value || 1 };
+  if (snap) snap.policy = policy;
+  send("policy", { policy: policy }).then(renderTree);
+};
+$("gMode").onchange = pushGlobal;
+$("gN").onchange = pushGlobal;
+
+const pushSettings = () => send("settings", {
+  pause: +$("sPause").value, max_crashes: +$("sCrashes").value,
+  max_failures_in_a_row: +$("sFailures").value, auto_resume: $("sResume").checked,
+});
+for (const id of ["sPause", "sCrashes", "sFailures", "sResume"]) $(id).onchange = pushSettings;
+
+// Fusion injects window.adsk a moment after the page loads.
+(function hello(tries) {
+  if (window.adsk && adsk.fusionSendData) {
+    send("ready").then((d) => { if (d && d.settings) applySnapshot(d); });
+  } else if (tries > 0) {
+    setTimeout(() => hello(tries - 1), 200);
+  } else {
+    showError("Not running inside Fusion.");
+  }
+})(50);
+</script>
+</body>
+</html>

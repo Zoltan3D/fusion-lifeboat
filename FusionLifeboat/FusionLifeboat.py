@@ -4,25 +4,33 @@
 # Modifications Copyright (C) 2026 xTremePower. See NOTICE.md.
 """Fusion Lifeboat: reliable bulk backup of Fusion designs and drawings.
 
-Adds "Fusion Lifeboat" to Utilities > Add-Ins. The dialog exports the active document, the folder
-open in the Data Panel, the active document's project, ticked projects or everything, with or
-without subfolders, as Fusion archive (.f3d, or .f3z with external references), STEP, sketch DXF
-and drawing PDF/DWG.
+Adds "Fusion Lifeboat" to Utilities > Add-Ins. The button opens a panel to:
 
-Files land in <target>/<hub>/<project>/<folders>/, so partial exports merge into one tree, or,
-with "Keep cloud folder path" off, straight in <target>. <target>/.fusion-lifeboat/ holds:
-  export-state.json  cloud version and exported formats per file: a design is exported again
-                     when its cloud version changed, otherwise only missing formats are added
-  scan-cache.json    file lists of earlier scans, so a scope can be exported without a new scan
-  export-log.txt     one line per file and run
+1. choose a target folder,
+2. take an inventory of every hub, project and folder (nothing is opened or downloaded),
+3. tick what to back up and choose per project how many versions to keep,
+4. run the backup one file version at a time, with a pause between files so Fusion and the
+   PC can breathe, and follow it live.
+
+Files land in <target>/<hub>/<project>/<folders>/, the same tree as in the Data Panel; older
+versions go to "<name> - versions/v<N>". <target>/.fusion-lifeboat/ holds:
+  journal.sqlite   inventory, selection, version policies and the state of every file version
+  status.json      what the backup is doing right now, readable from outside Fusion
+  export-log.txt   one line per file and step, for people
+
+A file version that was being exported when Fusion went down is retried once and then put in
+quarantine, so a design that crashes Fusion cannot stop the backup. With "Resume after
+restart" on, the backup continues by itself when Fusion starts again.
 """
 
-import datetime
+import gc
 import hashlib
+import importlib
 import json
 import os
 import re
 import shutil
+import sys
 import tempfile
 import threading
 import time
@@ -34,35 +42,52 @@ import adsk.core
 import adsk.drawing
 import adsk.fusion
 
-CMD_ID = "xtremepowerFusionLifeboat"
-EVENT_ID = "xtremepowerFusionLifeboatRun"
-UPDATE_EVENT_ID = "xtremepowerFusionLifeboatUpdate"
-REPO = "xTremePower/fusion-lifeboat"
 ADDIN_DIR = os.path.dirname(os.path.abspath(__file__))
+if ADDIN_DIR not in sys.path:
+    sys.path.insert(0, ADDIN_DIR)
+
+import lifeboat.journal  # noqa: E402
+import lifeboat.policy  # noqa: E402
+import lifeboat.status  # noqa: E402
+
+# Stop + Run in Scripts and Add-Ins must load edited modules, not the cached ones.
+for _module in (lifeboat.policy, lifeboat.journal, lifeboat.status):
+    importlib.reload(_module)
+
+from lifeboat import status as lbstatus  # noqa: E402
+from lifeboat.journal import JOURNAL_FILE, Journal  # noqa: E402
+
+CMD_ID = "xtremepowerFusionLifeboat"
+TICK_EVENT_ID = "xtremepowerFusionLifeboatTick"
+RESUME_EVENT_ID = "xtremepowerFusionLifeboatResume"
+UPDATE_EVENT_ID = "xtremepowerFusionLifeboatUpdate"
+PALETTE_ID = "xtremepowerFusionLifeboatPalette"
+PALETTE_HTML = os.path.join(ADDIN_DIR, "palette.html")
+REPO = "xTremePower/fusion-lifeboat"
 CHECK_INTERVAL = 24 * 3600  # seconds between update checks
 
 MAX_NAME = 80  # keep Windows paths below 260 characters
-SETTINGS = os.path.join(os.path.dirname(__file__), "settings.json")
-META_DIR = ".fusion-lifeboat"  # in the target folder: state, scan cache and log
-STATE_FILE = "export-state.json"
-CACHE_FILE = "scan-cache.json"
+SETTINGS = os.path.join(ADDIN_DIR, "settings.json")
+META_DIR = ".fusion-lifeboat"  # in the target folder: journal, status and log
 LOG_FILE = "export-log.txt"
 
-SCOPES = [
-    "Active document",
-    "Folder open in the Data Panel",
-    "Project of the active document",
-    "Selected projects",
-    "Everything (all hubs and projects)",
-]
-ACTIVE_SCOPE, FOLDER_SCOPE, PROJECT_SCOPE, PROJECTS_SCOPE, EVERYTHING_SCOPE = range(5)
+DEFAULTS = {
+    "profile": "complete",
+    "custom": {},
+    "pause": 2.0,  # seconds between two files: Fusion processes its events meanwhile
+    "max_crashes": 2,  # a file that brought Fusion down this often is quarantined
+    "max_failures_in_a_row": 5,  # then pause: probably offline or signed out
+    "auto_resume": True,  # continue a running backup when Fusion starts again
+    "update_check": True,
+}
+RESUME_DELAY = 20  # seconds after add-in start before resuming, so Fusion can finish loading
 
 DESIGN_EXTENSIONS = ("f3d", "f3z")
 DRAWING_EXTENSIONS = ("f2d",)
 # Native Fusion files other than designs and drawings (electronics, ...): DataFile.download
 # refuses them and there is no export for them yet.
 NATIVE_EXTENSIONS = ("flbr", "fsch", "fbrd", "f3dt")
-FORMATS = [  # (key, dialog label, default, file kind it applies to)
+FORMATS = [  # (key, label, default, file kind it applies to)
     ("f3d", "Fusion archive (f3d/f3z)", True, "design"),
     ("step", "STEP", True, "design"),
     ("dxf", "Sketches as DXF", False, "design"),
@@ -70,7 +95,7 @@ FORMATS = [  # (key, dialog label, default, file kind it applies to)
     ("dwg", "Drawings as DWG (preview API)", False, "drawing"),
     ("orig", "Other files as uploaded (DXF, STEP, images, ...)", True, "upload"),
 ]
-PROFILES = [  # (key, dialog label, formats); None = the checkboxes ("Custom")
+PROFILES = [  # (key, label, formats); None = the checkboxes ("Custom")
     (
         "complete",
         "Complete backup (archive, STEP, sketches, drawing PDF, uploads)",
@@ -92,14 +117,9 @@ def profile_formats(profile, custom):
 
 
 handlers = []
-project_ids = {}  # dialog input id -> cloud project id (cloud ids are not valid input ids)
 
 
-class Cancelled(Exception):
-    pass
-
-
-# --- pure logic (tested in tests/) ---------------------------------------------
+# --- names and files (tested in tests/) -------------------------------------------
 
 
 def safe(name):
@@ -170,30 +190,6 @@ def applicable(ext, fmt):
     return [key for key, _, _, applies in FORMATS if applies == k and fmt.get(key)]
 
 
-def todo(item, fmt, state, force=False):
-    """Formats to (re)write for a scanned item (folder, name, file id, ext, version).
-
-    Everything ticked when forced, never exported, or the cloud version changed since the last
-    export; otherwise only ticked formats that are not exported yet or whose file is gone."""
-    folder, name, file_id, ext, version = item
-    ticked = applicable(ext, fmt)
-    entry = state.get(file_id)
-    if force or not entry or entry.get("version") != version:
-        return ticked
-    done = set(entry.get("done", []))
-    return [key for key in ticked if key not in done or not output_exists(folder, name, key)]
-
-
-def record(state, item, written_keys):
-    """Remember what was exported for this file version."""
-    _, _, file_id, _, version = item
-    entry = state.get(file_id)
-    if not entry or entry.get("version") != version:
-        entry = {"version": version, "done": []}
-    entry["done"] = sorted(set(entry["done"]) | set(written_keys))
-    state[file_id] = entry
-
-
 def load_json(path, default):
     try:
         with open(path, encoding="utf-8") as f:
@@ -253,134 +249,6 @@ def name_among(siblings, target):
         if sibling.id == target.id:
             return name
     return safe(target.name)
-
-
-def project_path(root, project):
-    hub = project.parentHub
-    hubs = items_of(adsk.core.Application.get().data.dataHubs)
-    return os.path.join(
-        root, name_among(hubs, hub), name_among(items_of(hub.dataProjects), project)
-    )
-
-
-def folder_path(root, folder):
-    """Target path of a cloud folder: project path plus its folder chain."""
-    parts = []
-    while not folder.isRoot:
-        parent = folder.parentFolder
-        parts.append(name_among(items_of(parent.dataFolders), folder))
-        folder = parent
-    return os.path.join(project_path(root, folder.parentProject), *reversed(parts))
-
-
-class ScanTimer:
-    """Where a scan spends its time, to decide whether a faster source is worth it."""
-
-    def __init__(self):
-        self.folders = 0
-        self.seconds = {"list files": 0.0, "read file details": 0.0, "list folders": 0.0}
-
-    def measure(self, phase, fn):
-        start = time.perf_counter()
-        result = fn()
-        self.seconds[phase] += time.perf_counter() - start
-        return result
-
-    def summary(self, files):
-        total = sum(self.seconds.values())
-        parts = ", ".join(f"{k} {v:.1f} s" for k, v in self.seconds.items())
-        return f"{self.folders} folders, {files} files in {total:.1f} s ({parts})"
-
-
-def collect(folder, path, out, tick, recursive, timer):
-    """Append (target folder, export name, file id, extension, version) for the files of
-    folder, and of its subfolders when recursive."""
-    tick(path)
-    timer.folders += 1
-    files = timer.measure("list files", lambda: items_of(folder.dataFiles))
-    details = timer.measure(
-        "read file details",
-        lambda: [(f.name, f.id, f.fileExtension, f.versionNumber) for f in files],
-    )
-    for (_, file_id, ext, version), name in zip(
-        details, unique_names(d[0] for d in details), strict=True
-    ):
-        out.append((path, name, file_id, ext, version))
-    if recursive:
-        subs = timer.measure("list folders", lambda: items_of(folder.dataFolders))
-        for sub, name in zip(subs, unique_names(s.name for s in subs), strict=True):
-            collect(sub, os.path.join(path, name), out, tick, recursive, timer)
-
-
-def unique_name(data_file):
-    """Export name collect() gives this file inside its folder."""
-    return name_among(items_of(data_file.parentFolder.dataFiles), data_file)
-
-
-def all_projects(app):
-    projects = []
-    hubs = app.data.dataHubs
-    for h in range(hubs.count):
-        dps = hubs.item(h).dataProjects
-        for p in range(dps.count):
-            projects.append(dps.item(p))
-    return projects
-
-
-def scan(ui, root, start, recursive, label):
-    """start: list of (DataFolder, target path). Returns items, or None when cancelled."""
-    dlg = ui.createProgressDialog()
-    dlg.isCancelButtonShown = True
-    dlg.show("Fusion export: scanning", "Scanning ...", 0, 1)
-    items = []
-    timer = ScanTimer()
-
-    def tick(path):
-        if dlg.wasCancelled:
-            raise Cancelled()
-        dlg.message = f"Scanning, {len(items)} files found so far\n{os.path.relpath(path, root)}"
-        adsk.doEvents()
-
-    try:
-        for folder, path in start:
-            collect(folder, path, items, tick, recursive, timer)
-    except Cancelled:
-        append_log(root, f"SCAN\t{label} (cancelled)\t{timer.summary(len(items))}")
-        return None
-    finally:
-        dlg.hide()
-    append_log(root, f"SCAN\t{label}\t{timer.summary(len(items))}")
-    return items
-
-
-def scan_cached(ui, root, key, start, recursive):
-    """scan() with the result kept in scan-cache.json under key, so a cancelled export of the
-    same scope can resume without the slow cloud walk. A reused list carries the cloud versions
-    of its scan, so it cannot see changes made since; the question says so and shows its age."""
-    cache_path = meta_path(root, CACHE_FILE)
-    cache = load_json(cache_path, {})
-    cached = cache.get(key)
-    if isinstance(cached, dict) and all(len(row) == 5 for row in cached.get("items", [])):
-        answer = ui.messageBox(
-            f"This scope was scanned on {cached.get('scanned', '?')} "
-            f"({len(cached['items'])} files).\n\n"
-            "Yes = Resume: use that list and start right away. Designs changed, added or "
-            "renamed since then are not seen.\n\n"
-            "No = Fresh scan: walk the cloud folders again. Slow, but finds every change. "
-            "Use this for backups.",
-            "Fusion export",
-            adsk.core.MessageBoxButtonTypes.YesNoButtonType,
-        )
-        if answer == adsk.core.DialogResults.DialogYes:
-            return [(os.path.join(root, r), n, i, e, v) for r, n, i, e, v in cached["items"]]
-    items = scan(ui, root, start, recursive, key)
-    if items is not None:
-        cache[key] = {
-            "scanned": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
-            "items": [(os.path.relpath(d, root), n, i, e, v) for d, n, i, e, v in items],
-        }
-        save_json(cache_path, cache)
-    return items
 
 
 # --- export --------------------------------------------------------------------
@@ -481,89 +349,712 @@ def export_document(doc, folder, name, keys, status=lambda step: None):
     raise RuntimeError("neither a design nor a drawing")
 
 
-class Run:
-    """One export run: log, counters and the export state."""
-
-    def __init__(self, root, fmt, force):
-        self.root, self.fmt, self.force = root, fmt, force
-        self.counts = {"OK": 0, "SKIP": 0, "UNTICKED": 0, "OTHER": 0, "FAIL": 0}
-        self.state_path = meta_path(root, STATE_FILE)
-        self.state = load_json(self.state_path, {})
-        self.log = open(meta_path(root, LOG_FILE), "a", encoding="utf-8")
-
-    def rel(self, item):
-        return os.path.relpath(os.path.join(item[0], item[1]), self.root)
-
-    def note(self, status, item, msg=""):
-        self.counts[status] += 1
-        self.log.write(f"{status}\t{self.rel(item)}\t{msg}\n")
-        self.log.flush()
-
-    def export(self, doc, item, keys, status=lambda step: None):
-        written, notes = export_document(doc, item[0], item[1], keys, status)
-        record(self.state, item, written)
-        save_json(self.state_path, self.state)
-        self.note("OK", item, f"v{item[4]} " + " ".join(notes))
-        return notes
-
-    def download(self, data_file, item):
-        """An uploaded file as it is, under its export name (never the raw cloud name, which
-        could hold path separators)."""
-        os.makedirs(item[0], exist_ok=True)
-        if not data_file.download(upload_path(item), None):
-            raise RuntimeError("download returned False")
-        record(self.state, item, ["orig"])
-        save_json(self.state_path, self.state)
-        self.note("OK", item, f"v{item[4]} downloaded")
-
-    def close(self):
-        self.log.close()
+# --- what to write for a file -----------------------------------------------------
 
 
-def export_items(app, ui, run, items):
-    progress = ui.createProgressDialog()
-    progress.isCancelButtonShown = True
-    progress.show("Fusion export", "%v / %m", 0, len(items))
-    try:
-        for idx, item in enumerate(items):
-            if progress.wasCancelled:
-                break
-            progress.progressValue = idx
-            progress.message = f"%v / %m\n{run.rel(item)}"
-            adsk.doEvents()
-            if not kind(item[3]):
-                run.note("OTHER", item, item[3])
-                continue
-            if not applicable(item[3], run.fmt):
-                run.note("UNTICKED", item, "no ticked format applies")
-                continue
-            keys = todo(item, run.fmt, run.state, run.force)
-            if not keys:
-                run.note("SKIP", item)
-                continue
+def wanted_for(fmt):
+    """Function ext -> format keys to write, for the journal's planner. Electronics and other
+    native files Fusion cannot export give []."""
+    return lambda ext: applicable(ext, fmt) if kind(ext) else []
+
+
+# --- engine: inventory and backup, one small step per event ------------------------
+
+
+def fire_later(delay, event_id):
+    """Fire a custom event after delay seconds from a worker thread. Between now and then
+    Fusion runs its own event loop: this is the "breathing" between two steps."""
+    timer = threading.Timer(
+        delay, lambda: adsk.core.Application.get().fireCustomEvent(event_id, "")
+    )
+    timer.daemon = True
+    timer.start()
+    return timer
+
+
+class Engine:
+    """Everything the panel drives. Each step (one cloud folder during the inventory, one file
+    version during the backup) runs in its own custom event, then hands control back to
+    Fusion. No step ever loops over many files."""
+
+    def __init__(self):
+        self.app = adsk.core.Application.get()
+        self.root = None
+        self.journal = None
+        self.mode = "idle"  # idle, scanning, running, paused
+        self.plan = None
+        self.message = ""
+        self.timer = None
+        self.busy = False
+        self.ready = False  # the panel's page has loaded
+        self.recent = []
+        self.current = None
+        self.run_started = None
+        self.failures_in_a_row = 0
+        self.queue = []
+        self.scan_id = None
+        self.scan_errors = 0
+        self.scan_counts = {"folders": 0, "files": 0}
+
+    # --- settings and log ---------------------------------------------------------
+
+    def settings(self):
+        return {**DEFAULTS, **load_settings()}
+
+    def save(self, **values):
+        settings = load_settings()
+        settings.update(values)
+        save_settings(settings)
+
+    def log(self, tag, what, detail=""):
+        line = f"{time.strftime('%Y-%m-%d %H:%M:%S')}\t{tag}\t{what}\t{detail}"
+        self.recent = ([{"time": time.strftime("%H:%M:%S"), "tag": tag, "what": what,
+                         "detail": detail}] + self.recent)[:30]  # fmt: skip
+        if self.root:
             try:
-                data_file = app.data.findFileById(item[2])
-                if not data_file:
-                    raise RuntimeError("file not found in the cloud, rescan")
-                if kind(item[3]) == "upload":
-                    run.download(data_file, item)
-                    continue
-                progress.message = f"%v / %m\n{run.rel(item)}\nOpening ..."
-                adsk.doEvents()
-                doc = app.documents.open(data_file, True)
+                append_log(self.root, line)
+            except OSError:
+                pass
 
-                def status(step, item=item):
-                    progress.message = f"%v / %m\n{run.rel(item)}\nWriting {step} ..."
-                    adsk.doEvents()
+    # --- target folder and journal ------------------------------------------------
 
+    def open_root(self, root):
+        if self.journal and self.root == root:
+            return
+        if self.journal:
+            self.journal.close()
+        self.root = root
+        self.journal = Journal(meta_path(root, JOURNAL_FILE))
+        for q in self.journal.recover(self.settings()["max_crashes"]):
+            what = os.path.join(q["rel_folder"], q["export_name"])
+            self.log("QUARANTINE", what, f"v{q['version']}: Fusion stopped {q['crashes']}x here")
+        run = self.journal.get("run") or {}
+        self.plan = run.get("plan")
+        self.save(root=root)
+
+    def need_root(self):
+        if not self.journal:
+            raise UserError("Choose a target folder first.")
+
+    # --- scheduling ---------------------------------------------------------------
+
+    def schedule(self, delay):
+        if self.timer:
+            self.timer.cancel()
+        self.timer = fire_later(delay, TICK_EVENT_ID)
+
+    def on_tick(self):
+        if self.busy:  # never run two steps at once
+            return
+        self.busy = True
+        try:
+            if self.mode == "scanning":
+                self.scan_step()
+            elif self.mode == "running":
+                self.export_step()
+        except Exception:
+            self.mode = "paused" if self.mode == "running" else "idle"
+            self.message = "Stopped by an error, see the log: " + last_line()
+            self.log("ERROR", "engine", traceback.format_exc().replace("\n", " | "))
+            self.publish()
+        finally:
+            self.busy = False
+
+    # --- inventory ----------------------------------------------------------------
+
+    def start_scan(self):
+        self.need_root()
+        if self.mode in ("scanning", "running"):
+            raise UserError("Wait until the current inventory or backup is paused or done.")
+        self.mode = "scanning"
+        self.scan_id = self.journal.begin_scan()
+        self.scan_errors = 0
+        self.scan_counts = {"folders": 0, "files": 0}
+        self.queue = [("hubs",)]
+        self.message = "Inventory started"
+        self.log("SCAN", "start")
+        self.publish()
+        self.schedule(0.05)
+
+    def scan_step(self):
+        if not self.queue:
+            return self.finish_scan()
+        job = self.queue.pop()
+        try:
+            self.scan_job(job)
+        except Exception:
+            self.scan_errors += 1
+            self.log("SCANFAIL", job[2] if len(job) > 2 else job[0], last_line())
+        self.journal.commit()
+        self.publish(throttle=True)
+        self.schedule(0.02)
+
+    def scan_job(self, job):
+        scan, j = self.scan_id, self.journal
+        if job[0] == "hubs":
+            hubs = items_of(self.app.data.dataHubs)
+            names = unique_names(h.name for h in hubs)
+            for n, (hub, name) in enumerate(zip(hubs, names, strict=True)):
+                j.add_node(hub.id, None, "hub", hub.name, name, None, scan, n)
+            self.queue.extend(
+                ("hub", h, nm) for h, nm in reversed(list(zip(hubs, names, strict=True)))
+            )
+        elif job[0] == "hub":
+            _, hub, rel = job
+            self.message = f"Inventory: projects of {hub.name}"
+            projects = items_of(hub.dataProjects)
+            names = unique_names(p.name for p in projects)
+            for n, (project, name) in enumerate(zip(projects, names, strict=True)):
+                path = os.path.join(rel, name)
+                j.add_node(project.id, hub.id, "project", project.name, path, project.id, scan, n)
+            self.queue.extend(
+                ("project", p, os.path.join(rel, nm), p.id)
+                for p, nm in reversed(list(zip(projects, names, strict=True)))
+            )
+        else:  # "project" (its root folder) or "folder"
+            _, obj, rel, node_id = job[:4]
+            folder = obj.rootFolder if job[0] == "project" else obj
+            project_id = obj.id if job[0] == "project" else job[4]
+            self.message = f"Inventory: {rel}"
+            files = items_of(folder.dataFiles)
+            details = [(f.name, f.id, f.fileExtension, f.versionNumber) for f in files]
+            for n, ((name, fid, ext, version), export) in enumerate(
+                zip(details, unique_names(d[0] for d in details), strict=True)
+            ):
+                j.add_file(fid, node_id, project_id, name, export, ext, version, scan, n)
+            subs = items_of(folder.dataFolders)
+            names = unique_names(s.name for s in subs)
+            for n, (sub, name) in enumerate(zip(subs, names, strict=True)):
+                j.add_node(sub.id, node_id, "folder", sub.name, os.path.join(rel, name),
+                           project_id, scan, n)  # fmt: skip
+            self.queue.extend(
+                ("folder", s, os.path.join(rel, nm), s.id, project_id)
+                for s, nm in reversed(list(zip(subs, names, strict=True)))
+            )
+            self.scan_counts["folders"] += 1
+            self.scan_counts["files"] += len(details)
+
+    def finish_scan(self):
+        if self.scan_errors:
+            # Incomplete: keep what was known before instead of forgetting unseen folders.
+            self.journal.set("scanned_at", time.strftime("%Y-%m-%d %H:%M"))
+            self.message = f"Inventory done with {self.scan_errors} errors (see log); rerun it"
+        else:
+            self.journal.end_scan(self.scan_id)
+            self.message = "Inventory done"
+        c = self.scan_counts
+        self.log("SCAN", "done", f"{c['folders']} folders, {c['files']} files")
+        self.mode = "idle"
+        self.publish()
+        self.send("snapshot", self.snapshot())
+
+    # --- backup -------------------------------------------------------------------
+
+    def start_run(self):
+        self.need_root()
+        if self.mode in ("scanning", "running"):
+            raise UserError("Already busy.")
+        if not self.journal.get("scanned_at"):
+            raise UserError("Take the inventory first.")
+        s = self.settings()
+        fmt = profile_formats(s["profile"], s["custom"])
+        if not any(fmt.values()):
+            raise UserError("No format is ticked.")
+        root = self.root
+
+        def exists(rel_folder, name, key):
+            return output_exists(os.path.join(root, rel_folder), name, key)
+
+        self.plan = self.journal.plan(wanted_for(fmt), exists)
+        counts = self.journal.counts(self.plan)
+        if not counts["todo"]:
+            self.message = "Nothing to do: everything ticked is already backed up."
+            self.publish()
+            return
+        self.journal.set("run", {"plan": self.plan, "state": "running", "started": time.time()})
+        self.save(active_root=root)
+        self.log("RUN", "start", f"{counts['todo']} file versions to export")
+        self.begin_running()
+
+    def begin_running(self):
+        self.mode = "running"
+        self.run_started = time.time()
+        self.failures_in_a_row = 0
+        self.message = "Backup running"
+        self.publish()
+        self.schedule(0.2)
+
+    def pause(self, reason="Paused"):
+        if self.mode != "running":
+            return
+        self.mode = "paused"
+        if self.timer:
+            self.timer.cancel()
+        self.journal.set("run", {**(self.journal.get("run") or {}), "state": "paused"})
+        self.message = reason
+        self.log("RUN", "pause", reason)
+        self.publish()
+
+    def resume(self):
+        self.need_root()
+        if self.mode != "paused" or not self.plan:
+            raise UserError("Nothing paused to resume.")
+        self.journal.set("run", {**(self.journal.get("run") or {}), "state": "running"})
+        self.log("RUN", "resume")
+        self.begin_running()
+
+    def stop_run(self):
+        if self.mode not in ("running", "paused"):
+            return
+        if self.timer:
+            self.timer.cancel()
+        self.mode = "idle"
+        if self.journal:
+            self.journal.set("run", {**(self.journal.get("run") or {}), "state": "stopped"})
+        self.save(active_root=None)
+        self.message = "Stopped. Start again to continue where it stopped."
+        self.log("RUN", "stop")
+        self.publish()
+
+    def resume_after_restart(self):
+        """Called a little after Fusion has started: continue a backup that was running."""
+        s = self.settings()
+        root = s.get("active_root")
+        if not (root and s.get("auto_resume") and os.path.isdir(root)):
+            return
+        self.open_root(root)  # counts the crash of the task that was running, if any
+        run = self.journal.get("run") or {}
+        if run.get("state") != "running" or not run.get("plan"):
+            return
+        self.plan = run["plan"]
+        self.log("RUN", "resume after restart")
+        try:
+            self.show_palette()
+        except Exception:  # the backup matters more than the panel
+            self.log("WARN", "panel", last_line())
+        self.begin_running()
+
+    def data_file(self, task):
+        data_file = self.app.data.findFileById(task["file_id"])
+        if not data_file:
+            raise RuntimeError("file not found in the cloud (deleted or moved?): rescan")
+        if int(task["version"]) == data_file.versionNumber:
+            return data_file
+        for version in items_of(data_file.versions):
+            if version.versionNumber == int(task["version"]):
+                return version
+        raise RuntimeError(f"version {task['version']} not found in the cloud")
+
+    def already_open(self, data_file):
+        """The user's own open document for exactly this file version, if any."""
+        for doc in items_of(self.app.documents):
+            try:
+                df = doc.dataFile
+                if df and df.id == data_file.id and df.versionNumber == data_file.versionNumber:
+                    return doc
+            except Exception:  # unsaved documents have no data file
+                continue
+        return None
+
+    def export_step(self):
+        task = self.journal.next_task(self.plan)
+        if task is None:
+            return self.finish_run()
+        what = os.path.join(task["rel_folder"], task["export_name"])
+        label = f"{what}.{task['ext']}" + (
+            "" if task["version"] == task["latest"] else f" (v{task['version']})"
+        )
+        self.current = {"file": label, "version": task["version"], "step": "opening"}
+        self.journal.start(task)  # committed before Fusion touches the document
+        task["started"] = time.time()
+        self.message = f"Opening {label}"
+        self.publish()
+        adsk.doEvents()
+
+        written, doc, notes = [], None, []
+        try:
+            keys = sorted(set(json.loads(task["wanted"])) - set(json.loads(task["done"] or "[]")))
+            data_file = self.data_file(task)
+            folder = os.path.join(self.root, task["rel_folder"])
+            if kind(task["ext"]) == "upload":
+                self.step(label, "download")
+                os.makedirs(folder, exist_ok=True)
+                path = upload_path((folder, task["export_name"], None, task["ext"], None))
+                if not data_file.download(path, None):
+                    raise RuntimeError("download returned False")
+                written, notes = ["orig"], ["downloaded"]
+            else:
+                user_doc = self.already_open(data_file)
+                if user_doc is not None:
+                    # The user has this very version open: export it, but never close it.
+                    if user_doc.isModified:
+                        raise RuntimeError(
+                            "open in Fusion with unsaved changes: save or close it, then Retry"
+                        )
+                    source = user_doc
+                else:
+                    doc = self.app.documents.open(data_file, True)
+                    if not doc:
+                        raise RuntimeError("Fusion could not open the document")
+                    source = doc
+                written, notes = export_document(
+                    source, folder, task["export_name"], keys, lambda s: self.step(label, s)
+                )
+                source = None
+            self.journal.finish(task, written)
+            self.failures_in_a_row = 0
+            self.log("OK", label, " ".join(notes))
+        except Exception:
+            self.journal.fail(task, last_line(), written)
+            self.failures_in_a_row += 1
+            self.log("FAIL", label, last_line())
+        finally:
+            if doc is not None:
                 try:
-                    run.export(doc, item, keys, status)
-                finally:
-                    doc.close(False)
+                    doc.close(False)  # never save anything in the user's cloud
+                except Exception:
+                    self.log("WARN", label, "could not close: " + last_line())
+            doc = data_file = None
+            self.current = None
+            gc.collect()  # drop Python's references to the closed document now
+            adsk.doEvents()
+
+        limit = self.settings()["max_failures_in_a_row"]
+        if self.failures_in_a_row >= limit:
+            return self.pause(
+                f"Paused: {limit} files failed in a row. Check that Fusion is online and "
+                "signed in, then Resume."
+            )
+        self.publish()
+        self.schedule(float(self.settings()["pause"]))
+
+    def step(self, label, step):
+        if self.current:
+            self.current["step"] = step
+        self.message = f"{label}: writing {step}"
+        self.publish(throttle=True)
+        adsk.doEvents()
+
+    def finish_run(self):
+        counts = self.journal.counts(self.plan)
+        self.journal.set("run", {**(self.journal.get("run") or {}), "state": "finished"})
+        self.save(active_root=None)
+        self.mode = "idle"
+        self.message = (
+            f"Backup finished: {counts['done']} done, {counts['failed']} failed, "
+            f"{counts['quarantined']} in quarantine."
+        )
+        self.log("RUN", "finished", self.message)
+        self.publish()
+
+    def retry(self):
+        self.need_root()
+        if not self.plan:
+            raise UserError("No backup to retry yet.")
+        self.journal.retry(self.plan)
+        self.log("RUN", "retry failed and quarantined")
+        self.publish()
+
+    # --- reporting ----------------------------------------------------------------
+
+    def status(self):
+        counts = self.journal.counts(self.plan) if (self.journal and self.plan) else {}
+        phase = self.mode
+        if self.mode == "scanning":
+            c = self.scan_counts
+            counts = {}
+            message = f"{self.message} ({c['folders']} folders, {c['files']} files so far)"
+        else:
+            message = self.message
+        spt = self.journal.seconds_per_task(self.plan, self.run_started) if self.plan else None
+        return lbstatus.build(
+            phase=phase,
+            root=self.root,
+            counts=counts,
+            current=self.current,
+            message=message,
+            seconds_per_task=spt,
+            pause=float(self.settings()["pause"]),
+            started=self.run_started,
+            fusion_version=getattr(self.app, "version", None),
+            recent=self.recent[:15],
+        )
+
+    _last_publish = 0.0
+
+    def publish(self, throttle=False):
+        """status.json + the panel. throttle: at most twice a second (inventory, steps)."""
+        now = time.time()
+        if throttle and now - self._last_publish < 0.5:
+            return
+        self._last_publish = now
+        if not self.root:
+            return
+        data = self.status()
+        try:
+            path = meta_path(self.root, lbstatus.STATUS_FILE)
+            lbstatus.write_atomic(path, data)
+            lbstatus.write_atomic(
+                lbstatus.pointer_path(),
+                {"root": self.root, "status": path, "pid": os.getpid(), "updated": now},
+            )
+        except OSError:
+            pass
+        data["problems"] = self.journal.problems(self.plan) if self.plan else []
+        self.send("progress", data)
+
+    def snapshot(self):
+        """Everything the panel shows, sent when it loads and after an inventory."""
+        s = self.settings()
+        data = {
+            "root": self.root,
+            "mode": self.mode,
+            "settings": {k: s[k] for k in DEFAULTS},
+            "profiles": [[k, label] for k, label, _ in PROFILES],
+            "formats": [[k, label, d] for k, label, d, _ in FORMATS],
+            "tree": [],
+            "policy": lifeboat.policy.DEFAULT_POLICY,
+            "overrides": {},
+            "scanned_at": None,
+        }
+        if self.journal:
+            data.update(
+                tree=self.journal.tree(),
+                policy=self.journal.global_policy(),
+                overrides=self.journal.overrides(),
+                scanned_at=self.journal.get("scanned_at"),
+            )
+            data["status"] = self.status()
+            data["status"]["problems"] = self.journal.problems(self.plan) if self.plan else []
+        return data
+
+    # --- panel --------------------------------------------------------------------
+
+    def show_palette(self):
+        ui = self.app.userInterface
+        palette = ui.palettes.itemById(PALETTE_ID)
+        if not palette:
+            self.ready = False
+            try:
+                palette = ui.palettes.add(
+                    PALETTE_ID, "Fusion Lifeboat", PALETTE_HTML, True, True, True, 520, 760
+                )
+            except Exception:  # some versions want a URL instead of a path
+                url = "file:///" + PALETTE_HTML.replace("\\", "/")
+                palette = ui.palettes.add(
+                    PALETTE_ID, "Fusion Lifeboat", url, True, True, True, 520, 760
+                )
+            handler = PaletteHandler()
+            palette.incomingFromHTML.add(handler)
+            handlers.append(handler)
+        palette.isVisible = True
+
+    def send(self, action, data):
+        if not self.ready:
+            return
+        palette = self.app.userInterface.palettes.itemById(PALETTE_ID)
+        if palette:
+            try:
+                palette.sendInfoToHTML(action, json.dumps(data))
             except Exception:
-                run.note("FAIL", item, traceback.format_exc().strip().splitlines()[-1])
-    finally:
-        progress.hide()
+                pass
+
+    def handle(self, action, data):
+        """Requests from the panel. Returns what the page gets back."""
+        if action == "ready":
+            self.ready = True
+            if not self.journal:
+                root = self.settings().get("root")
+                if root and os.path.isdir(root):
+                    self.open_root(root)
+            return self.snapshot()
+        if action == "choose_root":
+            dlg = self.app.userInterface.createFolderDialog()
+            dlg.title = "Target folder for the backup"
+            if self.root and os.path.isdir(self.root):
+                dlg.initialDirectory = self.root
+            if dlg.showDialog() == adsk.core.DialogResults.DialogOK:
+                if self.mode in ("scanning", "running"):
+                    raise UserError("Pause or stop first.")
+                self.open_root(dlg.folder)
+            return self.snapshot()
+        if action == "open_root":
+            if self.root and sys.platform == "win32":
+                os.startfile(self.root)  # noqa: S606
+            return {}
+        if action == "scan":
+            self.start_scan()
+        elif action == "check":
+            self.need_root()
+            self.journal.set_checked(data.get("ids", []), bool(data.get("checked")))
+        elif action == "policy":
+            self.need_root()
+            pol = data.get("policy")
+            if data.get("project_id"):
+                self.journal.set_override(data["project_id"], pol)  # None = follow global
+            else:
+                self.journal.set_global_policy(pol)
+        elif action == "settings":
+            allowed = {k: v for k, v in data.items() if k in DEFAULTS}
+            if "pause" in allowed:
+                allowed["pause"] = min(60.0, max(0.0, float(allowed["pause"])))
+            if "max_crashes" in allowed:
+                allowed["max_crashes"] = min(10, max(1, int(allowed["max_crashes"])))
+            if "max_failures_in_a_row" in allowed:
+                allowed["max_failures_in_a_row"] = min(
+                    100, max(1, int(allowed["max_failures_in_a_row"]))
+                )
+            self.save(**allowed)
+        elif action == "start":
+            self.start_run()
+        elif action == "pause":
+            self.pause()
+        elif action == "resume":
+            self.resume()
+        elif action == "stop":
+            self.stop_run()
+        elif action == "retry":
+            self.retry()
+        else:
+            return {}
+        return {"ok": True, "mode": self.mode, "message": self.message}
+
+
+class UserError(Exception):
+    """A problem the user can fix; shown in the panel as is."""
+
+
+def last_line():
+    lines = traceback.format_exc().strip().splitlines()
+    return lines[-1] if lines else ""
+
+
+ENGINE = None
+
+
+def engine():
+    global ENGINE
+    if ENGINE is None:
+        ENGINE = Engine()
+    return ENGINE
+
+
+class PaletteHandler(adsk.core.HTMLEventHandler):
+    def notify(self, args):
+        html_args = adsk.core.HTMLEventArgs.cast(args)
+        try:
+            data = json.loads(html_args.data) if html_args.data else {}
+        except ValueError:
+            data = {}
+        try:
+            result = engine().handle(html_args.action, data if isinstance(data, dict) else {})
+        except UserError as e:
+            result = {"error": str(e)}
+        except Exception:
+            result = {"error": last_line()}
+            engine().log("ERROR", "panel " + str(html_args.action), traceback.format_exc())
+        html_args.returnData = json.dumps(result)
+
+
+class TickHandler(adsk.core.CustomEventHandler):
+    def notify(self, args):
+        engine().on_tick()
+
+
+class ResumeHandler(adsk.core.CustomEventHandler):
+    def notify(self, args):
+        app = adsk.core.Application.get()
+        if not getattr(app, "isStartupComplete", True):
+            fire_later(10, RESUME_EVENT_ID)  # Fusion is still loading
+            return
+        try:
+            engine().resume_after_restart()
+        except Exception:
+            engine().log("ERROR", "resume after restart", traceback.format_exc())
+
+
+class ShowPaletteHandler(adsk.core.CommandCreatedEventHandler):
+    """The toolbar button only opens the panel."""
+
+    def notify(self, args):
+        try:
+            engine().show_palette()
+        except Exception:
+            adsk.core.Application.get().userInterface.messageBox(
+                "Fusion Lifeboat could not open its panel:\n" + traceback.format_exc()
+            )
+
+
+# --- add-in start and stop -----------------------------------------------------------
+
+
+def register_event(app, event_id, handler):
+    try:
+        app.unregisterCustomEvent(event_id)  # leftover from a crashed session
+    except Exception:
+        pass
+    app.registerCustomEvent(event_id).add(handler)
+    handlers.append(handler)
+
+
+def run(context):
+    app = adsk.core.Application.get()
+    ui = app.userInterface
+    try:
+        register_event(app, TICK_EVENT_ID, TickHandler())
+        register_event(app, RESUME_EVENT_ID, ResumeHandler())
+        register_event(app, UPDATE_EVENT_ID, UpdateHandler())
+        cmd_def = ui.commandDefinitions.itemById(CMD_ID)
+        if not cmd_def:
+            cmd_def = ui.commandDefinitions.addButtonDefinition(
+                CMD_ID,
+                "Fusion Lifeboat",
+                "Back up your Fusion projects to disk: inventory, selection, versions, and a "
+                "backup that survives crashes. Not affiliated with Autodesk.",
+                os.path.join(ADDIN_DIR, "resources"),
+            )
+        on_created = ShowPaletteHandler()
+        cmd_def.commandCreated.add(on_created)
+        handlers.append(on_created)
+        for panel in addin_panels(ui):
+            if not panel.controls.itemById(CMD_ID):
+                control = panel.controls.addCommand(cmd_def)
+                control.isPromotedByDefault = True
+                control.isPromoted = True
+        settings = {**DEFAULTS, **load_settings()}
+        if settings.get("active_root") and settings.get("auto_resume"):
+            fire_later(RESUME_DELAY, RESUME_EVENT_ID)
+        check_in_background()
+    except Exception:
+        ui.messageBox("Fusion Lifeboat failed to start:\n" + traceback.format_exc())
+
+
+def stop(context):
+    global ENGINE
+    app = adsk.core.Application.get()
+    ui = app.userInterface
+    if ENGINE is not None:
+        if ENGINE.timer:
+            ENGINE.timer.cancel()
+        if ENGINE.journal:
+            ENGINE.journal.close()
+        ENGINE = None
+    for event_id in (TICK_EVENT_ID, RESUME_EVENT_ID, UPDATE_EVENT_ID):
+        try:
+            app.unregisterCustomEvent(event_id)
+        except Exception:
+            pass
+    palette = ui.palettes.itemById(PALETTE_ID)
+    if palette:
+        palette.deleteMe()
+    for panel in addin_panels(ui):
+        control = panel.controls.itemById(CMD_ID)
+        if control:
+            control.deleteMe()
+    cmd_def = ui.commandDefinitions.itemById(CMD_ID)
+    if cmd_def:
+        cmd_def.deleteMe()
+    handlers.clear()
 
 
 # --- update check ----------------------------------------------------------------
@@ -691,309 +1182,6 @@ class UpdateHandler(adsk.core.CustomEventHandler):
             ui.messageBox("Update failed, nothing changed:\n" + traceback.format_exc())
 
 
-# --- command -------------------------------------------------------------------
-
-
-class ExecuteHandler(adsk.core.CommandEventHandler):
-    """Only reads the dialog. The export runs from a custom event after the command has ended,
-    because opening and closing documents inside a running command is not reliable."""
-
-    def notify(self, args):
-        inputs = args.command.commandInputs
-        group = inputs.itemById("projects")
-        selected = [
-            project_ids[group.children.item(i).id]
-            for i in range(group.children.count)
-            if group.children.item(i).value
-        ]
-        params = {
-            "scope": inputs.itemById("scope").selectedItem.index,
-            "profile": PROFILES[inputs.itemById("profile").selectedItem.index][0],
-            "custom": {key: inputs.itemById(key).value for key, _, _, _ in FORMATS},
-            "subfolders": inputs.itemById("subfolders").value,
-            "cloud_path": inputs.itemById("cloud_path").value,
-            "projects": selected,
-            "force": inputs.itemById("force").value,
-            "scan_only": inputs.itemById("scan_only").value,
-        }
-        settings = load_settings()
-        settings.update({k: v for k, v in params.items() if k not in ("force", "scan_only")})
-        params["fmt"] = profile_formats(params["profile"], params["custom"])
-        settings["update_check"] = inputs.itemById("update_check").value
-        save_settings(settings)
-        adsk.core.Application.get().fireCustomEvent(EVENT_ID, json.dumps(params))
-
-
-def ask_root(ui):
-    settings = load_settings()
-    dlg = ui.createFolderDialog()
-    dlg.title = "Target folder for the export"
-    if settings.get("root") and os.path.isdir(settings["root"]):
-        dlg.initialDirectory = settings["root"]
-    if dlg.showDialog() != adsk.core.DialogResults.DialogOK:
-        return None
-    settings["root"] = dlg.folder
-    save_settings(settings)
-    return dlg.folder
-
-
-def run_export(app, ui, params):
-    scope, fmt = params["scope"], params["fmt"]
-    force, scan_only = params["force"], params["scan_only"]
-    recursive = params["subfolders"] or scope == EVERYTHING_SCOPE
-    # Off: the chosen folder's or project's content goes straight into the target folder.
-    cloud_path = params.get("cloud_path", True) or scope == EVERYTHING_SCOPE
-    if scan_only and scope == ACTIVE_SCOPE:
-        ui.messageBox("'Scan only' needs a folder, project or 'Everything' scope.")
-        return
-    if not (any(fmt.values()) or scan_only):
-        ui.messageBox("Nothing to do: no format is ticked.")
-        return
-    if scope == PROJECTS_SCOPE and not params["projects"]:
-        ui.messageBox("No project ticked.")
-        return
-    active = app.activeDocument.dataFile if app.activeDocument else None
-    panel_folder = None
-    if scope == FOLDER_SCOPE:
-        panel_folder = getattr(app.data, "activeFolder", None)
-        if not panel_folder and active:
-            panel_folder = active.parentFolder
-    if (scope in (ACTIVE_SCOPE, PROJECT_SCOPE) and not active) or (
-        scope == FOLDER_SCOPE and not panel_folder
-    ):
-        ui.messageBox("Open a saved document first, or choose another scope.")
-        return
-
-    root = ask_root(ui)
-    if not root:
-        return
-
-    if scope == ACTIVE_SCOPE:
-        item = (
-            folder_path(root, active.parentFolder) if cloud_path else root,
-            unique_name(active),
-            active.id,
-            active.fileExtension,
-            active.versionNumber,
-        )
-        run = Run(root, fmt, force=True)  # the user asked for this one document
-        try:
-            keys = todo(item, fmt, run.state, force=True)
-            if not keys:
-                ui.messageBox("No ticked format applies to this document.")
-                return
-            progress = ui.createProgressDialog()
-            progress.show("Fusion export", "Starting ...", 0, len(keys))
-            done = []
-
-            def status(step):
-                # Fusion is busy during each export call; this at least names the current one.
-                progress.message = f"{item[1]}\nWriting {step} ({len(done) + 1} of {len(keys)})"
-                progress.progressValue = len(done)
-                done.append(step)
-                adsk.doEvents()
-
-            try:
-                notes = run.export(app.activeDocument, item, keys, status)
-            finally:
-                progress.hide()
-        finally:
-            run.close()
-        ui.messageBox(f"Exported {' '.join(notes)}\n{os.path.join(item[0], item[1])}")
-        return
-
-    if scope == EVERYTHING_SCOPE:
-        key = "everything"
-        start = [(p.rootFolder, project_path(root, p)) for p in all_projects(app)]
-    elif scope == PROJECTS_SCOPE:
-        key = "projects:" + ",".join(sorted(params["projects"]))
-        chosen = [p for p in all_projects(app) if p.id in params["projects"]]
-        if cloud_path:
-            start = [(p.rootFolder, project_path(root, p)) for p in chosen]
-        else:  # one folder per project
-            names = unique_names(p.name for p in chosen)
-            start = [
-                (p.rootFolder, os.path.join(root, n)) for p, n in zip(chosen, names, strict=True)
-            ]
-    elif scope == FOLDER_SCOPE:
-        key = "folder:" + panel_folder.id
-        start = [(panel_folder, folder_path(root, panel_folder) if cloud_path else root)]
-    else:
-        project = active.parentProject
-        key = "project:" + project.id
-        start = [(project.rootFolder, project_path(root, project) if cloud_path else root)]
-    if not recursive:
-        key += ":flat"
-    if not cloud_path:
-        key += ":short"
-    items = scan_cached(ui, root, key, start, recursive)
-    if items is None:
-        ui.messageBox("Scan cancelled, nothing exported.")
-        return
-
-    if scan_only:
-        state = load_json(meta_path(root, STATE_FILE), {})
-        designs = sum(kind(it[3]) == "design" for it in items)
-        drawings = sum(kind(it[3]) == "drawing" for it in items)
-        uploads = sum(kind(it[3]) == "upload" for it in items)
-        left = sum(bool(kind(it[3]) and todo(it, fmt, state, force)) for it in items)
-        ui.messageBox(
-            "Scan finished and saved, nothing exported.\n\n"
-            f"files: {len(items)}\ndesigns: {designs}\ndrawings: {drawings}\n"
-            f"uploaded files (DXF, STEP, images, ...): {uploads}\n"
-            f"not exportable (electronics, ...): {len(items) - designs - drawings - uploads}\n"
-            f"to export with the ticked formats: {left}\n\n"
-            "Run the same scope again and answer 'Yes' (Resume) to export without rescanning.\n"
-            f"Scan timing: SCAN line in {meta_path(root, LOG_FILE)}"
-        )
-        return
-
-    run = Run(root, fmt, force)
-    try:
-        export_items(app, ui, run, items)
-    finally:
-        run.close()
-    c = run.counts
-    ui.messageBox(
-        f"{len(items)} files in scope\n"
-        f"exported: {c['OK']}\nup to date: {c['SKIP']}\n"
-        f"not exported, no ticked format applies: {c['UNTICKED']}\n"
-        f"not exportable (electronics, ...): {c['OTHER']}\nfailed: {c['FAIL']}\n\n"
-        f"Details: {meta_path(root, LOG_FILE)}"
-    )
-
-
-class RunExportHandler(adsk.core.CustomEventHandler):
-    def notify(self, args):
-        app = adsk.core.Application.get()
-        try:
-            run_export(app, app.userInterface, json.loads(args.additionalInfo))
-        except Exception:
-            app.userInterface.messageBox("Export aborted:\n" + traceback.format_exc())
-
-
-class InputChangedHandler(adsk.core.InputChangedEventHandler):
-    def notify(self, args):
-        if args.input.id == "scope":
-            index = args.input.selectedItem.index
-            args.inputs.itemById("projects").isVisible = index == PROJECTS_SCOPE
-            args.inputs.itemById("subfolders").isEnabled = index not in (
-                ACTIVE_SCOPE,
-                EVERYTHING_SCOPE,
-            )
-            args.inputs.itemById("cloud_path").isEnabled = index != EVERYTHING_SCOPE
-        elif args.input.id == "profile":
-            custom = PROFILES[args.input.selectedItem.index][2] is None
-            args.inputs.itemById("formats").isVisible = custom
-
-
-class CreatedHandler(adsk.core.CommandCreatedEventHandler):
-    def notify(self, args):
-        settings = load_settings()
-        scope = settings.get("scope", ACTIVE_SCOPE)
-        cmd = args.command
-        inputs = cmd.commandInputs
-        dd = inputs.addDropDownCommandInput(
-            "scope", "Export", adsk.core.DropDownStyles.TextListDropDownStyle
-        )
-        for i, label in enumerate(SCOPES):
-            dd.listItems.add(label, i == scope)
-        sub = inputs.addBoolValueInput(
-            "subfolders", "Include subfolders", True, "", settings.get("subfolders", True)
-        )
-        sub.isEnabled = scope not in (ACTIVE_SCOPE, EVERYTHING_SCOPE)
-        keep = inputs.addBoolValueInput(
-            "cloud_path",
-            "Keep cloud folder path (hub/project/folders)",
-            True,
-            "",
-            settings.get("cloud_path", True),
-        )
-        keep.isEnabled = scope != EVERYTHING_SCOPE
-        profile = settings.get("profile", "complete")
-        content = inputs.addDropDownCommandInput(
-            "profile", "Content", adsk.core.DropDownStyles.TextListDropDownStyle
-        )
-        for key, label, _ in PROFILES:
-            content.listItems.add(label, key == profile)
-        formats = inputs.addGroupCommandInput("formats", "Formats")
-        formats.isExpanded = True
-        formats.isVisible = profile == "custom"
-        saved = settings.get("custom", {})
-        for key, label, default, _ in FORMATS:
-            formats.children.addBoolValueInput(key, label, True, "", saved.get(key, default))
-        inputs.addBoolValueInput("force", "Re-export (overwrite up-to-date files)", True, "", False)
-        inputs.addBoolValueInput("scan_only", "Scan only (no export)", True, "", False)
-        inputs.addBoolValueInput(
-            "update_check",
-            "Check for updates once a day",
-            True,
-            "",
-            settings.get("update_check", True),
-        )
-
-        group = inputs.addGroupCommandInput("projects", "Projects")
-        group.isExpanded = True
-        group.isVisible = scope == PROJECTS_SCOPE
-        ticked = set(settings.get("projects", []))
-        projects = all_projects(adsk.core.Application.get())
-        hubs = {p.parentHub.name for p in projects}
-        project_ids.clear()
-        for n, project in enumerate(projects):
-            project_ids[f"p_{n}"] = project.id
-            label = project.name
-            if len(hubs) > 1:
-                label = f"{project.parentHub.name} / {project.name}"
-            group.children.addBoolValueInput(f"p_{n}", label, True, "", project.id in ticked)
-
-        for event, handler in (
-            (cmd.inputChanged, InputChangedHandler()),
-            (cmd.execute, ExecuteHandler()),
-        ):
-            event.add(handler)
-            handlers.append(handler)
-
-
-def run(context):
-    app = adsk.core.Application.get()
-    ui = app.userInterface
-    try:
-        try:
-            app.unregisterCustomEvent(EVENT_ID)  # leftover from a crashed session
-        except Exception:
-            pass
-        on_run = RunExportHandler()
-        app.registerCustomEvent(EVENT_ID).add(on_run)
-        handlers.append(on_run)
-        try:
-            app.unregisterCustomEvent(UPDATE_EVENT_ID)
-        except Exception:
-            pass
-        on_update = UpdateHandler()
-        app.registerCustomEvent(UPDATE_EVENT_ID).add(on_update)
-        handlers.append(on_update)
-        cmd_def = ui.commandDefinitions.itemById(CMD_ID)
-        if not cmd_def:
-            cmd_def = ui.commandDefinitions.addButtonDefinition(
-                CMD_ID,
-                "Fusion Lifeboat",
-                "Export the active document, a folder, projects or everything as Fusion "
-                "archive, STEP, sketch DXF and drawing PDF/DWG.",
-                os.path.join(os.path.dirname(__file__), "resources"),
-            )
-        on_created = CreatedHandler()
-        cmd_def.commandCreated.add(on_created)
-        handlers.append(on_created)
-        for panel in addin_panels(ui):
-            if not panel.controls.itemById(CMD_ID):
-                control = panel.controls.addCommand(cmd_def)
-                control.isPromotedByDefault = True
-                control.isPromoted = True
-        check_in_background()
-    except Exception:
-        ui.messageBox("Fusion Lifeboat failed to start:\n" + traceback.format_exc())
-
-
 def is_addin_panel(panel_id):
     """Toolbar panels that hold Scripts and Add-Ins: one per workspace (Design, Drawing, ...),
     each with its own id, e.g. SolidScriptsAddinsPanel."""
@@ -1009,18 +1197,3 @@ def addin_panels(ui):
     except OSError:
         pass
     return panels
-
-
-def stop(context):
-    app = adsk.core.Application.get()
-    ui = app.userInterface
-    app.unregisterCustomEvent(EVENT_ID)
-    app.unregisterCustomEvent(UPDATE_EVENT_ID)
-    for panel in addin_panels(ui):
-        control = panel.controls.itemById(CMD_ID)
-        if control:
-            control.deleteMe()
-    cmd_def = ui.commandDefinitions.itemById(CMD_ID)
-    if cmd_def:
-        cmd_def.deleteMe()
-    handlers.clear()
