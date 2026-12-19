@@ -33,6 +33,10 @@ the change) are credited at the end of their line as `(#N, thanks @handle)`.
 
 ### Fixed (live diagnosis of the first full backup)
 
+- After a Fusion restart the backup no longer starts at once (it froze a Fusion that had barely
+  started): the panel opens with a 60 s countdown and "Resume now" / "Don't resume", so no
+  user ever has to edit a file to get out. After 2 automatic resumes in a row that finish no
+  file, automatic resume stops and waits for the user.
 - When the PC's memory is full but Fusion holds less than a quarter of it, the backup pauses
   and names the other programs as the cause, instead of asking for a Fusion restart.
 - A corrupt design made Fusion grow by 18 GB each time it was opened, and it was reopened at

@@ -76,8 +76,10 @@ above a limit (default 40 % of the PC's RAM) it stops between two files and asks
 restart Fusion (File > Exit, then start it), and continues by itself afterwards. It also
 pauses when the backup disk or the Windows disk runs low on space.
 
-If Fusion crashes, restart it: the backup continues by itself after about 20 seconds (setting
-*Resume a running backup when Fusion starts again*). A file that crashes Fusion twice is put in
+If Fusion crashes, restart it: about 20 seconds later the panel opens with a 60 s countdown,
+then the backup continues (setting *Resume a running backup when Fusion starts again*).
+**Don't resume** cancels it from the panel; Fusion stays usable during the countdown. If Fusion
+stops twice in a row right after resuming, automatic resume waits for you. A file that crashes Fusion twice is put in
 quarantine and the backup goes on; *Retry these* tries quarantined and failed files again.
 Closing Fusion during a backup also resumes it next time; press **Stop** first if you do not
 want that.

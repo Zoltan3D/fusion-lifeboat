@@ -90,6 +90,8 @@ DEFAULTS = {
 SCAN_CHUNK = 25  # file details read per inventory step; each read can be a cloud call
 SCAN_PAUSE = 0.25  # seconds between inventory steps, for Fusion's own events (window, mouse)
 RETRY_MAX_GROWTH_MB = 4096  # no second attempt with a window after a first one this heavy
+MAX_AUTO_RESUMES = 2  # automatic resumes in a row that finish no file before stopping
+RESUME_COUNTDOWN = 60  # seconds the panel shows "resumes in ..." with Resume now / Don't
 RESUME_DELAY = 20  # seconds after add-in start before resuming, so Fusion can finish loading
 
 DESIGN_EXTENSIONS = ("f3d", "f3z")
@@ -407,6 +409,7 @@ class Engine:
         self.outcome = None  # last finished inventory or backup, shown until the next one
         self.trace = None
         self.files_this_session = 0  # files handled since Fusion (and the add-in) started
+        self.countdown_until = 0
         self.memory_by_step = {}  # step -> {"mb": total growth, "files": count}, this run
         self.failures_in_a_row = 0
         self.queue = []
@@ -471,6 +474,8 @@ class Engine:
                 self.scan_step()
             elif self.mode == "running":
                 self.export_step()
+            elif self.mode == "countdown":
+                self.countdown_step()
         except Exception:
             self.mode = "paused" if self.mode == "running" else "idle"
             self.message = "Stopped by an error, see the log: " + last_line()
@@ -483,7 +488,7 @@ class Engine:
 
     def start_scan(self):
         self.need_root()
-        if self.mode in ("scanning", "running", "restart"):
+        if self.mode in ("scanning", "running", "restart", "countdown"):
             raise UserError("Wait until the current inventory or backup is paused or done.")
         self.mode = "scanning"
         self.outcome = None
@@ -598,7 +603,7 @@ class Engine:
 
     def start_run(self):
         self.need_root()
-        if self.mode in ("scanning", "running", "restart"):
+        if self.mode in ("scanning", "running", "restart", "countdown"):
             raise UserError("Already busy.")
         if not self.journal.get("scanned_at"):
             raise UserError("Take the inventory first.")
@@ -633,7 +638,7 @@ class Engine:
         self.schedule(0.2)
 
     def pause(self, reason="Paused"):
-        if self.mode not in ("running", "restart"):
+        if self.mode not in ("running", "restart", "countdown"):
             return
         self.mode = "paused"
         if self.timer:
@@ -645,14 +650,16 @@ class Engine:
 
     def resume(self):
         self.need_root()
-        if self.mode not in ("paused", "restart") or not self.plan:
+        if self.mode not in ("paused", "restart", "countdown") or not self.plan:
             raise UserError("Nothing paused to resume.")
-        self.journal.set("run", {**(self.journal.get("run") or {}), "state": "running"})
+        self.journal.set(
+            "run", {**(self.journal.get("run") or {}), "state": "running", "auto_resumes": 0}
+        )
         self.log("RUN", "resume")
         self.begin_running()
 
     def stop_run(self):
-        if self.mode not in ("running", "paused", "restart"):
+        if self.mode not in ("running", "paused", "restart", "countdown"):
             return
         if self.timer:
             self.timer.cancel()
@@ -669,7 +676,9 @@ class Engine:
         self.publish()
 
     def resume_after_restart(self):
-        """Called a little after Fusion has started: continue a backup that was running."""
+        """Called a little after Fusion has started. A backup that was running is NOT resumed
+        at once: the panel opens with a countdown and "Resume now" / "Don't resume", so a user
+        whose Fusion freezes on a heavy file always has a way out without editing files."""
         s = self.settings()
         root = s.get("active_root")
         if not (root and s.get("auto_resume") and os.path.isdir(root)):
@@ -679,12 +688,36 @@ class Engine:
         if run.get("state") != "running" or not run.get("plan"):
             return
         self.plan = run["plan"]
-        self.log("RUN", "resume after restart")
+        attempts = int(run.get("auto_resumes", 0)) + 1
+        self.journal.set("run", {**run, "auto_resumes": attempts})
         try:
             self.show_palette()
         except Exception:  # the backup matters more than the panel
             self.log("WARN", "panel", last_line())
-        self.begin_running()
+        if attempts > MAX_AUTO_RESUMES:
+            # Fusion went down again and again right after resuming: stop the loop.
+            self.mode = "running"  # so pause() applies
+            self.pause(
+                f"Not resumed automatically: Fusion stopped {attempts - 1} times in a row right "
+                "after resuming, before finishing a file. Press Resume when you are ready, or "
+                "look at Failed and quarantined files first."
+            )
+            return
+        self.mode = "countdown"
+        self.countdown_until = time.time() + RESUME_COUNTDOWN
+        self.message = "The backup that was running resumes by itself."
+        self.log("RUN", "resume after restart", f"in {RESUME_COUNTDOWN} s unless cancelled")
+        self.publish()
+        self.schedule(1)
+
+    def countdown_step(self):
+        left = self.countdown_until - time.time()
+        if left <= 0:
+            self.log("RUN", "resume", "countdown over")
+            return self.begin_running()
+        self.message = f"The backup that was running resumes in {int(left) + 1} s."
+        self.publish()
+        self.schedule(min(1.0, left))
 
     def data_file(self, task):
         data_file = self.app.data.findFileById(task["file_id"])
@@ -862,6 +895,10 @@ class Engine:
         memory = self.trace.summary()
         self.add_memory_stats(self.trace)
         self.files_this_session += 1
+        if self.files_this_session == 1:
+            run = self.journal.get("run") or {}
+            if run.get("auto_resumes"):
+                self.journal.set("run", {**run, "auto_resumes": 0})
         if ok:
             self.log("OK", label, " ".join(notes) + (f"  [{memory}]" if memory else ""))
         else:
@@ -937,6 +974,7 @@ class Engine:
             outcome=self.outcome,
             scan=dict(self.scan_counts) if self.mode == "scanning" else None,
             memory_by_step=self.memory_by_step or None,
+            countdown_until=self.countdown_until if self.mode == "countdown" else None,
         )
 
     _last_publish = 0.0
@@ -1027,7 +1065,7 @@ class Engine:
             if self.root and os.path.isdir(self.root):
                 dlg.initialDirectory = self.root
             if dlg.showDialog() == adsk.core.DialogResults.DialogOK:
-                if self.mode in ("scanning", "running", "restart"):
+                if self.mode in ("scanning", "running", "restart", "countdown"):
                     raise UserError("Pause or stop first.")
                 self.open_root(dlg.folder)
             return self.snapshot()
@@ -1066,6 +1104,8 @@ class Engine:
             self.start_run()
         elif action == "pause":
             self.pause()
+        elif action == "dont_resume":
+            self.pause("Not resumed. Press Resume whenever you want to continue.")
         elif action == "resume":
             self.resume()
         elif action == "stop":

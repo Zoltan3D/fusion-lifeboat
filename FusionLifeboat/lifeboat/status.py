@@ -209,8 +209,10 @@ def build(
     outcome=None,
     scan=None,
     memory_by_step=None,
+    countdown_until=None,
 ):
-    """The status dict. phase: idle, scanning, running, paused, restart (Fusion should be
+    """The status dict. phase: idle, scanning, running, paused, countdown (resumes by itself at
+    countdown_until unless the user cancels), restart (Fusion should be
     restarted to free its memory; the backup continues by itself afterwards).
 
     outcome: the result of the last finished inventory or backup ({"kind", "ok", "text",
@@ -241,6 +243,7 @@ def build(
         "outcome": outcome,
         "scan": scan,
         "memory_by_step": memory_by_step,
+        "countdown_until": countdown_until,
         "recent": recent or [],
         "fusion": {
             "pid": os.getpid(),

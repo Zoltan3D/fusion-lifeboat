@@ -190,6 +190,12 @@ function Build-Screen {
         Add-Line "BACKUP RUNNING" "Green"
     } elseif ($phase -eq "scanning") {
         Add-Line "TAKING INVENTORY" "Green"
+    } elseif ($phase -eq "countdown") {
+        $left = ""
+        if ($st.countdown_until) { $left = " in " + (Format-Duration ([double]$st.countdown_until - $now)) }
+        Add-Line ("BACKUP RESUMES$left") "Yellow"
+        Add-Line "   Fusion was restarted during a backup. In the Fusion Lifeboat panel:"
+        Add-Line "   'Resume now' or 'Don't resume'."
     } elseif ($phase -eq "restart") {
         Add-Line "RESTART FUSION NOW (to free its memory)" "Red"
         if ($st.message) { Add-Line ("   " + $st.message) }

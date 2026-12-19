@@ -111,6 +111,10 @@
     <div class="title" id="bTitle">Starting…</div>
     <div class="detail" id="bDetail"></div>
     <div class="alive" id="bAlive"></div>
+    <div class="row" id="bActions" style="display:none;margin-top:6px">
+      <button class="primary" id="bResumeNow">Resume now</button>
+      <button id="bDontResume">Don't resume</button>
+    </div>
   </div>
 </div>
 
@@ -522,6 +526,12 @@ function bannerState(s) {
       detail: silent ? `No update for ${fmtAge(age)}. A heavy design can take minutes; if this ` +
         `stays for a long time, Fusion may be frozen. Now: ${cur}` : cur };
   }
+  if (phase === "countdown") {
+    const left = s.countdown_until ? Math.max(0, Math.ceil(s.countdown_until - Date.now() / 1000)) : null;
+    return { cls: "warn", icon: "⏱", actions: true,
+      title: left !== null ? `Backup resumes in ${left} s` : "Backup resumes soon",
+      detail: "Fusion was restarted while a backup was running. Fusion stays usable until then." };
+  }
   if (phase === "restart") {
     return { cls: "bad", icon: "↻", title: "Restart Fusion now",
       detail: s.message || "Close Fusion (File > Exit) and start it again: the backup continues by itself." };
@@ -560,6 +570,7 @@ function renderBanner() {
   $("bTitle").textContent = b.title;
   $("bDetail").textContent = b.detail || "";
   $("bDetail").title = b.detail || "";
+  $("bActions").style.display = b.actions ? "" : "none";
   const phase = s.phase || "idle";
   const bits = [];
   if ((phase === "running" || phase === "scanning") && s.heartbeat) {
@@ -577,13 +588,14 @@ function renderStatus() {
   const phase = s.phase || "idle";
   const busy = phase === "running" || phase === "scanning";
   const hasRoot = !!(snap && snap.root);
-  const halted = phase === "paused" || phase === "restart";
+  const halted = phase === "paused" || phase === "restart" || phase === "countdown";
   $("btnScan").disabled = !hasRoot || busy || halted;
   $("btnRoot").disabled = busy;
   $("btnStart").disabled = !hasRoot || busy || halted || !(snap && snap.scanned_at);
-  $("btnPause").disabled = phase !== "running";
+  $("btnPause").disabled = !(phase === "running" || phase === "countdown");
   $("btnResume").disabled = !halted;
-  $("btnResume").textContent = phase === "restart" ? "Continue anyway" : "Resume";
+  $("btnResume").textContent = phase === "restart" ? "Continue anyway" :
+    phase === "countdown" ? "Resume now" : "Resume";
   $("btnStop").disabled = !(phase === "running" || halted);
 
   const c = s.counts || {};
@@ -662,6 +674,8 @@ $("btnStop").onclick = () => {
   if (confirm("Stop the backup? What is done stays done; Start continues later.")) send("stop");
 };
 $("btnRetry").onclick = () => send("retry");
+$("bResumeNow").onclick = () => send("resume");
+$("bDontResume").onclick = () => send("dont_resume");
 $("filter").oninput = renderTree;
 $("btnAll").onclick = () => { if (snap) setChecked(snap.tree.map((n) => n.id), true); };
 $("btnNone").onclick = () => { if (snap) setChecked(snap.tree.map((n) => n.id), false); };

@@ -180,6 +180,13 @@ def drive(engine, limit=500):
     raise AssertionError("engine did not finish")
 
 
+def finish_countdown(engine):
+    """After a restart the backup waits for a countdown; let it run out."""
+    assert engine.mode == "countdown"
+    engine.countdown_until = 0
+    engine.on_tick()
+
+
 def new_engine(root):
     engine = fe.Engine()
     engine.open_root(root)
@@ -247,6 +254,7 @@ def test_a_design_that_crashes_fusion_is_quarantined_and_the_rest_is_saved(env):
         engine.journal.close()
         engine = fe.Engine()
         engine.resume_after_restart()
+        finish_countdown(engine)
     assert engine.mode == "running"
     drive(engine)
     counts = engine.journal.counts(engine.plan)
@@ -412,6 +420,7 @@ def test_memory_guard_stops_between_files_and_the_restart_continues(env, monkeyp
     usage["mb"] = 3 * 1024  # Fusion restarted: memory is back to normal
     restarted = fe.Engine()
     restarted.resume_after_restart()
+    finish_countdown(restarted)
     assert restarted.mode == "running"
     drive(restarted)
     assert restarted.journal.counts(restarted.plan)["done"] == 3 > done_before
@@ -512,3 +521,57 @@ def test_a_design_that_made_fusion_grow_a_lot_is_not_opened_a_second_time(env, m
     engine.on_tick()
     assert len(app.opened) == 1  # no second, visible attempt
     assert engine.journal.counts(engine.plan)["failed"] == 1
+
+
+def start_and_crash(root, app):
+    """Start the backup and let Fusion die on the first file."""
+    engine = scanned(root)
+    engine.handle("check", {"ids": ["p1", "fold-parts"], "checked": True})
+    engine.start_run()
+    app.crash_on.update({"t", "b", "s"})
+    with pytest.raises(SystemExit):
+        drive(engine)
+    engine.journal.close()
+
+
+def test_after_a_restart_the_backup_waits_and_can_be_cancelled_from_the_panel(env):
+    # Resuming at once froze a Fusion that had barely started, with no way out.
+    app, root = env
+    start_and_crash(root, app)
+    app.crash_on.clear()
+    engine = fe.Engine()
+    engine.resume_after_restart()
+    assert engine.mode == "countdown" and app.opened == []  # nothing opened yet
+    engine.on_tick()
+    assert engine.mode == "countdown"  # still waiting: Fusion stays usable
+    engine.handle("dont_resume", {})
+    assert engine.mode == "paused" and engine.journal.get("run")["state"] == "paused"
+    engine.journal.close()
+    again = fe.Engine()
+    again.resume_after_restart()
+    assert again.mode == "idle"  # a cancelled backup does not come back by itself
+
+
+def test_resume_now_skips_the_countdown(env):
+    app, root = env
+    start_and_crash(root, app)
+    app.crash_on.clear()
+    engine = fe.Engine()
+    engine.resume_after_restart()
+    engine.handle("resume", {})
+    assert engine.mode == "running"
+
+
+def test_fusion_dying_right_after_each_resume_stops_the_automatic_resumes(env):
+    app, root = env
+    start_and_crash(root, app)  # crashes on every file, every time
+    for _ in range(fe.MAX_AUTO_RESUMES):
+        engine = fe.Engine()
+        engine.resume_after_restart()
+        finish_countdown(engine)
+        with pytest.raises(SystemExit):
+            drive(engine)
+        engine.journal.close()
+    engine = fe.Engine()
+    engine.resume_after_restart()
+    assert engine.mode == "paused" and "in a row" in engine.message
