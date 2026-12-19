@@ -82,6 +82,11 @@
   #banner .title { font-weight: 600; font-size: 14px; }
   #banner .detail { font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
   #banner .alive { font-size: 11px; color: var(--muted); }
+  #banner .controls { margin-top: 8px; gap: 5px; }
+  #banner .controls button { padding: 3px 9px; }
+  .minibar { height: 4px; background: rgba(0,0,0,.08); border-radius: 2px; margin-top: 7px;
+             overflow: hidden; }
+  .minibar > div { height: 100%; width: 0; background: var(--accent); transition: width .3s; }
   .spinner { width: 18px; height: 18px; border: 3px solid #c9dafc; border-top-color: var(--accent);
              border-radius: 50%; animation: spin .8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
@@ -128,6 +133,17 @@
       <button class="primary" id="bResumeNow">Resume now</button>
       <button id="bDontResume">Don't resume</button>
     </div>
+    <div class="row" id="bLayout" style="display:none;margin-top:6px">
+      <button class="primary" id="btnReorganize">Reorganize backup folder</button>
+    </div>
+    <div class="row controls">
+      <button id="btnStart" class="primary" disabled>Start backup</button>
+      <button id="btnPause" disabled>Pause</button>
+      <button id="btnResume" disabled>Resume</button>
+      <button id="btnStop" disabled>Stop</button>
+      <button id="btnMonitor" title="A window outside Fusion that keeps showing the progress while Fusion is frozen">Monitor</button>
+    </div>
+    <div class="minibar"><div id="miniBar"></div></div>
   </div>
 </div>
 
@@ -178,13 +194,7 @@
 
 <section>
   <h2>4 · Backup</h2>
-  <div class="row">
-    <button id="btnStart" class="primary" disabled>Start backup</button>
-    <button id="btnPause" disabled>Pause</button>
-    <button id="btnResume" disabled>Resume</button>
-    <button id="btnStop" disabled>Stop</button>
-    <button id="btnMonitor" title="A window outside Fusion that keeps showing the progress while Fusion is frozen">Open monitor window</button>
-  </div>
+  <div class="small muted">The buttons are in the bar at the top, always visible.</div>
   <div class="bar" id="barBox"><div id="bar"></div></div>
   <div class="row small">
     <span id="progressText" class="grow">No backup started yet.</span>
@@ -277,7 +287,7 @@
         add-in (a PowerShell script in its <i>monitor</i> folder, nothing is installed), it only
         reads the progress, and closing it does not affect the backup. It runs outside Fusion, so
         it keeps showing the current file, for how long, and whether Fusion is still working
-        (CPU above 0 %) while Fusion is frozen. <b>Open monitor window</b> brings it back.</li>
+        (CPU above 0 %) while Fusion is frozen. The <b>Monitor</b> button brings it back.</li>
       <li>If Fusion's memory or the PC's memory gets too full, or a disk gets too full, the backup
         stops between two files and tells you what to do.</li>
       <li>If Fusion crashes, start it again: the panel opens with a 60 s countdown, then the backup
@@ -625,10 +635,16 @@ function bannerState(s) {
   const o = s.outcome;
   if (o) {
     const title = o.ok
-      ? ({ scan: "Inventory finished", run: "Backup finished", stop: "Backup stopped" }[o.kind] || "Done")
+      ? ({ scan: "Inventory finished", run: "Backup finished", stop: "Backup stopped",
+           layout: "Backup folder reorganized" }[o.kind] || "Done")
       : ({ scan: "Inventory finished with errors", run: "Backup finished with problems" }[o.kind] || "Done");
     return { cls: o.ok ? "ok" : "warn", icon: o.ok ? "✓" : "⚠", title: `${title} at ${o.time}`,
       detail: o.text };
+  }
+  if (snap && snap.layout_pending > 0) {
+    return { cls: "warn", icon: "📁", layout: true, title: "Reorganize your backup folder first",
+      detail: `${snap.layout_pending} saved versions are still in the old flat layout. One click ` +
+        "moves them into one folder per design (Sketches and Versions inside). Nothing is exported again." };
   }
   if (!snap || !snap.root) return { cls: "", icon: "①", title: "Choose a target folder",
     detail: "Where the backup goes: a disk with plenty of free space." };
@@ -654,6 +670,7 @@ function renderBanner() {
   $("bDetail").textContent = b.detail || "";
   $("bDetail").title = b.detail || "";
   $("bActions").style.display = b.actions ? "" : "none";
+  $("bLayout").style.display = b.layout ? "" : "none";
   const phase = s.phase || "idle";
   const bits = [];
   if ((phase === "running" || phase === "scanning") && s.heartbeat) {
@@ -674,7 +691,8 @@ function renderStatus() {
   const halted = phase === "paused" || phase === "restart" || phase === "countdown";
   $("btnScan").disabled = !hasRoot || busy || halted;
   $("btnRoot").disabled = busy;
-  $("btnStart").disabled = !hasRoot || busy || halted || !(snap && snap.scanned_at);
+  const layoutPending = !!(snap && snap.layout_pending > 0);
+  $("btnStart").disabled = !hasRoot || busy || halted || !(snap && snap.scanned_at) || layoutPending;
   $("btnPause").disabled = !(phase === "running" || phase === "countdown");
   $("btnResume").disabled = !halted;
   $("btnResume").textContent = phase === "restart" ? "Continue anyway" :
@@ -686,6 +704,7 @@ function renderStatus() {
   const bar = $("barBox");
   bar.className = "bar" + (phase === "scanning" ? " indeterminate busy" : phase === "running" ? " busy" : "");
   $("bar").style.width = phase === "scanning" ? "30%" : total ? (100 * finished / total).toFixed(1) + "%" : "0";
+  $("miniBar").style.width = total ? (100 * finished / total).toFixed(1) + "%" : "0";
   if (phase === "scanning") {
     const sc = s.scan || { folders: 0, files: 0 };
     $("progressText").textContent = `Inventory: ${sc.folders} folders, ${sc.files} files so far`;
@@ -775,6 +794,15 @@ $("btnStop").onclick = () => {
 };
 $("btnRetry").onclick = () => send("retry");
 $("btnMonitor").onclick = () => send("open_monitor");
+$("btnReorganize").onclick = () => {
+  $("btnReorganize").disabled = true;
+  $("btnReorganize").textContent = "Reorganizing…";
+  send("reorganize").then((d) => {
+    $("btnReorganize").disabled = false;
+    $("btnReorganize").textContent = "Reorganize backup folder";
+    if (d && d.settings) applySnapshot(d);
+  });
+};
 $("btnReport").onclick = () => {
   $("reportHide").checked = true;
   $("reportOverlay").style.display = "flex";

@@ -210,6 +210,7 @@ class Journal:
             " WHERE n.checked = 1 ORDER BY n.rel_path, f.ord"
         ).fetchall()
         order = 0
+        siblings = self.sibling_folders()
         for f in files:
             keys = list(wanted_for(f["ext"]))
             if not keys:
@@ -218,7 +219,7 @@ class Journal:
                 f["latest"], pol.effective(glob, overrides, f["project_id"])
             )
             for version in versions:
-                folder, name = pol.target(f["rel_path"], f["export_name"], version, f["latest"])
+                folder, name = self.target_for(f, version, siblings)
                 order += 1
                 self._plan_task(f, version, folder, name, keys, plan, order, exists)
         self.db.execute(
@@ -229,6 +230,52 @@ class Journal:
         self.db.commit()
         self.set("plan", plan)
         return plan
+
+    def sibling_folders(self):
+        """folder id -> lower-case names of its cloud subfolders (as written on disk)."""
+        result = {}
+        for row in self.db.execute("SELECT parent_id, rel_path FROM nodes WHERE kind = 'folder'"):
+            last = os.path.basename((row["rel_path"] or "").replace("\\", "/"))
+            result.setdefault(row["parent_id"], set()).add(last.lower())
+        return result
+
+    def target_for(self, f, version, siblings):
+        """Where one version of an inventory file goes (layout 2)."""
+        return pol.target(
+            f["rel_path"], f["export_name"], version, f["latest"], f["ext"],
+            siblings.get(f["folder_id"], set()),
+        )  # fmt: skip
+
+    # --- layout migration -------------------------------------------------------
+
+    def layout_moves(self):
+        """Already written outputs that are not where layout 2 puts them: list of dicts
+        with file_id, version, ext, done, old (folder, name) and new (folder, name)."""
+        siblings = self.sibling_folders()
+        moves = []
+        rows = self.db.execute(
+            "SELECT t.file_id AS t_file, t.version AS t_version, t.rel_folder AS t_folder,"
+            " t.export_name AS t_name, t.done AS t_done, f.folder_id, f.export_name, f.ext,"
+            " f.latest, n.rel_path FROM tasks t JOIN files f ON f.file_id = t.file_id"
+            " JOIN nodes n ON n.id = f.folder_id WHERE t.done IS NOT NULL AND t.done != '[]'"
+        ).fetchall()
+        for row in rows:
+            new = tuple(self.target_for(row, row["t_version"], siblings))
+            old = (row["t_folder"], row["t_name"])
+            if new != old:
+                moves.append({
+                    "file_id": row["t_file"], "version": row["t_version"], "ext": row["ext"],
+                    "done": json.loads(row["t_done"]), "old": old, "new": new,
+                })  # fmt: skip
+        return moves
+
+    def relocate(self, file_id, version, folder, name, done):
+        """Record that a task's outputs now live at (folder, name)."""
+        self.db.execute(
+            "UPDATE tasks SET rel_folder = ?, export_name = ?, done = ? WHERE file_id = ?"
+            " AND version = ?",
+            (folder, name, json.dumps(sorted(done)), file_id, version),
+        )
 
     def _plan_task(self, f, version, folder, name, keys, plan, order, exists):
         row = self.db.execute(

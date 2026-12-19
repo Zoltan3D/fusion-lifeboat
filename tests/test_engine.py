@@ -217,9 +217,10 @@ def test_backup_keeps_the_cloud_tree_and_closes_every_document(env):
     engine.start_run()
     drive(engine)
     base = os.path.join(root, "My Hub", "Proj")
-    assert os.path.exists(os.path.join(base, "Top.f3d"))
-    assert os.path.exists(os.path.join(base, "Parts", "Bracket.step"))
-    assert os.path.exists(os.path.join(base, "Parts", "Sheet.pdf"))
+    # one folder per design or drawing, inside the cloud tree
+    assert os.path.exists(os.path.join(base, "Top", "Top.f3d"))
+    assert os.path.exists(os.path.join(base, "Parts", "Bracket", "Bracket.step"))
+    assert os.path.exists(os.path.join(base, "Parts", "Sheet", "Sheet.pdf"))
     assert not os.path.exists(os.path.join(root, "My Hub", "Other"))  # not ticked
     assert app.opened and all(d.closed for d in app.opened)
     counts = engine.journal.counts(engine.plan)
@@ -235,11 +236,13 @@ def test_older_versions_follow_the_project_policy(env):
     engine.handle("policy", {"project_id": "p1", "policy": {"mode": "all"}})
     engine.start_run()
     drive(engine)
-    versions = os.path.join(root, "My Hub", "Proj", "Parts", "Bracket - versions")
-    archives = sorted(n for n in os.listdir(versions) if n.endswith((".f3d", ".step")))
-    assert archives == ["v1.f3d", "v1.step", "v2.f3d", "v2.step"]
-    with open(os.path.join(versions, "v1.f3d")) as f:
+    design = os.path.join(root, "My Hub", "Proj", "Parts", "Bracket")
+    assert sorted(os.listdir(os.path.join(design, "Versions"))) == ["v1", "v2"]
+    v1 = os.path.join(design, "Versions", "v1")
+    assert {"Bracket v1.f3d", "Bracket v1.step"} <= set(os.listdir(v1))
+    with open(os.path.join(v1, "Bracket v1.f3d")) as f:
         assert f.read() == "v1"  # the old version itself, not the latest one copied
+    assert os.path.exists(os.path.join(design, "Bracket.f3d"))  # latest at the top
 
 
 def test_a_design_that_crashes_fusion_is_quarantined_and_the_rest_is_saved(env):
@@ -637,3 +640,28 @@ def test_report_from_the_panel_makes_a_zip_next_to_the_journal(env):
     result = engine.handle("report", {"hide_names": True})
     assert result["path"].endswith(".zip") and os.path.exists(result["path"])
     assert ".fusion-lifeboat" in result["path"] and "github.com" in result["url"]
+
+
+def test_a_backup_in_the_old_layout_must_be_reorganized_before_continuing(env):
+    app, root = env
+    engine = scanned(root)
+    engine.handle("check", {"ids": ["p1"], "checked": True})
+    engine.start_run()
+    drive(engine)
+    task = engine.journal.db.execute("SELECT * FROM tasks WHERE file_id='t'").fetchone()
+    # make it look like the old version wrote it flat
+    base = os.path.join(root, task["rel_folder"], task["export_name"])
+    flat = os.path.join(root, "My Hub", "Proj", "Top")
+    os.replace(base + ".f3d", flat + ".f3d")
+    engine.journal.relocate("t", task["version"], os.path.join("My Hub", "Proj"), "Top",
+                            ["f3d"])  # fmt: skip
+    engine.journal.set("layout", 1)
+    engine.journal.commit()
+    reopened = new_engine(root)
+    assert reopened.snapshot()["layout_pending"] == 1
+    with pytest.raises(fe.UserError):
+        reopened.start_run()
+    reopened.handle("reorganize", {})
+    assert os.path.exists(os.path.join(root, "My Hub", "Proj", "Top", "Top.f3d"))
+    assert reopened.snapshot()["layout_pending"] == 0
+    assert "Nothing was exported again" in reopened.message

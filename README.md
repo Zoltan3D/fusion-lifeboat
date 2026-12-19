@@ -36,11 +36,28 @@ Planned (see [docs/PLAN.md](docs/PLAN.md)):
 
 ## Formats
 
+Every design and drawing gets a folder of its own, in the same tree as the Data Panel:
+
+```
+<target>/<hub>/<project>/<folders>/
+    Bracket/
+        Bracket.f3d             (or Bracket.f3z with external references)
+        Bracket.step
+        Sketches/               one DXF per sketch
+        Versions/v11/           older versions, if you keep them: Bracket v11.f3d, ...
+    Assembly drawing/
+        Assembly drawing.pdf
+    notice.pdf                  uploaded files, as they are
+```
+
+A backup made with an earlier version (everything flat in the project folder) is moved into
+this layout by **Reorganize backup folder** in the panel, without exporting anything again.
+
 | Format | What you get |
 |---|---|
 | Fusion archive | `Name.f3d`, or `Name.f3z` for designs with external references: the full design with timeline, sketches and parameters |
 | STEP | `Name.step`: the bodies, for other CAD software |
-| Sketch DXF | `Name - Sketches/<sketch>.dxf`: every sketch of every component |
+| Sketch DXF | `Sketches/<sketch>.dxf`: every sketch of every component |
 | Drawing PDF | `Drawing.pdf`: all sheets in one file |
 | Drawing DWG | `Drawing.dwg` (uses a preview API of Fusion) |
 | Uploaded files | DXF, STEP, images and other files uploaded to Fusion, downloaded as they are |

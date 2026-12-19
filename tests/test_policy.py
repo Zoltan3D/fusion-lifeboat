@@ -32,10 +32,33 @@ def test_a_project_override_wins_over_the_global_policy():
     assert pol.effective(glob, overrides, "p2")["mode"] == "latest"
 
 
-def test_latest_keeps_its_plain_name_and_older_versions_go_to_a_versions_folder():
-    # The tree must stay readable: Bracket.f3d next to its siblings, history aside.
-    assert pol.target("A/B", "Bracket", 12, 12) == ("A/B", "Bracket")
-    assert pol.target("A/B", "Bracket", 11, 12) == (
+def test_each_design_gets_its_own_folder_with_versions_inside():
+    # The flat layout was unreadable with dozens of designs per project.
+    assert pol.target("A/B", "Bracket", 12, 12, "f3d") == (
+        os.path.join("A/B", "Bracket"),
+        "Bracket",
+    )
+    assert pol.target("A/B", "Bracket", 11, 12, "f3d") == (
+        os.path.join("A/B", "Bracket", "Versions", "v11"),
+        "Bracket v11",
+    )
+    assert pol.target("A/B", "Plan", 3, 3, "f2d") == (os.path.join("A/B", "Plan"), "Plan")
+
+
+def test_uploaded_files_stay_next_to_the_designs():
+    assert pol.target("A/B", "notice", 1, 1, "pdf") == ("A/B", "notice")
+
+
+def test_a_design_named_like_a_cloud_subfolder_gets_a_distinct_folder():
+    assert pol.target("A/B", "Parts", 1, 1, "f3d", {"parts"}) == (
+        os.path.join("A/B", "Parts (design)"),
+        "Parts",
+    )
+
+
+def test_the_old_flat_layout_is_still_known_for_reorganizing():
+    assert pol.legacy_target("A/B", "Bracket", 12, 12) == ("A/B", "Bracket")
+    assert pol.legacy_target("A/B", "Bracket", 11, 12) == (
         os.path.join("A/B", "Bracket - versions"),
         "v11",
     )

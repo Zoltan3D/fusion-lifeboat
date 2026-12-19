@@ -48,12 +48,15 @@ if ADDIN_DIR not in sys.path:
     sys.path.insert(0, ADDIN_DIR)
 
 import lifeboat.journal  # noqa: E402
+import lifeboat.layout  # noqa: E402
 import lifeboat.policy  # noqa: E402
 import lifeboat.report  # noqa: E402
 import lifeboat.status  # noqa: E402
 
 # Stop + Run in Scripts and Add-Ins must load edited modules, not the cached ones.
-for _module in (lifeboat.policy, lifeboat.journal, lifeboat.status, lifeboat.report):
+for _module in (
+    lifeboat.policy, lifeboat.layout, lifeboat.journal, lifeboat.status, lifeboat.report,
+):  # fmt: skip
     importlib.reload(_module)
 
 from lifeboat import report as lbreport  # noqa: E402
@@ -281,9 +284,9 @@ def has_references(design):
 
 
 def export_sketches(design, folder, name):
-    """All sketches of all components as DXF into '<name> - Sketches', replacing an older
-    export. Returns the count."""
-    target = os.path.join(folder, f"{name} - Sketches")
+    """All sketches of all components as DXF into the design's 'Sketches' folder, replacing
+    an older export. Returns the count. (Each design has its own folder: see policy.py.)"""
+    target = os.path.join(folder, lifeboat.policy.SKETCHES_DIR)
     if os.path.isdir(target):
         shutil.rmtree(target)
     comps = design.allComponents
@@ -415,6 +418,7 @@ class Engine:
         self.outcome = None  # last finished inventory or backup, shown until the next one
         self.trace = None
         self.files_this_session = 0  # files handled since Fusion (and the add-in) started
+        self.layout_pending = 0  # exported versions still in the old flat layout
         self.countdown_until = 0
         self.memory_by_step = {}  # step -> {"mb": total growth, "files": count}, this run
         self.failures_in_a_row = 0
@@ -459,6 +463,50 @@ class Engine:
         self.plan = run.get("plan")
         self.outcome = self.journal.get("outcome")
         self.save(root=root)
+        self.check_layout()
+
+    def check_layout(self):
+        """How many exported versions are still in an older layout. A backup without any
+        exported file simply starts in the current one."""
+        if int(self.journal.get("layout", 1)) >= lifeboat.policy.LAYOUT:
+            self.layout_pending = 0
+            return 0
+        self.layout_pending = len(self.journal.layout_moves())
+        if not self.layout_pending:
+            self.journal.set("layout", lifeboat.policy.LAYOUT)
+        return self.layout_pending
+
+    def reorganize(self, automatic=False):
+        """Move already exported files to the current layout (a folder per design) and update
+        the journal, so nothing is exported again. Returns (moved, notes)."""
+        self.need_root()
+        if self.mode in ("scanning", "running", "restart", "countdown"):
+            raise UserError("Pause or stop the backup first.")
+        moves = self.journal.layout_moves()
+        notes = []
+        for move in moves:
+            done, remarks = lifeboat.layout.move_outputs(self.root, move)
+            self.journal.relocate(move["file_id"], move["version"], *move["new"], done)
+            for remark in remarks:
+                notes.append(f"{move['new'][0]}/{move['new'][1]}: {remark}")
+        self.journal.commit()
+        removed = lifeboat.layout.remove_empty_legacy_dirs(self.root)
+        self.journal.set("layout", lifeboat.policy.LAYOUT)
+        self.layout_pending = 0
+        for note in notes:
+            self.log("LAYOUT", "note", note)
+        text = f"Backup folder reorganized: {len(moves)} exported versions moved"
+        if removed:
+            text += f", {removed} old folders removed"
+        self.log("LAYOUT", "reorganized", text)
+        if not automatic:
+            self.message = text + ". Nothing was exported again."
+            self.outcome = {"kind": "layout", "ok": not notes, "text": self.message,
+                            "time": time.strftime("%H:%M")}  # fmt: skip
+            self.journal.set("outcome", self.outcome)
+            self.publish()
+            self.send("snapshot", self.snapshot())
+        return len(moves), notes
 
     def need_root(self):
         if not self.journal:
@@ -613,6 +661,13 @@ class Engine:
             raise UserError("Already busy.")
         if not self.journal.get("scanned_at"):
             raise UserError("Take the inventory first.")
+        if self.check_layout():
+            raise UserError(
+                "Your backup folder still uses the old flat layout. Press 'Reorganize backup "
+                "folder' first: it moves what is already saved, nothing is exported again."
+            )
+        if self.journal.layout_moves():  # e.g. a new cloud folder now has a design's name
+            self.reorganize(automatic=True)
         s = self.settings()
         fmt = profile_formats(s["profile"], s["custom"])
         if not any(fmt.values()):
@@ -1070,6 +1125,7 @@ class Engine:
             "policy": lifeboat.policy.DEFAULT_POLICY,
             "overrides": {},
             "scanned_at": None,
+            "layout_pending": self.layout_pending,
         }
         if self.journal:
             data.update(
@@ -1125,6 +1181,9 @@ class Engine:
                 if self.mode in ("scanning", "running", "restart", "countdown"):
                     raise UserError("Pause or stop first.")
                 self.open_root(dlg.folder)
+            return self.snapshot()
+        if action == "reorganize":
+            self.reorganize()
             return self.snapshot()
         if action == "report":
             return self.make_report(bool(data.get("hide_names", True)))

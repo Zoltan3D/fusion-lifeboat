@@ -31,6 +31,19 @@ the change) are credited at the end of their line as `(#N, thanks @handle)`.
 - A document the user has open is exported but never closed; with unsaved changes it is left
   alone and reported.
 
+### Changed (user feedback)
+
+- **One folder per design and drawing**: `<name>/<name>.f3d`, `<name>.step`, `Sketches/`,
+  `Versions/v<N>/<name> v<N>.f3d ...`. The flat layout (everything mixed in the project folder,
+  `<name> - Sketches`, `<name> - versions`) was unreadable. Uploaded files stay next to the
+  designs. A design named like a cloud subfolder gets `<name> (design)`.
+- **Reorganize backup folder**: moves what an existing backup already holds into the new layout
+  (renames on the same disk, from what the journal knows; unknown files untouched; old empty
+  folders removed) and updates the journal, so nothing is exported again. A backup cannot
+  continue in the old layout until this is done.
+- Start, Pause, Resume, Stop and Monitor are in the top bar, always visible, with a small
+  progress line; they used to be at the bottom of the panel.
+
 ### Added (user feedback)
 
 - "Report a problem...": makes a zip next to the journal (end of the log, status, journal

@@ -20,7 +20,7 @@ always shows where it is.
 | Platform | Windows first. macOS later, maybe. |
 | Language | English UI first, translations later. |
 | Versions | Global default + per-project override: latest only / last N / all. |
-| Version layout | Latest at `Design.f3d`; older ones in `Design - versions/v11.f3d`. |
+| Version layout | One folder per design: `Design/Design.f3d`, `Design/Sketches/`, `Design/Versions/v11/Design v11.f3d` (layout 2, 2026-12-19; layout 1 was flat). |
 | Folder layout | `<target>/<hub>/<project>/<folders>/`, same tree as the Data Panel. |
 | Supervisor | PowerShell script first, small .exe with a window for the public release. |
 | Branding | Slot for the author's company in README and About dialog, empty until the author decides. |

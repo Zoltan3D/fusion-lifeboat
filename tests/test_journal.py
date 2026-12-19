@@ -84,7 +84,8 @@ def test_older_versions_are_planned_in_the_versions_folder(j):
     rows = {(t["file_id"], t["version"]): t for t in [j.next_task(plan)]}
     run_all(j, plan)
     old = j.db.execute("SELECT * FROM tasks WHERE file_id='b' AND version=11").fetchone()
-    assert old["rel_folder"].endswith("Bracket - versions") and old["export_name"] == "v11"
+    assert old["rel_folder"].replace("\\", "/").endswith("Parts/Bracket/Versions/v11")
+    assert old["export_name"] == "Bracket v11"
     assert rows
 
 

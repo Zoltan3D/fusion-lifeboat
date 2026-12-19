@@ -5,13 +5,23 @@
 A policy is a dict {"mode": "latest" | "last" | "all", "n": int}. The global policy applies to
 every project without its own override.
 
-Layout: the latest version keeps the plain name next to its siblings, older versions go to a
-"<name> - versions" folder as "v<N>", so the tree stays readable:
+Layout (version 2): every design and drawing gets a folder of its own, so a project folder
+lists one entry per design instead of a heap of files:
 
-    Bracket.f3d
-    Bracket.step
-    Bracket - versions/v11.f3d
-    Bracket - versions/v11.step
+    Bracket/
+        Bracket.f3d
+        Bracket.step
+        Sketches/            sketch DXF
+        Versions/
+            v11/
+                Bracket v11.f3d
+                Bracket v11.step
+                Sketches/
+    notice.pdf               uploaded files stay next to the designs, as they are
+
+If a cloud subfolder has the same name as a design, the design's folder is "Bracket (design)".
+Layout 1 (before 2026-12-19) put everything flat in the project folder; legacy_target() gives
+it, so an existing backup can be reorganized without exporting anything again.
 """
 
 import os
@@ -56,8 +66,35 @@ def versions_to_export(latest, policy):
     return list(range(latest, max(0, latest - count), -1))
 
 
-def target(folder, name, version, latest):
-    """(folder, name) to export one version to. The latest version keeps the plain name."""
+LAYOUT = 2
+OWN_FOLDER_EXTENSIONS = ("f3d", "f3z", "f2d")  # designs and drawings get a folder each
+SKETCHES_DIR = "Sketches"
+VERSIONS_DIR = "Versions"
+CLASH_SUFFIX = " (design)"
+
+
+def own_folder(ext):
+    return (ext or "").lower() in OWN_FOLDER_EXTENSIONS
+
+
+def target(folder, name, version, latest, ext=None, sibling_folders=()):
+    """(folder, base name) to export one version to.
+
+    Designs and drawings (ext f3d, f3z, f2d) get <folder>/<name>/; older versions go to
+    <name>/Versions/v<N>/ as "<name> v<N>". sibling_folders: lower-case names of the cloud
+    subfolders next to the file, to avoid mixing a design's folder with one of them. Uploaded
+    files (and calls without ext) keep the flat layout."""
+    if ext is None or not own_folder(ext):
+        return legacy_target(folder, name, version, latest)
+    dir_name = name + CLASH_SUFFIX if name.lower() in sibling_folders else name
+    own = os.path.join(folder, dir_name)
+    if int(version) == int(latest):
+        return own, name
+    return os.path.join(own, VERSIONS_DIR, f"v{int(version)}"), f"{name} v{int(version)}"
+
+
+def legacy_target(folder, name, version, latest):
+    """Layout 1: the latest version flat in the folder, older ones in '<name> - versions'."""
     if int(version) == int(latest):
         return folder, name
     return os.path.join(folder, name + VERSIONS_SUFFIX), f"v{int(version)}"
