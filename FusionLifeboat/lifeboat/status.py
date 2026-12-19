@@ -288,6 +288,15 @@ def guard(
     if system and system.get("commit_limit_mb"):
         pct = 100.0 * system["commit_used_mb"] / system["commit_limit_mb"]
         if pct > max_commit_pct:
+            others_gb = (system["commit_used_mb"] - (private_mb or 0)) / 1024
+            if private_mb and private_mb < 0.25 * system["commit_used_mb"]:
+                # Fusion holds little of it: restarting Fusion would not help.
+                return (
+                    "pause",
+                    f"The PC is almost out of memory ({pct:.0f} % of RAM and page file in use), "
+                    f"but Fusion holds only {private_mb / 1024:.1f} GB of it; other programs "
+                    f"hold about {others_gb:.0f} GB. Close them or restart Windows, then Resume.",
+                )
             return (
                 "restart",
                 f"The PC is almost out of memory ({pct:.0f} % of RAM and page file in use). "

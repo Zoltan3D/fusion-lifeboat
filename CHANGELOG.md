@@ -33,6 +33,8 @@ the change) are credited at the end of their line as `(#N, thanks @handle)`.
 
 ### Fixed (live diagnosis of the first full backup)
 
+- When the PC's memory is full but Fusion holds less than a quarter of it, the backup pauses
+  and names the other programs as the cause, instead of asking for a Fusion restart.
 - A corrupt design made Fusion grow by 18 GB each time it was opened, and it was reopened at
   every new start, twice (background, then with a window). Failed files are no longer retried
   by a new run (only by Retry), and no second attempt follows one that grew Fusion by more

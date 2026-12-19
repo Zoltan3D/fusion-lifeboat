@@ -49,9 +49,17 @@ def test_the_automatic_limit_is_40_percent_of_ram_so_small_pcs_are_protected_too
                         max_fusion_gb=40) is None  # fmt: skip
 
 
-def test_a_pc_almost_out_of_commit_memory_asks_for_a_restart_even_below_the_limit():
+def test_a_pc_almost_out_of_commit_memory_asks_for_a_restart_when_fusion_holds_it():
     nearly_full = {"total_mb": 64 * GB, "commit_limit_mb": 113 * GB, "commit_used_mb": 112 * GB}
-    assert status.guard(fusion={"private_mb": 5 * GB}, system=nearly_full)[0] == "restart"
+    assert status.guard(fusion={"private_mb": 24 * GB}, system=nearly_full,
+                        max_fusion_gb=40)[0] == "restart"  # fmt: skip
+
+
+def test_a_pc_full_because_of_other_programs_pauses_and_says_so():
+    # Live case: 97.5 of 115 GB committed while Fusion held only 5.8 GB.
+    full = {"total_mb": 64 * GB, "commit_limit_mb": 115 * GB, "commit_used_mb": 98 * GB}
+    action, message = status.guard(fusion={"private_mb": 6 * GB}, system=full)
+    assert action == "pause" and "other programs" in message
 
 
 def test_low_disk_space_pauses_on_the_backup_disk_and_on_the_windows_disk():
