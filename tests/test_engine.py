@@ -575,3 +575,11 @@ def test_fusion_dying_right_after_each_resume_stops_the_automatic_resumes(env):
     engine = fe.Engine()
     engine.resume_after_restart()
     assert engine.mode == "paused" and "in a row" in engine.message
+
+
+def test_dont_show_again_for_the_start_warning_is_remembered(env):
+    app, root = env
+    engine = new_engine(root)
+    assert engine.snapshot()["settings"]["hide_start_warning"] is False  # shown by default
+    engine.handle("settings", {"hide_start_warning": True})
+    assert fe.Engine().snapshot()["settings"]["hide_start_warning"] is True

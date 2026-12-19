@@ -31,6 +31,12 @@ the change) are credited at the end of their line as `(#N, thanks @handle)`.
 - A document the user has open is exported but never closed; with unsaved changes it is left
   alone and reported.
 
+### Added (user feedback)
+
+- A warning before the backup starts explains that Fusion will look frozen and must not be
+  used meanwhile, how Pause/Stop work, the monitor window and what happens after a crash; with
+  "Don't show this again" (back on in Settings).
+
 ### Fixed (live diagnosis of the first full backup)
 
 - After a Fusion restart the backup no longer starts at once (it froze a Fusion that had barely

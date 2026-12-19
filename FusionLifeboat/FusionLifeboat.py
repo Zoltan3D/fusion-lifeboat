@@ -86,6 +86,7 @@ DEFAULTS = {
     "max_fusion_gb": 0.0,  # restart Fusion above this much memory; 0 = 40 % of the PC's RAM
     "min_free_gb": 5.0,  # pause when the backup disk or the Windows disk has less free space
     "update_check": True,
+    "hide_start_warning": False,  # "Don't show again" on the warning before a backup starts
 }
 SCAN_CHUNK = 25  # file details read per inventory step; each read can be a cloud call
 SCAN_PAUSE = 0.25  # seconds between inventory steps, for Fusion's own events (window, mouse)

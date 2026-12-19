@@ -96,6 +96,14 @@
   .stat b { display: block; font-size: 17px; }
   .stat span { font-size: 10px; color: var(--muted); text-transform: uppercase; }
   .stat.ok b { color: var(--ok); } .stat.bad b { color: var(--bad); } .stat.warn b { color: var(--warn); }
+  /* warning before a backup starts */
+  #warnOverlay { position: fixed; inset: 0; background: rgba(20, 24, 31, .55); z-index: 20;
+                 display: none; align-items: flex-start; justify-content: center; overflow: auto; }
+  #warnBox { background: var(--card); margin: 24px 12px; padding: 14px 16px; border-radius: 8px;
+             max-width: 480px; box-shadow: 0 8px 30px rgba(0,0,0,.35); }
+  #warnBox h3 { margin: 0 0 8px; font-size: 15px; }
+  #warnBox ul { margin: 6px 0 10px; padding-left: 18px; }
+  #warnBox li { margin: 4px 0; }
   footer { margin: 10px; color: var(--muted); font-size: 11px; text-align: center; }
 </style>
 </head>
@@ -232,9 +240,40 @@
     <label><input type="checkbox" id="sHidden"> Open designs in the background (no tab, no 3D
       display: uses much less memory)</label><br>
     <label><input type="checkbox" id="sResume"> Resume a running backup when Fusion starts
-      again</label>
+      again</label><br>
+    <label><input type="checkbox" id="sWarn"> Show the explanation before a backup starts</label>
   </details>
 </section>
+
+<div id="warnOverlay">
+  <div id="warnBox">
+    <h3>⚠ Before the backup starts</h3>
+    <div class="small">Please read this once: it will look like Fusion has crashed. It has not.</div>
+    <ul class="small">
+      <li><b>Fusion will look frozen</b> for seconds or minutes at a time, every time it opens and
+        exports a design. Its window, menus and this panel (spinner, progress bar) stop moving and
+        Windows may say "Not responding". That is normal: an add-in can only work in Fusion's own
+        thread, and a big design is one long operation.</li>
+      <li><b>Don't use Fusion for anything else</b> during the backup: designs are opened and
+        closed all the time. Your other programs stay usable.</li>
+      <li>Between two files Fusion comes back for a moment: that is when <b>Pause</b> and
+        <b>Stop</b> work. What is saved stays saved.</li>
+      <li>To follow it while Fusion is frozen, double-click <b>supervisor\Monitor.cmd</b>: a small
+        window outside Fusion shows the current file, for how long, and whether Fusion is still
+        working (CPU above 0 %).</li>
+      <li>If Fusion's memory or the PC's memory gets too full, or a disk gets too full, the backup
+        stops between two files and tells you what to do.</li>
+      <li>If Fusion crashes, start it again: the panel opens with a 60 s countdown, then the backup
+        continues. <b>Don't resume</b> cancels it.</li>
+      <li>A design that crashes Fusion twice goes to quarantine; the others are not held up.</li>
+    </ul>
+    <label class="small"><input type="checkbox" id="warnHide"> Don't show this again</label>
+    <div class="row" style="margin-top:10px;justify-content:flex-end">
+      <button id="warnCancel">Cancel</button>
+      <button class="primary" id="warnGo">Start backup</button>
+    </div>
+  </div>
+</div>
 
 <footer>Fusion Lifeboat · GPL-3.0 · Autodesk and Fusion are trademarks of Autodesk, Inc.</footer>
 
@@ -490,6 +529,7 @@ function applySnapshot(d) {
   $("sResume").checked = !!d.settings.auto_resume;
   $("sMem").value = d.settings.max_fusion_gb;
   $("sHidden").checked = d.settings.open_hidden !== false;
+  $("sWarn").checked = !d.settings.hide_start_warning;
   $("sDisk").value = d.settings.min_free_gb;
 
   buildTree();
@@ -667,7 +707,24 @@ function esc(t) {
 $("btnRoot").onclick = () => send("choose_root").then((d) => { if (d && d.tree) applySnapshot(d); });
 $("btnOpen").onclick = () => send("open_root");
 $("btnScan").onclick = () => send("scan");
-$("btnStart").onclick = () => send("start");
+function startBackup() {
+  if (snap && snap.settings && snap.settings.hide_start_warning) return send("start");
+  $("warnHide").checked = false;
+  $("warnOverlay").style.display = "flex";
+}
+$("btnStart").onclick = startBackup;
+$("warnCancel").onclick = () => { $("warnOverlay").style.display = "none"; };
+$("warnGo").onclick = () => {
+  $("warnOverlay").style.display = "none";
+  const hide = $("warnHide").checked;
+  const go = () => send("start");
+  if (hide) {
+    if (snap) snap.settings.hide_start_warning = true;
+    send("settings", { hide_start_warning: true }).then(go);
+  } else {
+    go();
+  }
+};
 $("btnPause").onclick = () => send("pause");
 $("btnResume").onclick = () => send("resume");
 $("btnStop").onclick = () => {
@@ -701,8 +758,14 @@ const pushSettings = () => send("settings", {
   max_failures_in_a_row: +$("sFailures").value, auto_resume: $("sResume").checked,
   max_fusion_gb: +$("sMem").value, min_free_gb: +$("sDisk").value,
   open_hidden: $("sHidden").checked,
+  hide_start_warning: !$("sWarn").checked,
 });
-for (const id of ["sPause", "sCrashes", "sFailures", "sResume", "sMem", "sDisk", "sHidden"]) $(id).onchange = pushSettings;
+for (const id of ["sPause", "sCrashes", "sFailures", "sResume", "sMem", "sDisk", "sHidden", "sWarn"]) {
+  $(id).onchange = () => {
+    if (snap) snap.settings.hide_start_warning = !$("sWarn").checked;
+    pushSettings();
+  };
+}
 
 // Fusion injects window.adsk a moment after the page loads.
 (function hello(tries) {
