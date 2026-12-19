@@ -84,6 +84,7 @@ always shows where it is.
 
 - Does opening documents read-only for export count against the personal license's
   active-document limit?
-- Where does Fusion Insider install and load add-ins from?
+- Where does Fusion Insider load add-ins from? (Its install stream is `pre-production`:
+  `webdeploy\pre-production\<hash>\Fusion360.exe`, seen on the first real test.)
 - Which Fusion cache folders are safe to clear, and how to check that nothing is waiting to
   upload?

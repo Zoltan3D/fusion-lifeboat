@@ -33,6 +33,8 @@ the change) are credited at the end of their line as `(#N, thanks @handle)`.
 
 ### Fixed
 
+- Fusion hardly responded during the inventory: a folder with 499 files was read in one
+  step. File details are now read 25 at a time with a 0.25 s pause between steps.
 - The panel stayed empty ("This site can't be reached", `file:///C:/%5CUsers...`): Fusion
   now gets a proper `file:///C:/...` URL for `palette.html`.
 

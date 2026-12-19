@@ -81,6 +81,8 @@ DEFAULTS = {
     "auto_resume": True,  # continue a running backup when Fusion starts again
     "update_check": True,
 }
+SCAN_CHUNK = 25  # file details read per inventory step; each read can be a cloud call
+SCAN_PAUSE = 0.25  # seconds between inventory steps, for Fusion's own events (window, mouse)
 RESUME_DELAY = 20  # seconds after add-in start before resuming, so Fusion can finish loading
 
 DESIGN_EXTENSIONS = ("f3d", "f3z")
@@ -488,7 +490,7 @@ class Engine:
             self.log("SCANFAIL", job[2] if len(job) > 2 else job[0], last_line())
         self.journal.commit()
         self.publish(throttle=True)
-        self.schedule(0.02)
+        self.schedule(SCAN_PAUSE)
 
     def scan_job(self, job):
         scan, j = self.scan_id, self.journal
@@ -512,13 +514,26 @@ class Engine:
                 ("project", p, os.path.join(rel, nm), p.id)
                 for p, nm in reversed(list(zip(projects, names, strict=True)))
             )
-        else:  # "project" (its root folder) or "folder"
+        elif job[0] in ("project", "folder"):
+            # List the folder in one call; reading each file's details is the slow part and
+            # happens in chunks (next branch), so Fusion stays responsive on big folders.
             _, obj, rel, node_id = job[:4]
             folder = obj.rootFolder if job[0] == "project" else obj
             project_id = obj.id if job[0] == "project" else job[4]
             self.message = f"Inventory: {rel}"
             files = items_of(folder.dataFiles)
-            details = [(f.name, f.id, f.fileExtension, f.versionNumber) for f in files]
+            self.queue.append(("details", folder, rel, node_id, project_id, files, []))
+        else:  # "details": the next chunk of file details of one folder
+            _, folder, rel, node_id, project_id, files, details = job
+            start = len(details)
+            chunk = files[start : start + SCAN_CHUNK]
+            details.extend((f.name, f.id, f.fileExtension, f.versionNumber) for f in chunk)
+            self.scan_counts["files"] += len(chunk)
+            self.message = f"Inventory: {rel} ({len(details)} of {len(files)} files)"
+            if len(details) < len(files):
+                self.queue.append(job)  # more to read: continue in the next step
+                return
+            # Names need every file of the folder: duplicates get _2, _3 in cloud order.
             for n, ((name, fid, ext, version), export) in enumerate(
                 zip(details, unique_names(d[0] for d in details), strict=True)
             ):
@@ -533,7 +548,6 @@ class Engine:
                 for s, nm in reversed(list(zip(subs, names, strict=True)))
             )
             self.scan_counts["folders"] += 1
-            self.scan_counts["files"] += len(details)
 
     def finish_scan(self):
         if self.scan_errors:

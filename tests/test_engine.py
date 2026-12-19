@@ -305,3 +305,30 @@ def test_the_panel_gets_a_real_file_url_not_a_windows_path():
     )
     assert fe.file_url(r"D:\My Add-ins\palette.html") == "file:///D:/My%20Add-ins/palette.html"
     assert fe.file_url("/Users/z/palette.html") == "file:///Users/z/palette.html"
+
+
+def test_a_big_folder_is_read_in_small_steps_so_fusion_stays_responsive(env, monkeypatch):
+    # A real folder had 499 files: read in one step, Fusion froze for a long time.
+    app, root = env
+    big = [File(f"x{i}", "Same" if i % 7 == 0 else f"Part {i}", "f3d", 1) for i in range(60)]
+    app.data.dataHubs[0].dataProjects[1].rootFolder.dataFiles = Coll(big)
+    reads = []
+    original = Engine_scan_job = fe.Engine.scan_job
+
+    def counting(self, job):
+        before = self.scan_counts["files"]
+        Engine_scan_job(self, job)
+        reads.append(self.scan_counts["files"] - before)
+
+    monkeypatch.setattr(fe.Engine, "scan_job", counting)
+    engine = scanned(root)
+    assert max(reads) <= fe.SCAN_CHUNK
+    names = [
+        r["export_name"]
+        for r in engine.journal.db.execute(
+            "SELECT export_name FROM files WHERE folder_id = 'p2' ORDER BY ord"
+        )
+    ]
+    assert len(names) == 60 and names[:2] == ["Same", "Part 1"]
+    assert names.count("Same") == 1 and "Same_2" in names  # duplicates still get _2, _3
+    assert original is not None
