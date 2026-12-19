@@ -69,6 +69,33 @@
   td { border-top: 1px solid #f0f2f4; padding: 2px 4px; vertical-align: top; }
   details summary { cursor: pointer; color: var(--muted); }
   .formats label { display: block; margin: 2px 0; }
+  /* status banner: always visible, says what is happening and whether it is alive */
+  #banner { position: sticky; top: 0; z-index: 5; margin: 0; padding: 10px 12px;
+            border-bottom: 1px solid var(--line); display: flex; gap: 10px; align-items: center;
+            background: #eef1f4; }
+  #banner.busy { background: #e8f0fe; }
+  #banner.ok { background: #e6f4ea; }
+  #banner.warn { background: #fff4e0; }
+  #banner.bad { background: #fdecea; }
+  #banner .icon { width: 22px; height: 22px; flex: none; display: flex; align-items: center;
+                  justify-content: center; font-size: 18px; }
+  #banner .title { font-weight: 600; font-size: 14px; }
+  #banner .detail { font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+  #banner .alive { font-size: 11px; color: var(--muted); }
+  .spinner { width: 18px; height: 18px; border: 3px solid #c9dafc; border-top-color: var(--accent);
+             border-radius: 50%; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .bar.busy > div { background-image: linear-gradient(45deg, rgba(255,255,255,.25) 25%,
+      transparent 25%, transparent 50%, rgba(255,255,255,.25) 50%, rgba(255,255,255,.25) 75%,
+      transparent 75%, transparent); background-size: 16px 16px; animation: stripes .8s linear infinite; }
+  .bar.indeterminate > div { width: 30% !important; animation: slide 1.4s ease-in-out infinite; }
+  @keyframes stripes { to { background-position: 16px 0; } }
+  @keyframes slide { 0% { margin-left: -30%; } 100% { margin-left: 100%; } }
+  .stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 8px 0; }
+  .stat { border: 1px solid var(--line); border-radius: 5px; padding: 4px 6px; text-align: center; }
+  .stat b { display: block; font-size: 17px; }
+  .stat span { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+  .stat.ok b { color: var(--ok); } .stat.bad b { color: var(--bad); } .stat.warn b { color: var(--warn); }
   footer { margin: 10px; color: var(--muted); font-size: 11px; text-align: center; }
 </style>
 </head>
@@ -77,6 +104,15 @@
   <h1>Fusion Lifeboat</h1>
   <div class="sub">Back up your Fusion projects to your own disk. Not affiliated with Autodesk.</div>
 </header>
+
+<div id="banner">
+  <div class="icon" id="bIcon">●</div>
+  <div class="grow">
+    <div class="title" id="bTitle">Starting…</div>
+    <div class="detail" id="bDetail"></div>
+    <div class="alive" id="bAlive"></div>
+  </div>
+</div>
 
 <div id="error"></div>
 
@@ -113,7 +149,8 @@
   </div>
   <div id="tree"><div class="muted small" style="padding:8px">Take the inventory to see your
     hubs, projects and folders. Nothing is opened or downloaded.</div></div>
-  <div class="muted small" id="selSummary" style="margin-top:4px"></div>
+  <div class="small" id="invSummary" style="margin-top:6px"></div>
+  <div class="muted small" id="selSummary" style="margin-top:2px"></div>
 </section>
 
 <section>
@@ -129,17 +166,19 @@
     <button id="btnPause" disabled>Pause</button>
     <button id="btnResume" disabled>Resume</button>
     <button id="btnStop" disabled>Stop</button>
-    <span class="grow"></span>
-    <span class="phase" id="phase">idle</span>
   </div>
-  <div class="bar"><div id="bar"></div></div>
+  <div class="bar" id="barBox"><div id="bar"></div></div>
   <div class="row small">
-    <span id="progressText" class="grow">–</span>
+    <span id="progressText" class="grow">No backup started yet.</span>
     <span id="eta" class="muted"></span>
   </div>
-  <div class="chips" id="chips"></div>
-  <div id="message" class="small"></div>
-  <div class="small muted" id="current"></div>
+  <div class="stats">
+    <div class="stat ok"><b id="nDone">0</b><span>saved</span></div>
+    <div class="stat"><b id="nTodo">0</b><span>to do</span></div>
+    <div class="stat bad"><b id="nFailed">0</b><span>failed</span></div>
+    <div class="stat warn"><b id="nQuar">0</b><span>quarantine</span></div>
+    <div class="stat"><b id="nTotal">0</b><span>total</span></div>
+  </div>
   <div class="small muted" id="machine"></div>
   <details style="margin-top:6px">
     <summary>Recent activity</summary>
@@ -277,6 +316,7 @@ function renderTree() {
     tree.innerHTML = '<div class="muted small" style="padding:8px">Take the inventory to see ' +
       'your hubs, projects and folders. Nothing is opened or downloaded.</div>';
     $("selSummary").textContent = "";
+    $("invSummary").textContent = "";
     return;
   }
   const text = $("filter").value.trim().toLowerCase();
@@ -290,11 +330,21 @@ function renderTree() {
   for (const id of kids[""] || []) walk(id, 0);
   tree.innerHTML = "";
   tree.appendChild(frag);
-  let files = 0, versions = 0;
-  for (const id of kids[""] || []) { files += agg[id].selFiles; versions += agg[id].selVersions; }
+  let files = 0, versions = 0, all = { designs: 0, drawings: 0, others: 0, versions: 0 };
+  for (const id of kids[""] || []) {
+    files += agg[id].selFiles; versions += agg[id].selVersions;
+    for (const k in all) all[k] += agg[id][k];
+  }
+  const kinds = { hub: 0, project: 0, folder: 0 };
+  for (const n of snap.tree) kinds[n.kind] = (kinds[n.kind] || 0) + 1;
+  const pl = (k, w) => `<b>${k}</b> ${w}${k === 1 ? "" : "s"}`;
+  $("invSummary").innerHTML = "In the cloud: " + [pl(kinds.project, "project"), pl(kinds.folder, "folder"),
+    pl(all.designs, "design"), pl(all.drawings, "drawing"), pl(all.others, "other file"),
+    pl(all.versions, "version")].join(" · ");
   $("selSummary").textContent = files
     ? `Selected: ${files} files (${versions} versions in the cloud).`
     : "Nothing selected yet: tick what to back up.";
+  $("selSummary").style.color = files ? "var(--accent)" : "";
 }
 
 function row(id, depth) {
@@ -433,13 +483,75 @@ function saveFormats() {
   send("settings", { profile: $("profile").value, custom: custom });
 }
 
+function bannerState(s) {
+  const phase = s.phase || "idle";
+  const age = s.heartbeat ? Math.max(0, Date.now() / 1000 - s.heartbeat) : null;
+  const silent = (phase === "running" || phase === "scanning") && age !== null && age > 30;
+  if (phase === "scanning") {
+    const sc = s.scan || { folders: 0, files: 0 };
+    return { cls: silent ? "warn" : "busy", spin: !silent, icon: "⏳",
+      title: silent ? "Inventory: Fusion is busy…" : "Taking inventory…",
+      detail: `${sc.folders} folders and ${sc.files} files found so far · ${s.message || ""}` };
+  }
+  if (phase === "running") {
+    const cur = s.current ? `${s.current.file} — ${s.current.step}` : (s.message || "");
+    return { cls: silent ? "warn" : "busy", spin: !silent, icon: "⏳",
+      title: silent ? "Backup: Fusion is busy with a file…" :
+        `Backing up · ${s.finished || 0} of ${s.total || 0}`,
+      detail: silent ? `No update for ${fmtAge(age)}. A heavy design can take minutes; if this ` +
+        `stays for a long time, Fusion may be frozen. Now: ${cur}` : cur };
+  }
+  if (phase === "paused") {
+    return { cls: "warn", icon: "⏸", title: "Paused", detail: s.message || "Press Resume to continue." };
+  }
+  const o = s.outcome;
+  if (o) {
+    const title = o.ok
+      ? ({ scan: "Inventory finished", run: "Backup finished", stop: "Backup stopped" }[o.kind] || "Done")
+      : ({ scan: "Inventory finished with errors", run: "Backup finished with problems" }[o.kind] || "Done");
+    return { cls: o.ok ? "ok" : "warn", icon: o.ok ? "✓" : "⚠", title: `${title} at ${o.time}`,
+      detail: o.text };
+  }
+  if (!snap || !snap.root) return { cls: "", icon: "①", title: "Choose a target folder",
+    detail: "Where the backup goes: a disk with plenty of free space." };
+  if (!snap.scanned_at) return { cls: "", icon: "②", title: "Take the inventory",
+    detail: "Lists your hubs, projects and folders. Nothing is opened or downloaded." };
+  return { cls: "", icon: "●", title: "Ready", detail: "Tick what to back up, then Start backup." };
+}
+
+function fmtAge(sec) {
+  if (sec === null || sec === undefined) return "";
+  sec = Math.round(sec);
+  if (sec < 60) return sec + " s";
+  if (sec < 3600) return Math.floor(sec / 60) + " min " + String(sec % 60).padStart(2, "0") + " s";
+  return Math.floor(sec / 3600) + " h " + String(Math.floor(sec % 3600 / 60)).padStart(2, "0") + " min";
+}
+
+function renderBanner() {
+  const s = status || { phase: "idle" };
+  const b = bannerState(s);
+  $("banner").className = b.cls;
+  $("bIcon").innerHTML = b.spin ? '<div class="spinner"></div>' : esc(b.icon || "●");
+  $("bTitle").textContent = b.title;
+  $("bDetail").textContent = b.detail || "";
+  $("bDetail").title = b.detail || "";
+  const phase = s.phase || "idle";
+  const bits = [];
+  if ((phase === "running" || phase === "scanning") && s.heartbeat) {
+    bits.push("last sign of life " + fmtAge(Date.now() / 1000 - s.heartbeat) + " ago");
+  }
+  if ((phase === "running" || phase === "scanning") && s.started) {
+    bits.push("running for " + fmtAge(Date.now() / 1000 - s.started));
+  }
+  if (phase === "running" && s.eta_text) bits.push("about " + s.eta_text + " left");
+  $("bAlive").textContent = bits.join(" · ");
+}
+
 function renderStatus() {
   const s = status || { phase: "idle", counts: {} };
   const phase = s.phase || "idle";
   const busy = phase === "running" || phase === "scanning";
   const hasRoot = !!(snap && snap.root);
-  $("phase").textContent = phase;
-  $("phase").className = "phase " + phase;
   $("btnScan").disabled = !hasRoot || busy || phase === "paused";
   $("btnRoot").disabled = busy;
   $("btnStart").disabled = !hasRoot || busy || phase === "paused" || !(snap && snap.scanned_at);
@@ -449,15 +561,24 @@ function renderStatus() {
 
   const c = s.counts || {};
   const total = s.total || 0, finished = s.finished || 0;
-  $("bar").style.width = total ? (100 * finished / total).toFixed(1) + "%" : "0";
-  $("progressText").textContent = total ? `${finished} / ${total} file versions` : "–";
-  $("eta").textContent = s.eta_text ? "about " + s.eta_text + " left" : "";
-  const chip = (cls, label, n) => n ? `<span class="chip ${cls}">${label} ${n}</span>` : "";
-  $("chips").innerHTML = chip("ok", "done", c.done) + chip("", "to do", c.todo) +
-    chip("bad", "failed", c.failed) + chip("warn", "quarantine", c.quarantined) +
-    chip("", "in progress", c.in_progress);
-  $("message").textContent = s.message || "";
-  $("current").textContent = "";
+  const bar = $("barBox");
+  bar.className = "bar" + (phase === "scanning" ? " indeterminate busy" : phase === "running" ? " busy" : "");
+  $("bar").style.width = phase === "scanning" ? "30%" : total ? (100 * finished / total).toFixed(1) + "%" : "0";
+  if (phase === "scanning") {
+    const sc = s.scan || { folders: 0, files: 0 };
+    $("progressText").textContent = `Inventory: ${sc.folders} folders, ${sc.files} files so far`;
+  } else if (total) {
+    $("progressText").textContent = `${finished} of ${total} file versions finished (${(100 * finished / total).toFixed(1)} %)`;
+  } else {
+    $("progressText").textContent = "No backup started yet.";
+  }
+  $("eta").textContent = phase === "running" && s.eta_text ? "about " + s.eta_text + " left" : "";
+  $("nDone").textContent = c.done || 0;
+  $("nTodo").textContent = (c.todo || 0) + (c.in_progress || 0);
+  $("nFailed").textContent = c.failed || 0;
+  $("nQuar").textContent = c.quarantined || 0;
+  $("nTotal").textContent = total;
+
   const f = s.fusion || {};
   const bits = [];
   if (f.memory_mb) bits.push(`Fusion memory ${f.memory_mb} MB`);
@@ -471,13 +592,17 @@ function renderStatus() {
     `${esc(r.tag)}</span> ${esc(r.what)} ${esc(r.detail)}</div>`).join("");
 
   const probs = s.problems || [];
+  if (probs.length && !Number($("problemCount").textContent)) $("problemsBox").open = true;
   $("problemCount").textContent = probs.length;
   $("btnRetry").disabled = !probs.length || busy;
   $("problems").innerHTML = probs.map((p) =>
     `<tr><td>${p.state === "quarantined" ? "⚠" : "✗"}</td><td>${esc(p.rel_folder)}/` +
     `${esc(p.export_name)}.${esc(p.ext)} <span class="muted">v${p.version}</span><br>` +
     `<span class="muted">${esc(p.error || "")}</span></td></tr>`).join("");
+  renderBanner();
 }
+
+setInterval(renderBanner, 1000);  // ages and running time move even between updates
 
 function esc(t) {
   return String(t === undefined || t === null ? "" : t).replace(/[&<>"]/g,

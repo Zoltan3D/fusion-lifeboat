@@ -31,6 +31,15 @@ the change) are credited at the end of their line as `(#N, thanks @handle)`.
 - A document the user has open is exported but never closed; with unsaved changes it is left
   alone and reported.
 
+### Added (feedback from the first test)
+
+- Status banner at the top of the panel: what is happening now, a spinner while working,
+  "last sign of life" and running time; a warning when Fusion has not answered for 30 s.
+- The result of the last inventory or backup stays shown (and is kept in the journal) instead
+  of a bare "idle".
+- Inventory totals (projects, folders, designs, drawings, versions) under the tree; live
+  folder and file counts during the inventory; counters for saved, to do, failed, quarantine.
+
 ### Fixed
 
 - Fusion hardly responded during the inventory: a folder with 499 files was read in one

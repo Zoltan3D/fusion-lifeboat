@@ -332,3 +332,31 @@ def test_a_big_folder_is_read_in_small_steps_so_fusion_stays_responsive(env, mon
     assert len(names) == 60 and names[:2] == ["Same", "Part 1"]
     assert names.count("Same") == 1 and "Same_2" in names  # duplicates still get _2, _3
     assert original is not None
+
+
+def test_the_panel_says_what_just_finished_instead_of_only_idle(env):
+    # "idle" alone left the user guessing whether the inventory had ended or crashed.
+    app, root = env
+    engine = scanned(root)
+    status = engine.status()
+    assert status["phase"] == "idle"
+    assert status["outcome"]["kind"] == "scan" and status["outcome"]["ok"]
+    assert "folders" in status["outcome"]["text"] and "files" in status["outcome"]["text"]
+    engine.handle("check", {"ids": ["p1"], "checked": True})
+    engine.start_run()
+    assert engine.status()["outcome"] is None  # a new activity replaces the old result
+    drive(engine)
+    assert engine.status()["outcome"]["kind"] == "run"
+    reopened = new_engine(root)  # the panel or Fusion restarted: the result is still there
+    assert reopened.status()["outcome"]["kind"] == "run"
+
+
+def test_inventory_status_shows_live_counts_and_running_time(env):
+    app, root = env
+    engine = new_engine(root)
+    engine.start_scan()
+    engine.on_tick()
+    engine.on_tick()
+    status = engine.status()
+    assert status["phase"] == "scanning" and status["scan"]["files"] >= 0
+    assert status["started"] and status["elapsed_text"].endswith("s")

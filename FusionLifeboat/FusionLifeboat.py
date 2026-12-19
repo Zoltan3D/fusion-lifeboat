@@ -393,6 +393,8 @@ class Engine:
         self.recent = []
         self.current = None
         self.run_started = None
+        self.scan_started = None
+        self.outcome = None  # last finished inventory or backup, shown until the next one
         self.failures_in_a_row = 0
         self.queue = []
         self.scan_id = None
@@ -433,6 +435,7 @@ class Engine:
             self.log("QUARANTINE", what, f"v{q['version']}: Fusion stopped {q['crashes']}x here")
         run = self.journal.get("run") or {}
         self.plan = run.get("plan")
+        self.outcome = self.journal.get("outcome")
         self.save(root=root)
 
     def need_root(self):
@@ -470,6 +473,8 @@ class Engine:
         if self.mode in ("scanning", "running"):
             raise UserError("Wait until the current inventory or backup is paused or done.")
         self.mode = "scanning"
+        self.outcome = None
+        self.scan_started = time.time()
         self.scan_id = self.journal.begin_scan()
         self.scan_errors = 0
         self.scan_counts = {"folders": 0, "files": 0}
@@ -550,16 +555,29 @@ class Engine:
             self.scan_counts["folders"] += 1
 
     def finish_scan(self):
+        c = self.scan_counts
+        took = lbstatus.format_elapsed(time.time() - (self.scan_started or time.time()))
         if self.scan_errors:
             # Incomplete: keep what was known before instead of forgetting unseen folders.
             self.journal.set("scanned_at", time.strftime("%Y-%m-%d %H:%M"))
-            self.message = f"Inventory done with {self.scan_errors} errors (see log); rerun it"
+            text = (
+                f"Inventory finished with {self.scan_errors} errors: {c['folders']} folders, "
+                f"{c['files']} files in {took}. See Recent activity, then run it again."
+            )
         else:
             self.journal.end_scan(self.scan_id)
-            self.message = "Inventory done"
-        c = self.scan_counts
-        self.log("SCAN", "done", f"{c['folders']} folders, {c['files']} files")
+            text = f"Inventory finished: {c['folders']} folders, {c['files']} files in {took}."
+        self.outcome = {
+            "kind": "scan",
+            "ok": not self.scan_errors,
+            "text": text,
+            "time": time.strftime("%H:%M"),
+        }
+        self.journal.set("outcome", self.outcome)
+        self.message = text
+        self.log("SCAN", "done", f"{c['folders']} folders, {c['files']} files in {took}")
         self.mode = "idle"
+        self.scan_started = None
         self.publish()
         self.send("snapshot", self.snapshot())
 
@@ -593,6 +611,7 @@ class Engine:
 
     def begin_running(self):
         self.mode = "running"
+        self.outcome = None
         self.run_started = time.time()
         self.failures_in_a_row = 0
         self.message = "Backup running"
@@ -627,7 +646,11 @@ class Engine:
         if self.journal:
             self.journal.set("run", {**(self.journal.get("run") or {}), "state": "stopped"})
         self.save(active_root=None)
-        self.message = "Stopped. Start again to continue where it stopped."
+        self.message = "Stopped. Start backup continues where it stopped."
+        self.outcome = {"kind": "stop", "ok": True, "text": self.message,
+                        "time": time.strftime("%H:%M")}  # fmt: skip
+        if self.journal:
+            self.journal.set("outcome", self.outcome)
         self.log("RUN", "stop")
         self.publish()
 
@@ -755,11 +778,19 @@ class Engine:
         self.journal.set("run", {**(self.journal.get("run") or {}), "state": "finished"})
         self.save(active_root=None)
         self.mode = "idle"
-        self.message = (
-            f"Backup finished: {counts['done']} done, {counts['failed']} failed, "
+        took = lbstatus.format_elapsed(time.time() - (self.run_started or time.time()))
+        problems = counts["failed"] + counts["quarantined"]
+        text = (
+            f"Backup finished in {took}: {counts['done']} saved, {counts['failed']} failed, "
             f"{counts['quarantined']} in quarantine."
         )
-        self.log("RUN", "finished", self.message)
+        if problems:
+            text += " See the list of failed files below, then Retry."
+        self.outcome = {"kind": "run", "ok": not problems, "text": text,
+                        "time": time.strftime("%H:%M")}  # fmt: skip
+        self.journal.set("outcome", self.outcome)
+        self.message = text
+        self.log("RUN", "finished", text)
         self.publish()
 
     def retry(self):
@@ -778,7 +809,7 @@ class Engine:
         if self.mode == "scanning":
             c = self.scan_counts
             counts = {}
-            message = f"{self.message} ({c['folders']} folders, {c['files']} files so far)"
+            message = f"{self.message} · {c['folders']} folders, {c['files']} files so far"
         else:
             message = self.message
         spt = self.journal.seconds_per_task(self.plan, self.run_started) if self.plan else None
@@ -790,9 +821,11 @@ class Engine:
             message=message,
             seconds_per_task=spt,
             pause=float(self.settings()["pause"]),
-            started=self.run_started,
+            started=self.scan_started if self.mode == "scanning" else self.run_started,
             fusion_version=getattr(self.app, "version", None),
             recent=self.recent[:15],
+            outcome=self.outcome,
+            scan=dict(self.scan_counts) if self.mode == "scanning" else None,
         )
 
     _last_publish = 0.0

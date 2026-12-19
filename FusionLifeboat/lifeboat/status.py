@@ -60,6 +60,16 @@ def format_duration(seconds):
     return f"{minutes} min"
 
 
+def format_elapsed(seconds):
+    """Short running time: 45 s, 3 min 05 s, 2 h 10 min, 1 d 4 h."""
+    seconds = int(max(0, seconds))
+    if seconds < 60:
+        return f"{seconds} s"
+    if seconds < 3600:
+        return f"{seconds // 60} min {seconds % 60:02d} s"
+    return format_duration(seconds)
+
+
 def edition_of(exe_path):
     """'insider', 'production', ... from the webdeploy stream folder in the executable path
     (...\\webdeploy\\<stream>\\<hash>\\Fusion360.exe); None when the path has no such part."""
@@ -138,8 +148,14 @@ def build(
     started=None,
     fusion_version=None,
     recent=None,
+    outcome=None,
+    scan=None,
 ):
-    """The status dict. phase: idle, scanning, running, paused, finished, stopped, error."""
+    """The status dict. phase: idle, scanning, running, paused.
+
+    outcome: the result of the last finished inventory or backup ({"kind", "ok", "text",
+    "time"}), shown until something new starts, so "idle" never hides what just happened.
+    scan: folders and files counted so far during an inventory."""
     counts = counts or {}
     total = sum(v for k, v in counts.items() if k != "skipped")
     exe = process_exe()
@@ -159,6 +175,9 @@ def build(
         "eta_seconds": eta,
         "eta_text": format_duration(eta) if eta is not None else None,
         "started": started,
+        "elapsed_text": format_elapsed(time.time() - started) if started else None,
+        "outcome": outcome,
+        "scan": scan,
         "recent": recent or [],
         "fusion": {
             "pid": os.getpid(),
