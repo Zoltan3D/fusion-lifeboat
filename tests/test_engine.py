@@ -583,3 +583,37 @@ def test_dont_show_again_for_the_start_warning_is_remembered(env):
     assert engine.snapshot()["settings"]["hide_start_warning"] is False  # shown by default
     engine.handle("settings", {"hide_start_warning": True})
     assert fe.Engine().snapshot()["settings"]["hide_start_warning"] is True
+
+
+def test_the_monitor_opens_by_itself_when_a_backup_starts_and_never_twice(env, monkeypatch):
+    app, root = env
+    launched = []
+    open_now = {"yes": False}
+    monkeypatch.setattr(fe, "monitor_running", lambda: open_now["yes"])
+
+    def launch():
+        launched.append(1)
+        open_now["yes"] = True
+
+    monkeypatch.setattr(fe, "launch_monitor", launch)
+    engine = scanned(root)
+    engine.handle("check", {"ids": ["p1"], "checked": True})
+    engine.start_run()
+    assert launched == [1]
+    engine.handle("open_monitor", {})  # already open: nothing more
+    assert launched == [1]
+    drive(engine)
+
+
+def test_the_monitor_does_not_open_by_itself_when_switched_off(env, monkeypatch):
+    app, root = env
+    launched = []
+    monkeypatch.setattr(fe, "monitor_running", lambda: False)
+    monkeypatch.setattr(fe, "launch_monitor", lambda: launched.append(1))
+    engine = scanned(root)
+    engine.handle("settings", {"open_monitor": False})
+    engine.handle("check", {"ids": ["p1"], "checked": True})
+    engine.start_run()
+    assert launched == []
+    engine.handle("open_monitor", {})  # the button still works
+    assert launched == [1]

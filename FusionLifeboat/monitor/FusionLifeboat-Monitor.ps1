@@ -11,7 +11,8 @@
   It only READS: status.json written by the add-in, and the Fusion process (alive, responding,
   memory, CPU). It never touches Fusion or your files.
 
-  Start: double-click Monitor.cmd next to this file, or:
+  Start: the "Open monitor window" button in the Fusion Lifeboat panel (it also opens by itself
+  when a backup starts), double-click Monitor.cmd next to this file, or:
     powershell -NoProfile -ExecutionPolicy Bypass -File FusionLifeboat-Monitor.ps1
   Options: -Status "D:\Backup\.fusion-lifeboat\status.json"   (default: found automatically)
            -Interval 1                                          (seconds between refreshes)
@@ -295,6 +296,12 @@ function Build-Screen {
 }
 
 # --- main loop: redraw in place, without flicker ---
+# The add-in reads this file to know a monitor is already open and not start a second one.
+$PidFile = Join-Path $env:APPDATA "FusionLifeboat\monitor.pid"
+try {
+    New-Item -ItemType Directory -Force -Path (Split-Path $PidFile) | Out-Null
+    Set-Content -LiteralPath $PidFile -Value $PID -Encoding ASCII
+} catch {}
 try { [Console]::CursorVisible = $false } catch {}
 try { Clear-Host } catch {}
 $lastCount = 0
@@ -315,4 +322,9 @@ try {
     }
 } finally {
     try { [Console]::CursorVisible = $true } catch {}
+    try {
+        if ((Get-Content -LiteralPath $PidFile -ErrorAction Stop) -eq "$PID") {
+            Remove-Item -LiteralPath $PidFile -ErrorAction SilentlyContinue
+        }
+    } catch {}
 }

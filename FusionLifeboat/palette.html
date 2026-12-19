@@ -178,6 +178,7 @@
     <button id="btnPause" disabled>Pause</button>
     <button id="btnResume" disabled>Resume</button>
     <button id="btnStop" disabled>Stop</button>
+    <button id="btnMonitor" title="A window outside Fusion that keeps showing the progress while Fusion is frozen">Open monitor window</button>
   </div>
   <div class="bar" id="barBox"><div id="bar"></div></div>
   <div class="row small">
@@ -241,7 +242,8 @@
       display: uses much less memory)</label><br>
     <label><input type="checkbox" id="sResume"> Resume a running backup when Fusion starts
       again</label><br>
-    <label><input type="checkbox" id="sWarn"> Show the explanation before a backup starts</label>
+    <label><input type="checkbox" id="sWarn"> Show the explanation before a backup starts</label><br>
+    <label><input type="checkbox" id="sMonitor"> Open the monitor window when a backup starts</label>
   </details>
 </section>
 
@@ -258,9 +260,9 @@
         closed all the time. Your other programs stay usable.</li>
       <li>Between two files Fusion comes back for a moment: that is when <b>Pause</b> and
         <b>Stop</b> work. What is saved stays saved.</li>
-      <li>To follow it while Fusion is frozen, double-click <b>supervisor\Monitor.cmd</b>: a small
-        window outside Fusion shows the current file, for how long, and whether Fusion is still
-        working (CPU above 0 %).</li>
+      <li>A small <b>monitor window</b> opens next to Fusion (button <b>Open monitor window</b> if
+        you closed it). It runs outside Fusion, so it keeps showing the current file, for how long,
+        and whether Fusion is still working (CPU above 0 %) while Fusion is frozen.</li>
       <li>If Fusion's memory or the PC's memory gets too full, or a disk gets too full, the backup
         stops between two files and tells you what to do.</li>
       <li>If Fusion crashes, start it again: the panel opens with a 60 s countdown, then the backup
@@ -530,6 +532,7 @@ function applySnapshot(d) {
   $("sMem").value = d.settings.max_fusion_gb;
   $("sHidden").checked = d.settings.open_hidden !== false;
   $("sWarn").checked = !d.settings.hide_start_warning;
+  $("sMonitor").checked = d.settings.open_monitor !== false;
   $("sDisk").value = d.settings.min_free_gb;
 
   buildTree();
@@ -731,6 +734,7 @@ $("btnStop").onclick = () => {
   if (confirm("Stop the backup? What is done stays done; Start continues later.")) send("stop");
 };
 $("btnRetry").onclick = () => send("retry");
+$("btnMonitor").onclick = () => send("open_monitor");
 $("bResumeNow").onclick = () => send("resume");
 $("bDontResume").onclick = () => send("dont_resume");
 $("filter").oninput = renderTree;
@@ -759,8 +763,9 @@ const pushSettings = () => send("settings", {
   max_fusion_gb: +$("sMem").value, min_free_gb: +$("sDisk").value,
   open_hidden: $("sHidden").checked,
   hide_start_warning: !$("sWarn").checked,
+  open_monitor: $("sMonitor").checked,
 });
-for (const id of ["sPause", "sCrashes", "sFailures", "sResume", "sMem", "sDisk", "sHidden", "sWarn"]) {
+for (const id of ["sPause", "sCrashes", "sFailures", "sResume", "sMem", "sDisk", "sHidden", "sWarn", "sMonitor"]) {
   $(id).onchange = () => {
     if (snap) snap.settings.hide_start_warning = !$("sWarn").checked;
     pushSettings();

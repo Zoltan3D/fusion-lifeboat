@@ -2,7 +2,9 @@
 
 ## Monitor (available now, read only)
 
-`Monitor.cmd` opens a console window that shows the backup live, from **outside** Fusion.
+The monitor ships inside the add-in, in `FusionLifeboat/monitor/`. The panel opens it when a
+backup starts (setting *Open the monitor window when a backup starts*) and with the button
+**Open monitor window**; it never opens a second one. `Monitor.cmd` opens a console window that shows the backup live, from **outside** Fusion.
 While Fusion opens or exports a big design it freezes completely, its own window and the
 add-in panel included; this window keeps showing:
 
@@ -17,7 +19,8 @@ It finds the backup by itself through `%APPDATA%\FusionLifeboat\current.json`, w
 add-in. It only **reads** `status.json` and looks at the Fusion process: it never touches
 Fusion or your files, so it is safe to start or close at any time.
 
-Start: double-click `Monitor.cmd` (Windows may ask to confirm a file from the internet), or
+Start it yourself: double-click `FusionLifeboat\monitor\Monitor.cmd` (Windows may ask to
+confirm a file from the internet), or
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File FusionLifeboat-Monitor.ps1

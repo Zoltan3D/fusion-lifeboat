@@ -312,3 +312,23 @@ def guard(
         return ("pause", f"Only {system_free_gb:.1f} GB free on the Windows disk (page file "
                 "and Fusion cache live there). Free some space, then Resume.")  # fmt: skip
     return None
+
+
+def pid_alive(pid):
+    """Whether a process with this id is still running (Windows; False elsewhere)."""
+    if sys.platform != "win32" or not pid:
+        return False
+    try:
+        kernel32 = ctypes.windll.kernel32
+        handle = kernel32.OpenProcess(0x1000, False, int(pid))  # QUERY_LIMITED_INFORMATION
+        if not handle:
+            return False
+        try:
+            code = ctypes.c_ulong()
+            if kernel32.GetExitCodeProcess(handle, ctypes.byref(code)):
+                return code.value == 259  # STILL_ACTIVE
+            return False
+        finally:
+            kernel32.CloseHandle(handle)
+    except Exception:
+        return False

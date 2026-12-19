@@ -64,6 +64,7 @@ RESUME_EVENT_ID = "xtremepowerFusionLifeboatResume"
 UPDATE_EVENT_ID = "xtremepowerFusionLifeboatUpdate"
 PALETTE_ID = "xtremepowerFusionLifeboatPalette"
 PALETTE_HTML = os.path.join(ADDIN_DIR, "palette.html")
+MONITOR_SCRIPT = os.path.join(ADDIN_DIR, "monitor", "FusionLifeboat-Monitor.ps1")
 REPO = "xTremePower/fusion-lifeboat"
 CHECK_INTERVAL = 24 * 3600  # seconds between update checks
 
@@ -87,6 +88,7 @@ DEFAULTS = {
     "min_free_gb": 5.0,  # pause when the backup disk or the Windows disk has less free space
     "update_check": True,
     "hide_start_warning": False,  # "Don't show again" on the warning before a backup starts
+    "open_monitor": True,  # open the monitor window (outside Fusion) when a backup starts
 }
 SCAN_CHUNK = 25  # file details read per inventory step; each read can be a cloud call
 SCAN_PAUSE = 0.25  # seconds between inventory steps, for Fusion's own events (window, mouse)
@@ -628,11 +630,27 @@ class Engine:
         self.log("RUN", "start", f"{counts['todo']} file versions to export")
         self.begin_running()
 
+    def open_monitor(self, automatic=False):
+        """Open the monitor window unless one is already open."""
+        if automatic and not self.settings()["open_monitor"]:
+            return
+        if monitor_running():
+            return
+        try:
+            error = launch_monitor()
+        except Exception:
+            error = last_line()
+        if error and not automatic:
+            raise UserError(error)
+        if error:
+            self.log("WARN", "monitor window", error)
+
     def begin_running(self):
         self.mode = "running"
         self.outcome = None
         self.memory_by_step = {}
         self.run_started = time.time()
+        self.open_monitor(automatic=True)
         self.failures_in_a_row = 0
         self.message = "Backup running"
         self.publish()
@@ -1070,6 +1088,9 @@ class Engine:
                     raise UserError("Pause or stop first.")
                 self.open_root(dlg.folder)
             return self.snapshot()
+        if action == "open_monitor":
+            self.open_monitor()
+            return {"ok": True}
         if action == "open_root":
             if self.root and sys.platform == "win32":
                 os.startfile(self.root)  # noqa: S606
@@ -1159,6 +1180,37 @@ class MemoryTrace:
             return ""
         parts = ", ".join(f"{n} {d:+d}" for n, d in self.deltas)
         return f"mem {self.last - self.start:+d} MB: {parts}"
+
+
+def monitor_running():
+    """A monitor window is open: it writes its process id to %APPDATA%/FusionLifeboat."""
+    pid_file = os.path.join(os.path.dirname(lbstatus.pointer_path()), "monitor.pid")
+    try:
+        with open(pid_file, encoding="ascii") as f:
+            return lbstatus.pid_alive(int(f.read().strip() or 0))
+    except (OSError, ValueError):
+        return False
+
+
+def launch_monitor():
+    """Open the monitor window as its own process, so it keeps running when Fusion freezes or
+    crashes. Returns an error text, or None."""
+    if sys.platform != "win32":
+        return "The monitor window is for Windows."
+    if not os.path.exists(MONITOR_SCRIPT):
+        return f"Monitor script not found: {MONITOR_SCRIPT}"
+    import subprocess
+
+    args = [
+        "powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", MONITOR_SCRIPT,
+    ]  # fmt: skip
+    flags = subprocess.CREATE_NEW_CONSOLE | subprocess.CREATE_NEW_PROCESS_GROUP
+    breakaway = 0x01000000  # CREATE_BREAKAWAY_FROM_JOB: survive Fusion closing or crashing
+    try:
+        subprocess.Popen(args, creationflags=flags | breakaway, close_fds=True)  # noqa: S603
+    except OSError:  # Fusion's job does not allow breaking away: start it inside then
+        subprocess.Popen(args, creationflags=flags, close_fds=True)  # noqa: S603
+    return None
 
 
 class UserError(Exception):

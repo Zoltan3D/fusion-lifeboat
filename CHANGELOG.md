@@ -33,6 +33,9 @@ the change) are credited at the end of their line as `(#N, thanks @handle)`.
 
 ### Added (user feedback)
 
+- The monitor window moved into the add-in (`FusionLifeboat/monitor/`) and is opened by the
+  add-in: by itself when a backup starts (setting) and with the button "Open monitor window";
+  never twice (it records its process id). It is detached from Fusion so it survives a crash.
 - A warning before the backup starts explains that Fusion will look frozen and must not be
   used meanwhile, how Pause/Stop work, the monitor window and what happens after a crash; with
   "Don't show this again" (back on in Settings).
