@@ -208,6 +208,7 @@ def build(
     recent=None,
     outcome=None,
     scan=None,
+    memory_by_step=None,
 ):
     """The status dict. phase: idle, scanning, running, paused, restart (Fusion should be
     restarted to free its memory; the backup continues by itself afterwards).
@@ -239,6 +240,7 @@ def build(
         "elapsed_text": format_elapsed(time.time() - started) if started else None,
         "outcome": outcome,
         "scan": scan,
+        "memory_by_step": memory_by_step,
         "recent": recent or [],
         "fusion": {
             "pid": os.getpid(),

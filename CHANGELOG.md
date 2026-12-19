@@ -33,6 +33,11 @@ the change) are credited at the end of their line as `(#N, thanks @handle)`.
 
 ### Added (after the first full backup made the PC unstable)
 
+- Designs are opened in the background (no tab, no 3D display), which should use much less
+  memory; a design that fails this way is retried once with a window. Drawings keep a window.
+  Setting "Open designs in the background".
+- Memory growth of Fusion measured per step (open, archive, STEP, sketch DXF, close) for every
+  file, in the log line and summed per run in the panel, to find what makes Fusion grow.
 - Memory guard, checked before every file: when Fusion's committed memory passes a limit
   (default 40 % of the PC's RAM, at least 6 GB) or the whole PC passes 85 % of RAM + page
   file, the backup stops between two files and asks to restart Fusion; it continues by

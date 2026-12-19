@@ -56,8 +56,9 @@ class Hub:
 
 
 class Doc:
-    def __init__(self, data_file, modified=False):
+    def __init__(self, data_file, modified=False, visible=True):
         self.dataFile, self.isModified, self.closed = data_file, modified, False
+        self.visible = visible
 
     def close(self, save):
         assert save is False  # the backup must never save into the user's cloud
@@ -72,7 +73,7 @@ class Documents(Coll):
     def open(self, data_file, visible):
         if data_file.id in self.app.crash_on:
             raise SystemExit("Fusion crashed")  # stands for the process dying
-        doc = Doc(data_file)
+        doc = Doc(data_file, visible=visible)
         self.app.opened.append(doc)
         return doc
 
@@ -429,3 +430,49 @@ def test_continue_anyway_is_possible_from_the_restart_state(env, monkeypatch):
     engine.handle("resume", {})
     drive(engine)
     assert engine.journal.counts(engine.plan)["done"] == 1
+
+
+def test_designs_open_in_the_background_and_drawings_with_a_window(env):
+    # A window means a tab, a 3D display and graphics memory: not needed to export a design.
+    app, root = env
+    engine = scanned(root)
+    engine.handle("check", {"ids": ["p1", "fold-parts"], "checked": True})
+    engine.start_run()
+    drive(engine)
+    by_name = {d.dataFile.name: d.visible for d in app.opened}
+    assert by_name["Bracket"] is False and by_name["Top"] is False
+    assert by_name["Sheet"] is True  # drawings are exported as the active document
+
+
+def test_a_design_that_fails_in_the_background_is_retried_with_a_window(env, monkeypatch):
+    app, root = env
+    engine = scanned(root)
+    engine.handle("check", {"ids": ["p1"], "checked": True})
+    real = fe.export_document
+
+    def picky(doc, folder, name, keys, status=lambda s: None):
+        if not doc.visible:
+            raise RuntimeError("needs a window")
+        return real(doc, folder, name, keys, status)
+
+    monkeypatch.setattr(fe, "export_document", picky)
+    engine.start_run()
+    drive(engine)
+    assert engine.journal.counts(engine.plan)["done"] == 1
+    assert [d.visible for d in app.opened] == [False, True] and all(d.closed for d in app.opened)
+    assert "(with window)" in engine.recent[1]["detail"]
+
+
+def test_memory_growth_is_measured_per_step(env, monkeypatch):
+    # To find out what makes Fusion grow: open, archive, STEP, sketch DXF or close.
+    app, root = env
+    engine = scanned(root)
+    engine.handle("check", {"ids": ["p1"], "checked": True})
+    memory = iter(range(1000, 100000, 100))
+    monkeypatch.setattr(fe.lbstatus, "process_memory", lambda: {"private_mb": next(memory)})
+    engine.start_run()
+    drive(engine)
+    ok = next(r for r in engine.recent if r["tag"] == "OK")
+    assert "mem +" in ok["detail"] and "open +100" in ok["detail"] and "step +100" in ok["detail"]
+    by_step = engine.status()["memory_by_step"]
+    assert by_step["open"]["files"] == 1 and by_step["close"]["mb"] == 100

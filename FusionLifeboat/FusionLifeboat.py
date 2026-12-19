@@ -82,6 +82,7 @@ DEFAULTS = {
     "max_crashes": 2,  # a file that brought Fusion down this often is quarantined
     "max_failures_in_a_row": 5,  # then pause: probably offline or signed out
     "auto_resume": True,  # continue a running backup when Fusion starts again
+    "open_hidden": True,  # open designs without a window: no tab, no 3D display, less memory
     "max_fusion_gb": 0.0,  # restart Fusion above this much memory; 0 = 40 % of the PC's RAM
     "min_free_gb": 5.0,  # pause when the backup disk or the Windows disk has less free space
     "update_check": True,
@@ -403,6 +404,8 @@ class Engine:
         self.run_started = None
         self.scan_started = None
         self.outcome = None  # last finished inventory or backup, shown until the next one
+        self.trace = None
+        self.memory_by_step = {}  # step -> {"mb": total growth, "files": count}, this run
         self.failures_in_a_row = 0
         self.queue = []
         self.scan_id = None
@@ -620,6 +623,7 @@ class Engine:
     def begin_running(self):
         self.mode = "running"
         self.outcome = None
+        self.memory_by_step = {}
         self.run_started = time.time()
         self.failures_in_a_row = 0
         self.message = "Backup running"
@@ -734,6 +738,39 @@ class Engine:
         self.log("MEMORY", "restart Fusion", message)
         self.publish()
 
+    def open_and_export(self, data_file, folder, task, keys, label, visible):
+        """Open one cloud version, export it, close it without saving, whatever happens."""
+        doc = self.app.documents.open(data_file, visible)
+        try:
+            if not doc:
+                raise RuntimeError("Fusion could not open the document")
+            self.trace.segment("open")
+
+            def status(step):
+                self.trace.segment(self.trace.current)
+                self.trace.current = step
+                self.step(label, step)
+
+            self.trace.current = "export"
+            result = export_document(doc, folder, task["export_name"], keys, status)
+            self.trace.segment(self.trace.current)
+            self.trace.current = None
+            return result
+        finally:
+            if doc is not None:
+                try:
+                    doc.close(False)  # never save anything in the user's cloud
+                except Exception:
+                    self.log("WARN", label, "could not close: " + last_line())
+            doc = None
+
+    def add_memory_stats(self, trace):
+        """Sum of memory growth per step over the run: shows which step makes Fusion grow."""
+        for name, delta in trace.deltas:
+            stats = self.memory_by_step.setdefault(name, {"mb": 0, "files": 0})
+            stats["mb"] += delta
+            stats["files"] += 1
+
     def export_step(self):
         if self.check_guard():
             return
@@ -756,7 +793,8 @@ class Engine:
         self.publish()
         adsk.doEvents()
 
-        written, doc, notes = [], None, []
+        written, notes = [], []
+        self.trace = MemoryTrace()
         try:
             keys = sorted(set(json.loads(task["wanted"])) - set(json.loads(task["done"] or "[]")))
             data_file = self.data_file(task)
@@ -776,33 +814,45 @@ class Engine:
                         raise RuntimeError(
                             "open in Fusion with unsaved changes: save or close it, then Retry"
                         )
-                    source = user_doc
+                    written, notes = export_document(
+                        user_doc, folder, task["export_name"], keys, lambda s: self.step(label, s)
+                    )
+                    user_doc = None
                 else:
-                    doc = self.app.documents.open(data_file, True)
-                    if not doc:
-                        raise RuntimeError("Fusion could not open the document")
-                    source = doc
-                written, notes = export_document(
-                    source, folder, task["export_name"], keys, lambda s: self.step(label, s)
-                )
-                source = None
+                    hidden = bool(self.settings()["open_hidden"]) and kind(task["ext"]) == "design"
+                    try:
+                        written, notes = self.open_and_export(
+                            data_file, folder, task, keys, label, visible=not hidden
+                        )
+                    except Exception:
+                        if not hidden:
+                            raise
+                        # Some designs may need a window to export: try once more with one.
+                        self.log("WARN", label, "background export failed, retrying with a "
+                                 "window: " + last_line())  # fmt: skip
+                        written, notes = self.open_and_export(
+                            data_file, folder, task, keys, label, visible=True
+                        )
+                        notes.append("(with window)")
             self.journal.finish(task, written)
             self.failures_in_a_row = 0
-            self.log("OK", label, " ".join(notes))
+            ok = True
         except Exception:
             self.journal.fail(task, last_line(), written)
             self.failures_in_a_row += 1
-            self.log("FAIL", label, last_line())
+            ok, error = False, last_line()
         finally:
-            if doc is not None:
-                try:
-                    doc.close(False)  # never save anything in the user's cloud
-                except Exception:
-                    self.log("WARN", label, "could not close: " + last_line())
-            doc = data_file = None
+            data_file = None
             self.current = None
             gc.collect()  # drop Python's references to the closed document now
             adsk.doEvents()
+            self.trace.segment("close")
+        memory = self.trace.summary()
+        self.add_memory_stats(self.trace)
+        if ok:
+            self.log("OK", label, " ".join(notes) + (f"  [{memory}]" if memory else ""))
+        else:
+            self.log("FAIL", label, error + (f"  [{memory}]" if memory else ""))
 
         limit = self.settings()["max_failures_in_a_row"]
         if self.failures_in_a_row >= limit:
@@ -873,6 +923,7 @@ class Engine:
             recent=self.recent[:15],
             outcome=self.outcome,
             scan=dict(self.scan_counts) if self.mode == "scanning" else None,
+            memory_by_step=self.memory_by_step or None,
         )
 
     _last_publish = 0.0
@@ -1019,6 +1070,35 @@ def file_url(path):
     if re.match(r"^[A-Za-z]:[\\/]", path) or "\\" in path:
         return pathlib.PureWindowsPath(path).as_uri()
     return pathlib.PurePosixPath(path).as_uri()
+
+
+class MemoryTrace:
+    """Fusion's committed memory before and after each step of one file (open, archive,
+    STEP, sketch DXF, close), to find out what makes Fusion grow. Silent where memory cannot
+    be measured (not Windows)."""
+
+    def __init__(self):
+        self.last = self.measure()
+        self.start = self.last
+        self.current = None
+        self.deltas = []
+
+    @staticmethod
+    def measure():
+        mem = lbstatus.process_memory()
+        return mem.get("private_mb") if mem else None
+
+    def segment(self, name):
+        now = self.measure()
+        if name and now is not None and self.last is not None:
+            self.deltas.append((name, now - self.last))
+        self.last = now
+
+    def summary(self):
+        if self.start is None or self.last is None:
+            return ""
+        parts = ", ".join(f"{n} {d:+d}" for n, d in self.deltas)
+        return f"mem {self.last - self.start:+d} MB: {parts}"
 
 
 class UserError(Exception):

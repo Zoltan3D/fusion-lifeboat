@@ -180,6 +180,12 @@
     <div class="stat"><b id="nTotal">0</b><span>total</span></div>
   </div>
   <div class="small muted" id="machine"></div>
+  <details style="margin-top:6px" id="memBox">
+    <summary>Memory growth by step (this run)</summary>
+    <div class="small muted" style="margin:4px 0">How much Fusion's memory grew during each step,
+      summed over the files of this run. Shows what makes Fusion grow.</div>
+    <table id="memTable"></table>
+  </details>
   <details style="margin-top:6px">
     <summary>Recent activity</summary>
     <div class="log" id="recent"></div>
@@ -219,6 +225,8 @@
         (GB)</label>
       <input type="number" id="sDisk" min="0" max="1000" step="1">
     </div>
+    <label><input type="checkbox" id="sHidden"> Open designs in the background (no tab, no 3D
+      display: uses much less memory)</label><br>
     <label><input type="checkbox" id="sResume"> Resume a running backup when Fusion starts
       again</label>
   </details>
@@ -477,6 +485,7 @@ function applySnapshot(d) {
   $("sFailures").value = d.settings.max_failures_in_a_row;
   $("sResume").checked = !!d.settings.auto_resume;
   $("sMem").value = d.settings.max_fusion_gb;
+  $("sHidden").checked = d.settings.open_hidden !== false;
   $("sDisk").value = d.settings.min_free_gb;
 
   buildTree();
@@ -615,6 +624,14 @@ function renderStatus() {
     `<div title="${esc(r.what + " " + r.detail)}"><span class="tag-${esc(r.tag)}">${esc(r.time)} ` +
     `${esc(r.tag)}</span> ${esc(r.what)} ${esc(r.detail)}</div>`).join("");
 
+  const mem = s.memory_by_step || {};
+  const rows = Object.keys(mem).map((k) => [k, mem[k].mb, mem[k].files])
+    .sort((a, b) => b[1] - a[1]);
+  $("memTable").innerHTML = rows.length ? "<tr><td><b>step</b></td><td><b>total</b></td><td><b>per file</b></td></tr>" +
+    rows.map(([k, mb, n]) => `<tr><td>${esc(k)}</td><td>${mb >= 0 ? "+" : ""}${(mb / 1024).toFixed(2)} GB</td>` +
+      `<td>${mb >= 0 ? "+" : ""}${Math.round(mb / Math.max(1, n))} MB</td></tr>`).join("")
+    : '<tr><td class="muted">No measurement yet (Windows only).</td></tr>';
+
   const probs = s.problems || [];
   if (probs.length && !Number($("problemCount").textContent)) $("problemsBox").open = true;
   $("problemCount").textContent = probs.length;
@@ -669,8 +686,9 @@ const pushSettings = () => send("settings", {
   pause: +$("sPause").value, max_crashes: +$("sCrashes").value,
   max_failures_in_a_row: +$("sFailures").value, auto_resume: $("sResume").checked,
   max_fusion_gb: +$("sMem").value, min_free_gb: +$("sDisk").value,
+  open_hidden: $("sHidden").checked,
 });
-for (const id of ["sPause", "sCrashes", "sFailures", "sResume", "sMem", "sDisk"]) $(id).onchange = pushSettings;
+for (const id of ["sPause", "sCrashes", "sFailures", "sResume", "sMem", "sDisk", "sHidden"]) $(id).onchange = pushSettings;
 
 // Fusion injects window.adsk a moment after the page loads.
 (function hello(tries) {
