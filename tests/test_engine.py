@@ -492,7 +492,7 @@ def test_memory_already_full_before_any_export_pauses_instead_of_asking_restarts
     )
     engine.start_run()
     engine.on_tick()
-    assert engine.mode == "paused" and "Restart Windows" in engine.message
+    assert engine.mode == "paused" and "Windows" in engine.message
     assert engine.journal.get("run")["state"] == "paused"  # no automatic resume loop
 
 

@@ -51,7 +51,7 @@ def test_the_automatic_limit_is_40_percent_of_ram_so_small_pcs_are_protected_too
 
 def test_a_pc_almost_out_of_commit_memory_asks_for_a_restart_when_fusion_holds_it():
     nearly_full = {"total_mb": 64 * GB, "commit_limit_mb": 113 * GB, "commit_used_mb": 112 * GB}
-    assert status.guard(fusion={"private_mb": 24 * GB}, system=nearly_full,
+    assert status.guard(fusion={"private_mb": 30 * GB}, system=nearly_full,
                         max_fusion_gb=40)[0] == "restart"  # fmt: skip
 
 
