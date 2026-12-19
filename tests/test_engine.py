@@ -665,3 +665,35 @@ def test_a_backup_in_the_old_layout_must_be_reorganized_before_continuing(env):
     assert os.path.exists(os.path.join(root, "My Hub", "Proj", "Top", "Top.f3d"))
     assert reopened.snapshot()["layout_pending"] == 0
     assert "Nothing was exported again" in reopened.message
+
+
+def test_resume_is_refused_until_the_old_layout_is_reorganized(env):
+    # Found live: the banner showed "Paused" and Resume would have mixed both layouts.
+    app, root = env
+    engine = scanned(root)
+    engine.handle("check", {"ids": ["p1", "fold-parts"], "checked": True})
+    engine.start_run()
+    engine.on_tick()  # one file written
+    engine.pause()
+    done = engine.journal.db.execute("SELECT * FROM tasks WHERE state='done'").fetchone()
+    flat = os.path.join(root, "My Hub", "Proj", done["export_name"])
+    os.replace(os.path.join(root, done["rel_folder"], done["export_name"] + ".f3d"), flat + ".f3d")
+    engine.journal.relocate(done["file_id"], done["version"], os.path.join("My Hub", "Proj"),
+                            done["export_name"], ["f3d"])  # fmt: skip
+    pending = engine.journal.db.execute("SELECT * FROM tasks WHERE state='todo'").fetchone()
+    engine.journal.relocate(pending["file_id"], pending["version"], "old/flat/place",
+                            pending["export_name"], [])  # fmt: skip
+    engine.journal.set("layout", 1)
+    engine.journal.commit()
+    engine.layout_pending = 0
+    with pytest.raises(fe.UserError):
+        engine.resume()
+    engine.handle("reorganize", {})
+    row = engine.journal.db.execute(
+        "SELECT rel_folder FROM tasks WHERE file_id=? AND version=?",
+        (pending["file_id"], pending["version"]),
+    ).fetchone()
+    assert row["rel_folder"] != "old/flat/place"  # not yet exported: points to the new layout
+    engine.resume()
+    drive(engine)
+    assert engine.journal.counts(engine.plan)["done"] == 3

@@ -269,6 +269,24 @@ class Journal:
                 })  # fmt: skip
         return moves
 
+    def retarget_pending(self):
+        """Tasks with nothing written yet simply get their current-layout target (no file to
+        move). Returns how many changed."""
+        siblings = self.sibling_folders()
+        rows = self.db.execute(
+            "SELECT t.file_id AS t_file, t.version AS t_version, t.rel_folder AS t_folder,"
+            " t.export_name AS t_name, f.folder_id, f.export_name, f.ext, f.latest, n.rel_path"
+            " FROM tasks t JOIN files f ON f.file_id = t.file_id"
+            " JOIN nodes n ON n.id = f.folder_id WHERE t.done IS NULL OR t.done = '[]'"
+        ).fetchall()
+        changed = 0
+        for row in rows:
+            new = tuple(self.target_for(row, row["t_version"], siblings))
+            if new != (row["t_folder"], row["t_name"]):
+                self.relocate(row["t_file"], row["t_version"], *new, [])
+                changed += 1
+        return changed
+
     def relocate(self, file_id, version, folder, name, done):
         """Record that a task's outputs now live at (folder, name)."""
         self.db.execute(

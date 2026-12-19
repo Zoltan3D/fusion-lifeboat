@@ -119,7 +119,7 @@
 </head>
 <body>
 <header>
-  <h1>Fusion Lifeboat</h1>
+  <h1>Fusion Lifeboat <span class="small muted" id="hdrVersion"></span></h1>
   <div class="sub">Back up your Fusion projects to your own disk. Not affiliated with Autodesk.</div>
 </header>
 
@@ -327,7 +327,7 @@
   </div>
 </div>
 
-<footer>Fusion Lifeboat · GPL-3.0 · Autodesk and Fusion are trademarks of Autodesk, Inc.</footer>
+<footer>Fusion Lifeboat <span id="ftVersion"></span> · GPL-3.0 · Autodesk and Fusion are trademarks of Autodesk, Inc.</footer>
 
 <script>
 "use strict";
@@ -545,6 +545,8 @@ function setChecked(ids, checked) {
 
 function applySnapshot(d) {
   snap = d;
+  $("hdrVersion").textContent = d.version ? "v" + d.version : "";
+  $("ftVersion").textContent = d.version ? "v" + d.version : "";
   $("root").textContent = d.root || "No folder chosen";
   $("root").title = d.root || "";
   $("btnOpen").disabled = !d.root;
@@ -629,6 +631,12 @@ function bannerState(s) {
     return { cls: "bad", icon: "↻", title: "Restart Fusion now",
       detail: s.message || "Close Fusion (File > Exit) and start it again: the backup continues by itself." };
   }
+  if (snap && snap.layout_pending > 0 && phase !== "running" && phase !== "scanning") {
+    return { cls: "warn", icon: "📁", layout: true, title: "Reorganize your backup folder first",
+      detail: `${snap.layout_pending} saved designs are still in the old flat layout. One click ` +
+        "moves them into one folder per design (Sketches and Versions inside). Nothing is " +
+        "exported again. The backup continues after that." };
+  }
   if (phase === "paused") {
     return { cls: "warn", icon: "⏸", title: "Paused", detail: s.message || "Press Resume to continue." };
   }
@@ -640,11 +648,6 @@ function bannerState(s) {
       : ({ scan: "Inventory finished with errors", run: "Backup finished with problems" }[o.kind] || "Done");
     return { cls: o.ok ? "ok" : "warn", icon: o.ok ? "✓" : "⚠", title: `${title} at ${o.time}`,
       detail: o.text };
-  }
-  if (snap && snap.layout_pending > 0) {
-    return { cls: "warn", icon: "📁", layout: true, title: "Reorganize your backup folder first",
-      detail: `${snap.layout_pending} saved versions are still in the old flat layout. One click ` +
-        "moves them into one folder per design (Sketches and Versions inside). Nothing is exported again." };
   }
   if (!snap || !snap.root) return { cls: "", icon: "①", title: "Choose a target folder",
     detail: "Where the backup goes: a disk with plenty of free space." };
@@ -694,7 +697,7 @@ function renderStatus() {
   const layoutPending = !!(snap && snap.layout_pending > 0);
   $("btnStart").disabled = !hasRoot || busy || halted || !(snap && snap.scanned_at) || layoutPending;
   $("btnPause").disabled = !(phase === "running" || phase === "countdown");
-  $("btnResume").disabled = !halted;
+  $("btnResume").disabled = !halted || layoutPending;
   $("btnResume").textContent = phase === "restart" ? "Continue anyway" :
     phase === "countdown" ? "Resume now" : "Resume";
   $("btnStop").disabled = !(phase === "running" || halted);

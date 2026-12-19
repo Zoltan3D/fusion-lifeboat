@@ -6,7 +6,7 @@
 	"description":	{
 		"":	"Reliable bulk backup of Autodesk Fusion designs and drawings (f3d/f3z, STEP, sketch DXF, drawing PDF/DWG). Not affiliated with Autodesk."
 	},
-	"version":	"0.3.0",
+	"version":	"0.4.0",
 	"runOnStartup":	true,
 	"supportedOS":	"windows|mac",
 	"editEnabled":	true

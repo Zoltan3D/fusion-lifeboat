@@ -489,6 +489,7 @@ class Engine:
             self.journal.relocate(move["file_id"], move["version"], *move["new"], done)
             for remark in remarks:
                 notes.append(f"{move['new'][0]}/{move['new'][1]}: {remark}")
+        self.journal.retarget_pending()  # not yet exported: just point them at the new place
         self.journal.commit()
         removed = lifeboat.layout.remove_empty_legacy_dirs(self.root)
         self.journal.set("layout", lifeboat.policy.LAYOUT)
@@ -762,6 +763,11 @@ class Engine:
 
     def resume(self):
         self.need_root()
+        if self.check_layout():
+            raise UserError(
+                "Your backup folder still uses the old flat layout. Press 'Reorganize backup "
+                "folder' first: it moves what is already saved, nothing is exported again."
+            )
         if self.mode not in ("paused", "restart", "countdown") or not self.plan:
             raise UserError("Nothing paused to resume.")
         self.journal.set(
@@ -800,6 +806,11 @@ class Engine:
         if run.get("state") != "running" or not run.get("plan"):
             return
         self.plan = run["plan"]
+        if self.layout_pending:
+            self.mode = "running"  # so pause() applies
+            self.pause("This backup was made with the old flat layout. Press 'Reorganize backup "
+                       "folder', then Resume.")  # fmt: skip
+            return
         attempts = int(run.get("auto_resumes", 0)) + 1
         self.journal.set("run", {**run, "auto_resumes": attempts})
         try:
@@ -1087,6 +1098,7 @@ class Engine:
             scan=dict(self.scan_counts) if self.mode == "scanning" else None,
             memory_by_step=self.memory_by_step or None,
             countdown_until=self.countdown_until if self.mode == "countdown" else None,
+            addin_version=installed_version(),
         )
 
     _last_publish = 0.0
@@ -1126,6 +1138,7 @@ class Engine:
             "overrides": {},
             "scanned_at": None,
             "layout_pending": self.layout_pending,
+            "version": installed_version(),
         }
         if self.journal:
             data.update(

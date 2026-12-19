@@ -210,6 +210,7 @@ def build(
     scan=None,
     memory_by_step=None,
     countdown_until=None,
+    addin_version=None,
 ):
     """The status dict. phase: idle, scanning, running, paused, countdown (resumes by itself at
     countdown_until unless the user cancels), restart (Fusion should be
@@ -227,6 +228,7 @@ def build(
     return {
         "schema": SCHEMA_VERSION,
         "app": "Fusion Lifeboat",
+        "addin_version": addin_version,
         "phase": phase,
         "message": message,
         "heartbeat": time.time(),

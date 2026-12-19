@@ -110,102 +110,130 @@ $mutedText = [System.Drawing.Color]::FromArgb(104, 115, 133)
 
 $form = New-Object System.Windows.Forms.Form
 $form.Text = "Fusion Lifeboat monitor (read only)"
-$form.AutoScaleDimensions = New-Object System.Drawing.SizeF(96, 96)
-$form.AutoScaleMode = [System.Windows.Forms.AutoScaleMode]::Dpi
-$form.ClientSize = New-Object System.Drawing.Size(560, 500)
-$form.MinimumSize = New-Object System.Drawing.Size(480, 420)
+$form.AutoScaleMode = [System.Windows.Forms.AutoScaleMode]::None
+$form.BackColor = [System.Drawing.Color]::White
 $form.StartPosition = "Manual"
 $form.Location = New-Object System.Drawing.Point(40, 40)
-$form.BackColor = [System.Drawing.Color]::White
-$form.Font = New-Object System.Drawing.Font("Segoe UI", 9)
 
-function New-Label([int]$x, [int]$y, [int]$w, [int]$h, [float]$size = 9, [string]$style = "Regular") {
+# Layout from the real size of the text on this screen (4K at 175 % included): every row is
+# placed below the previous one using the font's pixel height, so nothing overlaps.
+$gfx = $form.CreateGraphics()
+$Dpi = $gfx.DpiX
+$gfx.Dispose()
+$S = $Dpi / 96.0
+function Px([double]$v) { return [int][Math]::Round($v * $S) }
+function New-Font([float]$size, [string]$style = "Regular", [string]$family = "Segoe UI") {
+    return New-Object System.Drawing.Font($family, $size, [System.Drawing.FontStyle]$style)
+}
+function Get-LineHeight($font) { return [int][Math]::Ceiling($font.GetHeight($Dpi)) + (Px 3) }
+
+$FormWidth = Px 600
+$Pad = Px 14
+$InnerWidth = $FormWidth - 2 * $Pad
+$form.Font = New-Font 9
+$fBody = New-Font 9
+$fBold = New-Font 9.5 "Bold"
+$fTitle = New-Font 13 "Bold"
+$fCount = New-Font 10 "Bold"
+$fSmall = New-Font 8
+$fMono = New-Font 8.5 "Regular" "Consolas"
+
+function Add-Label($parent, [int]$x, [int]$y, [int]$w, [int]$h, $font) {
     $l = New-Object System.Windows.Forms.Label
     $l.Location = New-Object System.Drawing.Point($x, $y)
     $l.Size = New-Object System.Drawing.Size($w, $h)
-    $l.Font = New-Object System.Drawing.Font("Segoe UI", $size, [System.Drawing.FontStyle]$style)
+    $l.Font = $font
     $l.AutoEllipsis = $true
     $l.Anchor = "Top, Left, Right"
-    $form.Controls.Add($l)
+    $l.BackColor = [System.Drawing.Color]::Transparent
+    $parent.Controls.Add($l)
     return $l
 }
 
+# --- banner ---
 $banner = New-Object System.Windows.Forms.Panel
 $banner.Location = New-Object System.Drawing.Point(0, 0)
-$banner.Size = New-Object System.Drawing.Size(560, 74)
 $banner.Anchor = "Top, Left, Right"
 $banner.BackColor = $grey
 $form.Controls.Add($banner)
+$by = Px 10
+$title = Add-Label $banner $Pad $by $InnerWidth (Get-LineHeight $fTitle) $fTitle
+$by += (Get-LineHeight $fTitle)
+$detail = Add-Label $banner $Pad $by $InnerWidth (2 * (Get-LineHeight $fBody)) $fBody
+$by += 2 * (Get-LineHeight $fBody) + (Px 8)
+$banner.Size = New-Object System.Drawing.Size($FormWidth, $by)
 
-$title = New-Object System.Windows.Forms.Label
-$title.Location = New-Object System.Drawing.Point(14, 10)
-$title.Size = New-Object System.Drawing.Size(530, 26)
-$title.Anchor = "Top, Left, Right"
-$title.Font = New-Object System.Drawing.Font("Segoe UI", 13, [System.Drawing.FontStyle]::Bold)
-$title.AutoEllipsis = $true
-$banner.Controls.Add($title)
-
-$detail = New-Object System.Windows.Forms.Label
-$detail.Location = New-Object System.Drawing.Point(14, 38)
-$detail.Size = New-Object System.Drawing.Size(530, 32)
-$detail.Anchor = "Top, Left, Right"
-$detail.AutoEllipsis = $true
-$banner.Controls.Add($detail)
-
-$nowLabel = New-Label 14 84 530 20 9.5 "Bold"
-$stepLabel = New-Label 14 104 530 20
+# --- body rows ---
+$y = $by + (Px 10)
+function Next-Row($font, [int]$lines = 1, [int]$gap = 2) {
+    $h = $lines * (Get-LineHeight $font)
+    $l = Add-Label $form $Pad $script:y $InnerWidth $h $font
+    $script:y += $h + (Px $gap)
+    return $l
+}
+$nowLabel = Next-Row $fBold
+$stepLabel = Next-Row $fBody 1 8
 
 $bar = New-Object System.Windows.Forms.ProgressBar
-$bar.Location = New-Object System.Drawing.Point(14, 132)
-$bar.Size = New-Object System.Drawing.Size(530, 22)
+$bar.Location = New-Object System.Drawing.Point($Pad, $y)
+$bar.Size = New-Object System.Drawing.Size($InnerWidth, (Px 20))
 $bar.Anchor = "Top, Left, Right"
 $bar.Minimum = 0
 $bar.Maximum = 1000
 $form.Controls.Add($bar)
+$y += (Px 20) + (Px 6)
+$progressLabel = Next-Row $fBody 1 6
 
-$progressLabel = New-Label 14 158 530 20
-$countsSaved = New-Label 14 184 120 22 10 "Bold"
-$countsTodo = New-Label 140 184 120 22 10 "Bold"
-$countsFailed = New-Label 266 184 120 22 10 "Bold"
-$countsQuar = New-Label 392 184 150 22 10 "Bold"
+$quarter = [int]($InnerWidth / 4)
+$countH = Get-LineHeight $fCount
+$countsSaved = Add-Label $form $Pad $y $quarter $countH $fCount
+$countsTodo = Add-Label $form ($Pad + $quarter) $y $quarter $countH $fCount
+$countsFailed = Add-Label $form ($Pad + 2 * $quarter) $y $quarter $countH $fCount
+$countsQuar = Add-Label $form ($Pad + 3 * $quarter) $y $quarter $countH $fCount
 foreach ($l in @($countsSaved, $countsTodo, $countsFailed, $countsQuar)) { $l.Anchor = "Top, Left" }
+$y += $countH + (Px 10)
 
-$fusionLabel = New-Label 14 218 530 20
-$alive = New-Label 14 238 530 20
-$pcLabel = New-Label 14 258 530 20
-$diskLabel = New-Label 14 278 530 20
-$newsLabel = New-Label 14 298 530 20
+$fusionLabel = Next-Row $fBody
+$alive = Next-Row $fBody
+$pcLabel = Next-Row $fBody
+$diskLabel = Next-Row $fBody
+$newsLabel = Next-Row $fBody 1 8
 foreach ($l in @($alive, $newsLabel, $diskLabel)) { $l.ForeColor = $mutedText }
 
-$recentTitle = New-Label 14 324 530 18 9 "Bold"
+$recentTitle = Next-Row $fBold 1 2
 $recentTitle.Text = "Recent"
 $recent = New-Object System.Windows.Forms.ListBox
-$recent.Location = New-Object System.Drawing.Point(14, 344)
-$recent.Size = New-Object System.Drawing.Size(530, 110)
+$recent.Location = New-Object System.Drawing.Point($Pad, $y)
+$recentHeight = 7 * (Get-LineHeight $fMono)
+$recent.Size = New-Object System.Drawing.Size($InnerWidth, $recentHeight)
 $recent.Anchor = "Top, Bottom, Left, Right"
-$recent.Font = New-Object System.Drawing.Font("Consolas", 8.5)
+$recent.Font = $fMono
 $recent.IntegralHeight = $false
+$recent.HorizontalScrollbar = $true
 $form.Controls.Add($recent)
+$y += $recentHeight + (Px 8)
 
+# --- bottom row ---
 $topMost = New-Object System.Windows.Forms.CheckBox
 $topMost.Text = "Always on top"
-$topMost.Location = New-Object System.Drawing.Point(14, 466)
-$topMost.Size = New-Object System.Drawing.Size(130, 22)
+$topMost.Font = $fBody
+$topMost.AutoSize = $true
+$topMost.Location = New-Object System.Drawing.Point($Pad, $y)
 $topMost.Anchor = "Bottom, Left"
 $topMost.Checked = $true
 $form.TopMost = $true
 $topMost.Add_CheckedChanged({ $form.TopMost = $topMost.Checked })
 $form.Controls.Add($topMost)
+$y += [Math]::Max($topMost.PreferredSize.Height, (Get-LineHeight $fBody)) + (Px 2)
 
-$footer = New-Object System.Windows.Forms.Label
-$footer.Text = "Part of the Fusion Lifeboat add-in. Only reads; closing it does not affect the backup."
-$footer.Location = New-Object System.Drawing.Point(150, 469)
-$footer.Size = New-Object System.Drawing.Size(400, 20)
+$footer = Add-Label $form $Pad $y $InnerWidth (Get-LineHeight $fSmall) $fSmall
 $footer.Anchor = "Bottom, Left, Right"
 $footer.ForeColor = $mutedText
-$footer.Font = New-Object System.Drawing.Font("Segoe UI", 8)
-$footer.AutoEllipsis = $true
-$form.Controls.Add($footer)
+$footer.Text = "Part of the Fusion Lifeboat add-in. Only reads; closing it does not affect the backup."
+$y += (Get-LineHeight $fSmall) + (Px 10)
+
+$form.ClientSize = New-Object System.Drawing.Size($FormWidth, $y)
+$form.MinimumSize = New-Object System.Drawing.Size((Px 460), [int]($form.Height * 0.85))
 
 function Set-Banner($color, [string]$t, [string]$d) {
     $banner.BackColor = $color
@@ -337,6 +365,9 @@ function Update-Window {
     if ($null -ne $st.system_disk_free_gb) { $dl += "Windows disk " + $st.system_disk_free_gb + " GB free" }
     $diskLabel.Text = ($dl -join "    ")
     if ($null -ne $age) { $newsLabel.Text = "Last news from the add-in: " + (Format-Duration $age) + " ago" }
+    $ver = ""
+    if ($st.addin_version) { $ver = " v" + $st.addin_version }
+    $footer.Text = "Fusion Lifeboat$ver - part of the add-in. Only reads; closing it does not affect the backup."
 
     # --- recent ---
     $recent.BeginUpdate()

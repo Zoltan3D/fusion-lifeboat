@@ -31,6 +31,16 @@ the change) are credited at the end of their line as `(#N, thanks @handle)`.
 - A document the user has open is exported but never closed; with unsaved changes it is left
   alone and reported.
 
+### Fixed (first test of 0.4)
+
+- The "Reorganize backup folder" button was hidden behind the "Paused" banner, and Resume
+  would have continued in the old layout. The reorganize banner now comes first, Resume waits
+  for it, an automatic resume pauses instead, and versions not exported yet are pointed at
+  the new layout during the reorganization.
+- Monitor window: rows overlapped and text was cut on a 4K screen at 175 %; the layout is now
+  computed from the real text size on screen.
+- The add-in version is shown in the panel title and footer and in the monitor window.
+
 ### Changed (user feedback)
 
 - **One folder per design and drawing**: `<name>/<name>.f3d`, `<name>.step`, `Sketches/`,
