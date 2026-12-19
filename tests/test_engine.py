@@ -372,3 +372,22 @@ def test_settings_survive_replacing_the_add_in_folder(env, tmp_path):
     old.unlink()  # the add-in folder is replaced by a new download
     assert fe.load_settings()["active_root"] == "D:/Backup"
     assert "FusionLifeboat" in fe.SETTINGS and "addin" not in fe.SETTINGS
+
+
+def test_status_says_since_when_the_current_file_is_running(env, monkeypatch):
+    # The outside monitor shows "busy on this file for 3 min" while Fusion is frozen.
+    app, root = env
+    engine = scanned(root)
+    engine.handle("check", {"ids": ["p1"], "checked": True})
+    seen = []
+    real = fe.export_document
+
+    def spy(doc, folder, name, keys, status=lambda s: None):
+        seen.append(dict(engine.status()["current"]))
+        return real(doc, folder, name, keys, status)
+
+    monkeypatch.setattr(fe, "export_document", spy)
+    engine.start_run()
+    drive(engine)
+    assert seen and seen[0]["since"] <= __import__("time").time()
+    assert seen[0]["file"].endswith("Top.f3d")

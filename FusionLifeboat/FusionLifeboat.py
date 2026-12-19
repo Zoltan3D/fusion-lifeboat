@@ -708,7 +708,12 @@ class Engine:
         label = f"{what}.{task['ext']}" + (
             "" if task["version"] == task["latest"] else f" (v{task['version']})"
         )
-        self.current = {"file": label, "version": task["version"], "step": "opening"}
+        self.current = {
+            "file": label,
+            "version": task["version"],
+            "step": "opening",
+            "since": time.time(),  # lets an outside monitor say "busy on this file for 3 min"
+        }
         self.journal.start(task)  # committed before Fusion touches the document
         task["started"] = time.time()
         self.message = f"Opening {label}"

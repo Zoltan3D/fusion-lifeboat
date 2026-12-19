@@ -33,6 +33,10 @@ the change) are credited at the end of their line as `(#N, thanks @handle)`.
 
 ### Added (feedback from the first test)
 
+- `supervisor/Monitor.cmd`: a read-only console window that shows the backup from outside
+  Fusion (current file and for how long, Fusion CPU and memory, responding or not, progress),
+  because Fusion and its panel freeze while a big design is exported.
+- `current.since` in status.json: when the current file started.
 - Status banner at the top of the panel: what is happening now, a spinner while working,
   "last sign of life" and running time; a warning when Fusion has not answered for 30 s.
 - The result of the last inventory or backup stays shown (and is kept in the journal) instead

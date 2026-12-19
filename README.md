@@ -76,6 +76,13 @@ quarantine and the backup goes on; *Retry these* tries quarantined and failed fi
 Closing Fusion during a backup also resumes it next time; press **Stop** first if you do not
 want that.
 
+### Follow it from outside Fusion
+
+While Fusion exports a big design it freezes, panel included. Double-click
+`supervisor\Monitor.cmd`: a small window keeps showing the current file, for how long, whether
+Fusion still uses the processor, and the progress. It only reads; see
+[supervisor/README.md](supervisor/README.md).
+
 ### Files in `.fusion-lifeboat/` (inside the target folder)
 
 | File | Purpose |
