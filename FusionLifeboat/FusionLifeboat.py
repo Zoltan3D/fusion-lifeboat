@@ -423,7 +423,6 @@ class Engine:
         self.outcome = None  # last finished inventory or backup, shown until the next one
         self.trace = None
         self.files_this_session = 0  # files handled since Fusion (and the add-in) started
-        self.layout_pending = 0  # exported versions still in the old flat layout
         self.missing_root = None  # last target folder, not found any more
         self.countdown_until = 0
         self.memory_by_step = {}  # step -> {"mb": total growth, "files": count}, this run
@@ -469,22 +468,11 @@ class Engine:
         self.plan = run.get("plan")
         self.outcome = self.journal.get("outcome")
         self.save(root=root)
-        self.check_layout()
-
-    def check_layout(self):
-        """How many exported versions are still in an older layout. A backup without any
-        exported file simply starts in the current one."""
-        if int(self.journal.get("layout", 1)) >= lifeboat.policy.LAYOUT:
-            self.layout_pending = 0
-            return 0
-        self.layout_pending = len(self.journal.layout_moves())
-        if not self.layout_pending:
-            self.journal.set("layout", lifeboat.policy.LAYOUT)
-        return self.layout_pending
 
     def reorganize(self, automatic=False):
-        """Move already exported files to the current layout (a folder per design) and update
-        the journal, so nothing is exported again. Returns (moved, notes)."""
+        """Move already exported files to where the layout now puts them (e.g. a new cloud
+        folder took a design's name) and update the journal, so nothing is exported again.
+        Runs by itself before a backup starts. Returns (moved, notes)."""
         self.need_root()
         if self.mode in ("scanning", "running", "restart", "countdown"):
             raise UserError("Pause or stop the backup first.")
@@ -499,7 +487,6 @@ class Engine:
         self.journal.commit()
         removed = lifeboat.layout.remove_empty_legacy_dirs(self.root)
         self.journal.set("layout", lifeboat.policy.LAYOUT)
-        self.layout_pending = 0
         for note in notes:
             self.log("LAYOUT", "note", note)
         text = f"Backup folder reorganized: {len(moves)} exported versions moved"
@@ -668,13 +655,8 @@ class Engine:
             raise UserError("Already busy.")
         if not self.journal.get("scanned_at"):
             raise UserError("Take the inventory first.")
-        if self.check_layout():
-            raise UserError(
-                "Your backup folder still uses the old flat layout. Press 'Reorganize backup "
-                "folder' first: it moves what is already saved, nothing is exported again."
-            )
         if self.journal.layout_moves():  # e.g. a new cloud folder now has a design's name
-            self.reorganize(automatic=True)
+            self.reorganize(automatic=True)  # moves the files, nothing is exported again
         s = self.settings()
         fmt = profile_formats(s["profile"], s["custom"])
         if not any(fmt.values()):
@@ -769,11 +751,6 @@ class Engine:
 
     def resume(self):
         self.need_root()
-        if self.check_layout():
-            raise UserError(
-                "Your backup folder still uses the old flat layout. Press 'Reorganize backup "
-                "folder' first: it moves what is already saved, nothing is exported again."
-            )
         if self.mode not in ("paused", "restart", "countdown") or not self.plan:
             raise UserError("Nothing paused to resume.")
         self.journal.set(
@@ -812,11 +789,6 @@ class Engine:
         if run.get("state") != "running" or not run.get("plan"):
             return
         self.plan = run["plan"]
-        if self.layout_pending:
-            self.mode = "running"  # so pause() applies
-            self.pause("This backup was made with the old flat layout. Press 'Reorganize backup "
-                       "folder', then Resume.")  # fmt: skip
-            return
         attempts = int(run.get("auto_resumes", 0)) + 1
         self.journal.set("run", {**run, "auto_resumes": attempts})
         try:
@@ -1143,7 +1115,6 @@ class Engine:
             "policy": lifeboat.policy.DEFAULT_POLICY,
             "overrides": {},
             "scanned_at": None,
-            "layout_pending": self.layout_pending,
             "version": installed_version(),
             "missing_root": self.missing_root,
         }
@@ -1217,9 +1188,6 @@ class Engine:
                     self.outcome = {"kind": "root", "ok": True, "text": self.message,
                                     "time": time.strftime("%H:%M")}  # fmt: skip
                     self.publish()
-            return self.snapshot()
-        if action == "reorganize":
-            self.reorganize()
             return self.snapshot()
         if action == "report":
             return self.make_report(bool(data.get("hide_names", True)))

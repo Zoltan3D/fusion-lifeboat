@@ -53,10 +53,10 @@ press Choose... and select its new place"); choosing a folder that holds a backu
   `Versions/v<N>/<name> v<N>.f3d ...`. The flat layout (everything mixed in the project folder,
   `<name> - Sketches`, `<name> - versions`) was unreadable. Uploaded files stay next to the
   designs. A design named like a cloud subfolder gets `<name> (design)`.
-- **Reorganize backup folder**: moves what an existing backup already holds into the new layout
-  (renames on the same disk, from what the journal knows; unknown files untouched; old empty
-  folders removed) and updates the journal, so nothing is exported again. A backup cannot
-  continue in the old layout until this is done.
+- A one-time "Reorganize backup folder" moved the author's first backup into this layout; the
+  button was removed afterwards. If a design's folder has to change later (a new cloud folder
+  takes its name), its files are moved by themselves before the next backup, nothing is
+  exported again.
 - Start, Pause, Resume, Stop and Monitor are in the top bar, always visible, with a small
   progress line; they used to be at the bottom of the panel.
 

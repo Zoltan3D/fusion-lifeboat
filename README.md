@@ -50,9 +50,6 @@ Every design and drawing gets a folder of its own, in the same tree as the Data 
     notice.pdf                  uploaded files, as they are
 ```
 
-A backup made with an earlier version (everything flat in the project folder) is moved into
-this layout by **Reorganize backup folder** in the panel, without exporting anything again.
-
 | Format | What you get |
 |---|---|
 | Fusion archive | `Name.f3d`, or `Name.f3z` for designs with external references: the full design with timeline, sketches and parameters |

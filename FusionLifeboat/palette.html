@@ -133,9 +133,6 @@
       <button class="primary" id="bResumeNow">Resume now</button>
       <button id="bDontResume">Don't resume</button>
     </div>
-    <div class="row" id="bLayout" style="display:none;margin-top:6px">
-      <button class="primary" id="btnReorganize">Reorganize backup folder</button>
-    </div>
     <div class="row controls">
       <button id="btnStart" class="primary" disabled>Start backup</button>
       <button id="btnPause" disabled>Pause</button>
@@ -631,12 +628,6 @@ function bannerState(s) {
     return { cls: "bad", icon: "↻", title: "Restart Fusion now",
       detail: s.message || "Close Fusion (File > Exit) and start it again: the backup continues by itself." };
   }
-  if (snap && snap.layout_pending > 0 && phase !== "running" && phase !== "scanning") {
-    return { cls: "warn", icon: "📁", layout: true, title: "Reorganize your backup folder first",
-      detail: `${snap.layout_pending} saved designs are still in the old flat layout. One click ` +
-        "moves them into one folder per design (Sketches and Versions inside). Nothing is " +
-        "exported again. The backup continues after that." };
-  }
   if (phase === "paused") {
     return { cls: "warn", icon: "⏸", title: "Paused", detail: s.message || "Press Resume to continue." };
   }
@@ -679,7 +670,6 @@ function renderBanner() {
   $("bDetail").textContent = b.detail || "";
   $("bDetail").title = b.detail || "";
   $("bActions").style.display = b.actions ? "" : "none";
-  $("bLayout").style.display = b.layout ? "" : "none";
   const phase = s.phase || "idle";
   const bits = [];
   if ((phase === "running" || phase === "scanning") && s.heartbeat) {
@@ -700,10 +690,9 @@ function renderStatus() {
   const halted = phase === "paused" || phase === "restart" || phase === "countdown";
   $("btnScan").disabled = !hasRoot || busy || halted;
   $("btnRoot").disabled = busy;
-  const layoutPending = !!(snap && snap.layout_pending > 0);
-  $("btnStart").disabled = !hasRoot || busy || halted || !(snap && snap.scanned_at) || layoutPending;
+  $("btnStart").disabled = !hasRoot || busy || halted || !(snap && snap.scanned_at);
   $("btnPause").disabled = !(phase === "running" || phase === "countdown");
-  $("btnResume").disabled = !halted || layoutPending;
+  $("btnResume").disabled = !halted;
   $("btnResume").textContent = phase === "restart" ? "Continue anyway" :
     phase === "countdown" ? "Resume now" : "Resume";
   $("btnStop").disabled = !(phase === "running" || halted);
@@ -803,15 +792,6 @@ $("btnStop").onclick = () => {
 };
 $("btnRetry").onclick = () => send("retry");
 $("btnMonitor").onclick = () => send("open_monitor");
-$("btnReorganize").onclick = () => {
-  $("btnReorganize").disabled = true;
-  $("btnReorganize").textContent = "Reorganizing…";
-  send("reorganize").then((d) => {
-    $("btnReorganize").disabled = false;
-    $("btnReorganize").textContent = "Reorganize backup folder";
-    if (d && d.settings) applySnapshot(d);
-  });
-};
 $("btnReport").onclick = () => {
   $("reportHide").checked = true;
   $("reportOverlay").style.display = "flex";
