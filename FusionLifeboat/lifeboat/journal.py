@@ -10,7 +10,8 @@ was running when Fusion went down. It gets a crash counted and goes back to `tod
 `quarantined` once it has crashed Fusion `max_crashes` times, so one bad design can never stop
 the whole backup.
 
-Task states: todo, in_progress, done, failed (an export error that Fusion survived),
+Task states: todo, in_progress, done, failed (an export error that Fusion survived; not
+retried by a new run, only by retry()),
 quarantined (crashed Fusion too often; only "retry" brings it back), skipped (no longer
 selected).
 
@@ -247,8 +248,12 @@ class Journal:
         if exists:
             done = [k for k in done if exists(folder, name, k)]
         state = row["state"]
-        if state != "quarantined":
-            state = "done" if set(keys) <= set(done) else "todo"
+        if set(keys) <= set(done):
+            state = "done"
+        elif state not in ("quarantined", "failed"):
+            # Failed and quarantined files are NOT retried by a new run: one corrupt design
+            # made Fusion grow by 18 GB on every attempt. Only "Retry" brings them back.
+            state = "todo"
         self.db.execute(
             "UPDATE tasks SET latest = ?, rel_folder = ?, export_name = ?, ext = ?, wanted = ?,"
             " done = ?, state = ?, plan = ?, ord = ?, error = CASE WHEN ? = 'todo' THEN NULL"

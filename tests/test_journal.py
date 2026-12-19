@@ -119,7 +119,8 @@ def test_resume_after_restart_continues_where_it_stopped(j):
     again.close()
 
 
-def test_a_new_run_skips_what_is_done_and_retries_failures(j):
+def test_a_new_run_skips_what_is_done_and_does_not_reopen_failures(j):
+    # A corrupt design made Fusion grow by 18 GB on every attempt: only Retry reopens it.
     j.set_checked(["f1"], True)
     plan = j.plan(wanted)
     t = j.next_task(plan)
@@ -130,6 +131,8 @@ def test_a_new_run_skips_what_is_done_and_retries_failures(j):
     j.fail(t, "boom")
     plan2 = j.plan(wanted)
     assert j.counts(plan2)["done"] == 1
+    assert j.counts(plan2)["failed"] == 1 and j.counts(plan2)["todo"] == 0
+    j.retry(plan2)
     assert j.counts(plan2)["todo"] == 1
 
 

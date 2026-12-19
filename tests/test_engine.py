@@ -423,6 +423,7 @@ def test_continue_anyway_is_possible_from_the_restart_state(env, monkeypatch):
     engine.handle("check", {"ids": ["p1"], "checked": True})
     monkeypatch.setattr(fe.lbstatus, "process_memory", lambda: {"private_mb": 50 * 1024})
     monkeypatch.setattr(fe.lbstatus, "system_memory", lambda: {"total_mb": 64 * 1024})
+    engine.files_this_session = 40  # Fusion grew while exporting in this session
     engine.start_run()
     engine.on_tick()
     assert engine.mode == "restart"
@@ -476,3 +477,38 @@ def test_memory_growth_is_measured_per_step(env, monkeypatch):
     assert "mem +" in ok["detail"] and "open +100" in ok["detail"] and "step +100" in ok["detail"]
     by_step = engine.status()["memory_by_step"]
     assert by_step["open"]["files"] == 1 and by_step["close"]["mb"] == 100
+
+
+def test_memory_already_full_before_any_export_pauses_instead_of_asking_restarts(env, monkeypatch):
+    # Windows itself was at 112/113 GB: asking for Fusion restarts only looped.
+    app, root = env
+    engine = scanned(root)
+    engine.handle("check", {"ids": ["p1"], "checked": True})
+    monkeypatch.setattr(fe.lbstatus, "process_memory", lambda: {"private_mb": 3000})
+    monkeypatch.setattr(
+        fe.lbstatus,
+        "system_memory",
+        lambda: {"total_mb": 64 * 1024, "commit_limit_mb": 115000, "commit_used_mb": 112000},
+    )
+    engine.start_run()
+    engine.on_tick()
+    assert engine.mode == "paused" and "Restart Windows" in engine.message
+    assert engine.journal.get("run")["state"] == "paused"  # no automatic resume loop
+
+
+def test_a_design_that_made_fusion_grow_a_lot_is_not_opened_a_second_time(env, monkeypatch):
+    app, root = env
+    engine = scanned(root)
+    engine.handle("check", {"ids": ["p1"], "checked": True})
+    usage = {"mb": 3000}
+    monkeypatch.setattr(fe.lbstatus, "process_memory", lambda: {"private_mb": usage["mb"]})
+
+    def corrupt(doc, folder, name, keys, status=lambda s: None):
+        usage["mb"] += 18000  # like the corrupt Bottle design
+        raise RuntimeError("failed to find product")
+
+    monkeypatch.setattr(fe, "export_document", corrupt)
+    engine.start_run()
+    engine.on_tick()
+    assert len(app.opened) == 1  # no second, visible attempt
+    assert engine.journal.counts(engine.plan)["failed"] == 1

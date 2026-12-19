@@ -31,6 +31,16 @@ the change) are credited at the end of their line as `(#N, thanks @handle)`.
 - A document the user has open is exported but never closed; with unsaved changes it is left
   alone and reported.
 
+### Fixed (live diagnosis of the first full backup)
+
+- A corrupt design made Fusion grow by 18 GB each time it was opened, and it was reopened at
+  every new start, twice (background, then with a window). Failed files are no longer retried
+  by a new run (only by Retry), and no second attempt follows one that grew Fusion by more
+  than 4 GB.
+- When memory is already short before anything was exported in this Fusion session (Windows
+  itself was full), the backup pauses and says to restart Windows, instead of asking for
+  Fusion restarts in a loop.
+
 ### Added (after the first full backup made the PC unstable)
 
 - Designs are opened in the background (no tab, no 3D display), which should use much less

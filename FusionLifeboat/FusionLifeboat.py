@@ -89,6 +89,7 @@ DEFAULTS = {
 }
 SCAN_CHUNK = 25  # file details read per inventory step; each read can be a cloud call
 SCAN_PAUSE = 0.25  # seconds between inventory steps, for Fusion's own events (window, mouse)
+RETRY_MAX_GROWTH_MB = 4096  # no second attempt with a window after a first one this heavy
 RESUME_DELAY = 20  # seconds after add-in start before resuming, so Fusion can finish loading
 
 DESIGN_EXTENSIONS = ("f3d", "f3z")
@@ -405,6 +406,7 @@ class Engine:
         self.scan_started = None
         self.outcome = None  # last finished inventory or backup, shown until the next one
         self.trace = None
+        self.files_this_session = 0  # files handled since Fusion (and the add-in) started
         self.memory_by_step = {}  # step -> {"mb": total growth, "files": count}, this run
         self.failures_in_a_row = 0
         self.queue = []
@@ -722,7 +724,15 @@ class Engine:
         if not verdict:
             return False
         action, message = verdict
-        if action == "restart":
+        if action == "restart" and not self.files_this_session:
+            # Nothing exported since Fusion started: a Fusion restart cannot help. Pause
+            # instead of asking for restarts in a loop (seen when Windows itself was full).
+            self.pause(
+                "Memory is already short before anything was exported in this Fusion session, "
+                "so restarting Fusion will not help. Restart Windows (or close other programs), "
+                "then Resume. Details: " + message
+            )
+        elif action == "restart":
             self.need_restart(message)
         else:
             self.pause(message)
@@ -825,7 +835,9 @@ class Engine:
                             data_file, folder, task, keys, label, visible=not hidden
                         )
                     except Exception:
-                        if not hidden:
+                        if not hidden or self.trace.growth_mb() > RETRY_MAX_GROWTH_MB:
+                            # A design that already made Fusion grow this much (a corrupt
+                            # one took 18 GB) is not opened a second time.
                             raise
                         # Some designs may need a window to export: try once more with one.
                         self.log("WARN", label, "background export failed, retrying with a "
@@ -849,6 +861,7 @@ class Engine:
             self.trace.segment("close")
         memory = self.trace.summary()
         self.add_memory_stats(self.trace)
+        self.files_this_session += 1
         if ok:
             self.log("OK", label, " ".join(notes) + (f"  [{memory}]" if memory else ""))
         else:
@@ -1093,6 +1106,12 @@ class MemoryTrace:
         if name and now is not None and self.last is not None:
             self.deltas.append((name, now - self.last))
         self.last = now
+
+    def growth_mb(self):
+        now = self.measure()
+        if now is None or self.start is None:
+            return 0
+        return now - self.start
 
     def summary(self):
         if self.start is None or self.last is None:
