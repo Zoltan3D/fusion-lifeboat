@@ -644,10 +644,16 @@ function bannerState(s) {
   if (o) {
     const title = o.ok
       ? ({ scan: "Inventory finished", run: "Backup finished", stop: "Backup stopped",
-           layout: "Backup folder reorganized" }[o.kind] || "Done")
+           layout: "Backup folder reorganized", root: "Backup folder opened" }[o.kind] || "Done")
       : ({ scan: "Inventory finished with errors", run: "Backup finished with problems" }[o.kind] || "Done");
     return { cls: o.ok ? "ok" : "warn", icon: o.ok ? "✓" : "⚠", title: `${title} at ${o.time}`,
       detail: o.text };
+  }
+  if (snap && !snap.root && snap.missing_root) {
+    return { cls: "warn", icon: "📁", title: "Backup folder not found",
+      detail: `Your backup ${snap.missing_root} is not there any more (moved, renamed, or a disk ` +
+        "not plugged in?). Press Choose… and select its new place: it continues from there, " +
+        "nothing is exported again." };
   }
   if (!snap || !snap.root) return { cls: "", icon: "①", title: "Choose a target folder",
     detail: "Where the backup goes: a disk with plenty of free space." };

@@ -239,6 +239,11 @@ def meta_path(root, name):
     return path
 
 
+def meta_path_only(root, name):
+    """Where a metadata file would be, without creating anything."""
+    return os.path.join(root, META_DIR, name)
+
+
 def append_log(root, line):
     with open(meta_path(root, LOG_FILE), "a", encoding="utf-8") as f:
         f.write(line + "\n")
@@ -419,6 +424,7 @@ class Engine:
         self.trace = None
         self.files_this_session = 0  # files handled since Fusion (and the add-in) started
         self.layout_pending = 0  # exported versions still in the old flat layout
+        self.missing_root = None  # last target folder, not found any more
         self.countdown_until = 0
         self.memory_by_step = {}  # step -> {"mb": total growth, "files": count}, this run
         self.failures_in_a_row = 0
@@ -1139,6 +1145,7 @@ class Engine:
             "scanned_at": None,
             "layout_pending": self.layout_pending,
             "version": installed_version(),
+            "missing_root": self.missing_root,
         }
         if self.journal:
             data.update(
@@ -1184,6 +1191,8 @@ class Engine:
                 root = self.settings().get("root")
                 if root and os.path.isdir(root):
                     self.open_root(root)
+                elif root:
+                    self.missing_root = root  # moved, renamed, or a disk not plugged in
             return self.snapshot()
         if action == "choose_root":
             dlg = self.app.userInterface.createFolderDialog()
@@ -1193,7 +1202,21 @@ class Engine:
             if dlg.showDialog() == adsk.core.DialogResults.DialogOK:
                 if self.mode in ("scanning", "running", "restart", "countdown"):
                     raise UserError("Pause or stop first.")
+                found = os.path.exists(meta_path_only(dlg.folder, JOURNAL_FILE))
+                self.missing_root = None
                 self.open_root(dlg.folder)
+                if found:
+                    done = self.journal.db.execute(
+                        "SELECT COUNT(*) FROM tasks WHERE state = 'done'"
+                    ).fetchone()[0]
+                    self.log("ROOT", "existing backup found", f"{done} versions already saved")
+                    self.message = (
+                        f"Existing backup found here: {done} versions already saved. "
+                        "It continues from here; nothing is exported again."
+                    )
+                    self.outcome = {"kind": "root", "ok": True, "text": self.message,
+                                    "time": time.strftime("%H:%M")}  # fmt: skip
+                    self.publish()
             return self.snapshot()
         if action == "reorganize":
             self.reorganize()

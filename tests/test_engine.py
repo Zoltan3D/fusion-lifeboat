@@ -697,3 +697,21 @@ def test_resume_is_refused_until_the_old_layout_is_reorganized(env):
     engine.resume()
     drive(engine)
     assert engine.journal.counts(engine.plan)["done"] == 3
+
+
+def test_a_moved_backup_folder_is_reported_and_continues_from_its_new_place(env, tmp_path):
+    app, root = env
+    engine = scanned(root)
+    engine.handle("check", {"ids": ["p1"], "checked": True})
+    engine.start_run()
+    drive(engine)
+    engine.journal.close()
+    moved = str(tmp_path / "other disk" / "backup")
+    os.makedirs(os.path.dirname(moved))
+    os.replace(root, moved)  # the user moves the whole folder
+    panel = fe.Engine()
+    snap = panel.handle("ready", {})
+    assert snap["root"] is None and snap["missing_root"] == root
+    panel.open_root(moved)  # what "Choose..." does with the new place
+    panel.start_run()
+    assert "Nothing to do" in panel.message  # everything already saved is recognised

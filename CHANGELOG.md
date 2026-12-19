@@ -33,6 +33,12 @@ the change) are credited at the end of their line as `(#N, thanks @handle)`.
 
 ### Fixed (first test of 0.4)
 
+- A moved or unplugged backup folder is named in the panel ("Backup folder not found ...
+press Choose... and select its new place"); choosing a folder that holds a backup says how
+  many versions are already saved and continues from there. The backup was already portable
+  (paths in the journal are relative); this makes it obvious.
+- Reorganizing no longer marks designs without any sketch as "sketch DXF missing" (they never
+  had a sketch folder), so they are not reopened for nothing.
 - The "Reorganize backup folder" button was hidden behind the "Paused" banner, and Resume
   would have continued in the old layout. The reorganize banner now comes first, Resume waits
   for it, an automatic resume pauses instead, and versions not exported yet are pointed at

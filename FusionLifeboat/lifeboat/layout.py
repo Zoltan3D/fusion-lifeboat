@@ -41,10 +41,9 @@ def move_outputs(root, move):
         elif key == "dxf":
             src = os.path.join(old_dir, old_name + LEGACY_SKETCHES_SUFFIX)
             dst = os.path.join(new_dir, SKETCHES_DIR)
-            if _move(src, dst, notes):
-                done.append(key)
-            else:
-                notes.append("sketch DXF not found, will be exported again")
+            _move(src, dst, notes)
+            # No folder at all is normal: a design without sketches never had one.
+            done.append(key)
         else:
             done.append(key)  # uploaded files keep their place
     return done, notes

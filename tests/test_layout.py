@@ -117,6 +117,17 @@ def test_a_file_deleted_by_the_user_is_exported_again_instead_of_lost(legacy):
     assert "step" not in json.loads(todo["done"]) and j.counts(plan)["todo"] == 1
 
 
+def test_a_design_without_sketches_is_not_reopened_for_them(legacy):
+    # 14 real designs had no sketch folder because they have no sketch at all.
+    root, j = legacy
+    import shutil
+
+    shutil.rmtree(os.path.join(root, "Hub", "Demo", "pompe - Sketches"))
+    reorganize(root, j)
+    plan = j.plan(wanted)
+    assert j.counts(plan)["todo"] == 0
+
+
 def test_reorganizing_twice_changes_nothing(legacy):
     root, j = legacy
     reorganize(root, j)
