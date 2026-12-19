@@ -260,9 +260,11 @@
         closed all the time. Your other programs stay usable.</li>
       <li>Between two files Fusion comes back for a moment: that is when <b>Pause</b> and
         <b>Stop</b> work. What is saved stays saved.</li>
-      <li>A small <b>monitor window</b> opens next to Fusion (button <b>Open monitor window</b> if
-        you closed it). It runs outside Fusion, so it keeps showing the current file, for how long,
-        and whether Fusion is still working (CPU above 0 %) while Fusion is frozen.</li>
+      <li>A small window <b>"Fusion Lifeboat monitor"</b> opens next to Fusion. It is part of this
+        add-in (a PowerShell script in its <i>monitor</i> folder, nothing is installed), it only
+        reads the progress, and closing it does not affect the backup. It runs outside Fusion, so
+        it keeps showing the current file, for how long, and whether Fusion is still working
+        (CPU above 0 %) while Fusion is frozen. <b>Open monitor window</b> brings it back.</li>
       <li>If Fusion's memory or the PC's memory gets too full, or a disk gets too full, the backup
         stops between two files and tells you what to do.</li>
       <li>If Fusion crashes, start it again: the panel opens with a 60 s countdown, then the backup

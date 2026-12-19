@@ -617,3 +617,15 @@ def test_the_monitor_does_not_open_by_itself_when_switched_off(env, monkeypatch)
     assert launched == []
     engine.handle("open_monitor", {})  # the button still works
     assert launched == [1]
+
+
+def test_the_add_in_opens_the_window_version_of_the_monitor():
+    assert fe.MONITOR_SCRIPT.endswith("FusionLifeboat-Window.ps1")
+    assert os.path.exists(fe.MONITOR_SCRIPT)  # shipped inside the add-in folder
+
+
+def test_unblocking_the_monitor_files_never_fails(tmp_path, monkeypatch):
+    (tmp_path / "x.ps1").write_text("x")
+    monkeypatch.setattr(fe, "MONITOR_DIR", str(tmp_path))
+    fe.unblock_monitor_files()  # no Zone.Identifier here: nothing happens, no error
+    assert (tmp_path / "x.ps1").exists()

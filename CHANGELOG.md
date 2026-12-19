@@ -33,6 +33,11 @@ the change) are credited at the end of their line as `(#N, thanks @handle)`.
 
 ### Added (user feedback)
 
+- The monitor is now a small Windows window (Windows Forms through the built-in PowerShell: no
+  .exe, nothing installed, no console): coloured banner, progress bar, current file and timer,
+  Fusion CPU and memory, PC memory, disks, recent files, "Always on top". The console version
+  stays. The add-in removes the internet mark from its monitor files so Windows does not ask,
+  and the start warning explains what the window is.
 - The monitor window moved into the add-in (`FusionLifeboat/monitor/`) and is opened by the
   add-in: by itself when a backup starts (setting) and with the button "Open monitor window";
   never twice (it records its process id). It is detached from Fusion so it survives a crash.

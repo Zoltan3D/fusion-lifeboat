@@ -64,7 +64,8 @@ RESUME_EVENT_ID = "xtremepowerFusionLifeboatResume"
 UPDATE_EVENT_ID = "xtremepowerFusionLifeboatUpdate"
 PALETTE_ID = "xtremepowerFusionLifeboatPalette"
 PALETTE_HTML = os.path.join(ADDIN_DIR, "palette.html")
-MONITOR_SCRIPT = os.path.join(ADDIN_DIR, "monitor", "FusionLifeboat-Monitor.ps1")
+MONITOR_DIR = os.path.join(ADDIN_DIR, "monitor")
+MONITOR_SCRIPT = os.path.join(MONITOR_DIR, "FusionLifeboat-Window.ps1")  # the window version
 REPO = "xTremePower/fusion-lifeboat"
 CHECK_INTERVAL = 24 * 3600  # seconds between update checks
 
@@ -1192,19 +1193,34 @@ def monitor_running():
         return False
 
 
+def unblock_monitor_files():
+    """Files downloaded from the internet carry a hidden 'Zone.Identifier' mark that makes
+    Windows ask before running them. The monitor scripts are part of this add-in, which the
+    user installed on purpose: remove the mark, like Windows' own Unblock-File does."""
+    for name in os.listdir(MONITOR_DIR):
+        try:
+            os.remove(os.path.join(MONITOR_DIR, name) + ":Zone.Identifier")
+        except OSError:
+            pass  # no mark, or not an NTFS disk
+
+
 def launch_monitor():
     """Open the monitor window as its own process, so it keeps running when Fusion freezes or
-    crashes. Returns an error text, or None."""
+    crashes. No console window: only the monitor's own window appears. Returns an error text,
+    or None."""
     if sys.platform != "win32":
         return "The monitor window is for Windows."
     if not os.path.exists(MONITOR_SCRIPT):
         return f"Monitor script not found: {MONITOR_SCRIPT}"
     import subprocess
 
+    unblock_monitor_files()
     args = [
-        "powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", MONITOR_SCRIPT,
+        "powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden",
+        "-File", MONITOR_SCRIPT,
     ]  # fmt: skip
-    flags = subprocess.CREATE_NEW_CONSOLE | subprocess.CREATE_NEW_PROCESS_GROUP
+    no_console = 0x08000000  # CREATE_NO_WINDOW
+    flags = no_console | subprocess.CREATE_NEW_PROCESS_GROUP
     breakaway = 0x01000000  # CREATE_BREAKAWAY_FROM_JOB: survive Fusion closing or crashing
     try:
         subprocess.Popen(args, creationflags=flags | breakaway, close_fds=True)  # noqa: S603
