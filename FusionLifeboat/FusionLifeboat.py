@@ -68,7 +68,10 @@ REPO = "xTremePower/fusion-lifeboat"
 CHECK_INTERVAL = 24 * 3600  # seconds between update checks
 
 MAX_NAME = 80  # keep Windows paths below 260 characters
-SETTINGS = os.path.join(ADDIN_DIR, "settings.json")
+# Settings live outside the add-in folder, so replacing that folder to update the add-in keeps
+# them (target folder, running backup to resume, pause, ...).
+SETTINGS = os.path.join(os.path.dirname(lbstatus.pointer_path()), "settings.json")
+OLD_SETTINGS = os.path.join(ADDIN_DIR, "settings.json")  # where versions up to 0.3 kept them
 META_DIR = ".fusion-lifeboat"  # in the target folder: journal, status and log
 LOG_FILE = "export-log.txt"
 
@@ -227,10 +230,13 @@ def append_log(root, line):
 
 
 def load_settings():
+    if not os.path.exists(SETTINGS) and os.path.exists(OLD_SETTINGS):
+        save_settings(load_json(OLD_SETTINGS, {}))  # move them once, keep the old file
     return load_json(SETTINGS, {})
 
 
 def save_settings(settings):
+    os.makedirs(os.path.dirname(SETTINGS), exist_ok=True)
     save_json(SETTINGS, settings)
 
 

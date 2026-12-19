@@ -150,7 +150,8 @@ class App:
 def env(tmp_path, monkeypatch):
     app = App()
     monkeypatch.setattr(fe.adsk.core.Application, "get", staticmethod(lambda: app), raising=False)
-    monkeypatch.setattr(fe, "SETTINGS", str(tmp_path / "settings.json"))
+    monkeypatch.setattr(fe, "SETTINGS", str(tmp_path / "appdata" / "FusionLifeboat" / "s.json"))
+    monkeypatch.setattr(fe, "OLD_SETTINGS", str(tmp_path / "addin" / "settings.json"))
     monkeypatch.setenv("APPDATA", str(tmp_path / "appdata"))
     monkeypatch.setattr(fe, "fire_later", lambda delay, event_id: None)
 
@@ -360,3 +361,14 @@ def test_inventory_status_shows_live_counts_and_running_time(env):
     status = engine.status()
     assert status["phase"] == "scanning" and status["scan"]["files"] >= 0
     assert status["started"] and status["elapsed_text"].endswith("s")
+
+
+def test_settings_survive_replacing_the_add_in_folder(env, tmp_path):
+    # Users update by replacing the whole add-in folder; the running backup must still resume.
+    old = tmp_path / "addin" / "settings.json"
+    old.parent.mkdir()
+    old.write_text('{"root": "D:/Backup", "active_root": "D:/Backup", "pause": 5}')
+    assert fe.load_settings()["pause"] == 5  # moved from the old place on first read
+    old.unlink()  # the add-in folder is replaced by a new download
+    assert fe.load_settings()["active_root"] == "D:/Backup"
+    assert "FusionLifeboat" in fe.SETTINGS and "addin" not in fe.SETTINGS

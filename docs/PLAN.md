@@ -54,6 +54,14 @@ always shows where it is.
 - Restarts **the same Fusion the add-in runs in** (path and edition reported by the add-in),
   so a user with standard and Insider installs gets the right one. If an update moved the
   install folder, looks for the new folder of the same edition. Manual override possible.
+- Finding Fusion after an update (seen on a real machine, 2026-12-19): every update installs
+  into a new `webdeploy\<stream>\<hash>` folder (`production` = standard,
+  `pre-production` = Insider), old folders are never removed (35+ of them), and one version can
+  be split over several hash folders of the same date, not all holding `Fusion360.exe`. So:
+  1. use the exe path the add-in last wrote to status.json; 2. if it is gone, look in
+  `%LOCALAPPDATA%\Autodesk\webdeploy\<same stream>\*\` and
+  `%ProgramFiles%\Autodesk\webdeploy\<same stream>\*\` (all-users installs) for folders
+  that really contain `Fusion360.exe` and take the newest exe; never switch streams.
 - Detects: process gone (crash), heartbeat stale for X minutes (freeze), RAM above a threshold
   or every N files (preventive restart), free disk below a threshold (pause).
 - Closes the crash reporter window before restarting.

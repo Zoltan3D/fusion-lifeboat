@@ -84,7 +84,10 @@ want that.
 | `status.json` | what the backup is doing now; readable while Fusion is frozen or closed |
 | `export-log.txt` | one line per file and event, for people |
 
-`%APPDATA%\FusionLifeboat\current.json` points to the current `status.json`.
+Settings (target folder, pause, resume after restart, ...) are kept in
+`%APPDATA%\FusionLifeboat\settings.json`, outside the add-in folder, so replacing the add-in
+folder to update it keeps them. `%APPDATA%\FusionLifeboat\current.json` points to the current
+`status.json`.
 
 ## Development
 

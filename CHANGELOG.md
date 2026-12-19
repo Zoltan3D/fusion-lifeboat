@@ -42,6 +42,9 @@ the change) are credited at the end of their line as `(#N, thanks @handle)`.
 
 ### Fixed
 
+- Settings moved from the add-in folder to `%APPDATA%/FusionLifeboat/settings.json` (moved
+  automatically): updating by replacing the add-in folder no longer loses them, nor the running
+  backup to resume.
 - Fusion hardly responded during the inventory: a folder with 499 files was read in one
   step. File details are now read 25 at a time with a 0.25 s pause between steps.
 - The panel stayed empty ("This site can't be reached", `file:///C:/%5CUsers...`): Fusion
