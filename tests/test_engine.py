@@ -629,3 +629,11 @@ def test_unblocking_the_monitor_files_never_fails(tmp_path, monkeypatch):
     monkeypatch.setattr(fe, "MONITOR_DIR", str(tmp_path))
     fe.unblock_monitor_files()  # no Zone.Identifier here: nothing happens, no error
     assert (tmp_path / "x.ps1").exists()
+
+
+def test_report_from_the_panel_makes_a_zip_next_to_the_journal(env):
+    app, root = env
+    engine = scanned(root)
+    result = engine.handle("report", {"hide_names": True})
+    assert result["path"].endswith(".zip") and os.path.exists(result["path"])
+    assert ".fusion-lifeboat" in result["path"] and "github.com" in result["url"]

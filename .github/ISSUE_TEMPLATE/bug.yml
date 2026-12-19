@@ -1,25 +1,35 @@
 name: Bug
-description: Something does not work
+description: Something does not work (the panel's "Report a problem..." fills most of this in)
+title: "[Bug] "
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. If you came from the add-in's **Report a problem...** button, the
+        versions and details below are already filled in: drag the `lifeboat-report-....zip`
+        (the folder is open) into the last field. It holds logs and counters only, never your
+        designs.
   - type: textarea
     id: what
     attributes:
-      label: What happened, and what did you expect?
+      label: What happened?
+      description: What were you doing, what did you see (message, freeze, crash)?
     validations:
       required: true
   - type: textarea
-    id: steps
+    id: expected
     attributes:
-      label: Steps to reproduce
-      description: Scope and formats you chose in the dialog.
-  - type: textarea
-    id: log
-    attributes:
-      label: Lines from export-log.txt or the error message
-      render: text
+      label: What did you expect instead?
   - type: input
     id: versions
     attributes:
-      label: Add-in version, Fusion version, operating system
+      label: Versions
+      description: Fusion Lifeboat, Fusion (standard or Insider), Windows
     validations:
       required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details and report file
+      description: Filled in by the add-in. Attach the report zip here (drag and drop).
+      render: text

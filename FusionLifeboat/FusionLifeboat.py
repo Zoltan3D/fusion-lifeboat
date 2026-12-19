@@ -49,12 +49,14 @@ if ADDIN_DIR not in sys.path:
 
 import lifeboat.journal  # noqa: E402
 import lifeboat.policy  # noqa: E402
+import lifeboat.report  # noqa: E402
 import lifeboat.status  # noqa: E402
 
 # Stop + Run in Scripts and Add-Ins must load edited modules, not the cached ones.
-for _module in (lifeboat.policy, lifeboat.journal, lifeboat.status):
+for _module in (lifeboat.policy, lifeboat.journal, lifeboat.status, lifeboat.report):
     importlib.reload(_module)
 
+from lifeboat import report as lbreport  # noqa: E402
 from lifeboat import status as lbstatus  # noqa: E402
 from lifeboat.journal import JOURNAL_FILE, Journal  # noqa: E402
 
@@ -646,6 +648,41 @@ class Engine:
         if error:
             self.log("WARN", "monitor window", error)
 
+    def make_report(self, hide_names=True):
+        """Problem report: a zip next to the journal and the GitHub bug form, pre-filled.
+        Nothing is sent: the user attaches the zip if they want to."""
+        self.need_root()
+        import platform
+
+        status = self.status()
+        sysmem = status.get("system") or {}
+        info = {
+            "addin_version": installed_version(),
+            "fusion_version": getattr(self.app, "version", None),
+            "fusion_edition": (status.get("fusion") or {}).get("edition"),
+            "os": platform.platform(),
+            "python": platform.python_version(),
+            "ram_gb": round(sysmem["total_mb"] / 1024) if sysmem.get("total_mb") else None,
+        }
+        path, issue = lbreport.build(
+            meta_dir=os.path.dirname(self.journal.path),
+            journal=self.journal,
+            plan=self.plan,
+            info=info,
+            settings=self.settings(),
+            status=status,
+            hide_names=hide_names,
+            user=os.environ.get("USERNAME") or os.environ.get("USER"),
+        )
+        url = lbreport.issue_url(REPO, info, issue, os.path.basename(path))
+        self.log("REPORT", os.path.basename(path), "names hidden" if hide_names else "")
+        if sys.platform == "win32":
+            import subprocess
+
+            subprocess.Popen(["explorer.exe", "/select,", path])  # noqa: S603, S607
+            os.startfile(url)  # noqa: S606
+        return {"ok": True, "path": path, "url": url}
+
     def begin_running(self):
         self.mode = "running"
         self.outcome = None
@@ -1089,6 +1126,8 @@ class Engine:
                     raise UserError("Pause or stop first.")
                 self.open_root(dlg.folder)
             return self.snapshot()
+        if action == "report":
+            return self.make_report(bool(data.get("hide_names", True)))
         if action == "open_monitor":
             self.open_monitor()
             return {"ok": True}

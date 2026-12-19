@@ -33,6 +33,11 @@ the change) are credited at the end of their line as `(#N, thanks @handle)`.
 
 ### Added (user feedback)
 
+- "Report a problem...": makes a zip next to the journal (end of the log, status, journal
+  summary, versions, settings; never designs, exported files or cloud data) and opens the
+  GitHub bug form pre-filled. Nothing is sent by itself. "Hide the names" (on by default)
+  replaces hub, project, folder and file names, the target folder and the Windows user name
+  by stable codes. New bug form with matching fields.
 - The monitor is now a small Windows window (Windows Forms through the built-in PowerShell: no
   .exe, nothing installed, no console): coloured banner, progress bar, current file and timer,
   Fusion CPU and memory, PC memory, disks, recent files, "Always on top". The console version

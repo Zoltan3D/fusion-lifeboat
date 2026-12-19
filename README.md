@@ -92,6 +92,15 @@ keeps showing the current file, for how long, whether Fusion still uses the proc
 progress. It only reads. It is `FusionLifeboat\monitor\Monitor.cmd` if you want to start it
 yourself; see [supervisor/README.md](supervisor/README.md).
 
+### Something went wrong?
+
+**Report a problem...** in the panel makes a small zip in `.fusion-lifeboat/reports/` and
+opens the bug form on GitHub with the versions filled in. Nothing is sent by itself: you
+describe what happened and drag the zip into the page. It holds the end of the log, the
+counters, memory and disk figures, versions and settings, never your designs or exported
+files. With **Hide the names** (default) hub, project, folder and file names, the target
+folder and your Windows user name are replaced by codes.
+
 ### Files in `.fusion-lifeboat/` (inside the target folder)
 
 | File | Purpose |

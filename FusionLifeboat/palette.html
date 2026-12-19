@@ -104,6 +104,11 @@
   #warnBox h3 { margin: 0 0 8px; font-size: 15px; }
   #warnBox ul { margin: 6px 0 10px; padding-left: 18px; }
   #warnBox li { margin: 4px 0; }
+  .overlay { position: fixed; inset: 0; background: rgba(20, 24, 31, .55); z-index: 20;
+             display: none; align-items: flex-start; justify-content: center; overflow: auto; }
+  .dialog { background: var(--card); margin: 24px 12px; padding: 14px 16px; border-radius: 8px;
+            max-width: 480px; box-shadow: 0 8px 30px rgba(0,0,0,.35); }
+  .dialog h3 { margin: 0 0 8px; font-size: 15px; }
   footer { margin: 10px; color: var(--muted); font-size: 11px; text-align: center; }
 </style>
 </head>
@@ -214,6 +219,14 @@
 </section>
 
 <section>
+  <div class="row">
+    <span class="grow small muted">Something went wrong or looks odd?</span>
+    <button id="btnReport">Report a problem…</button>
+  </div>
+  <div class="small" id="reportDone" style="display:none;margin-top:6px"></div>
+</section>
+
+<section>
   <details>
     <summary>Settings</summary>
     <div class="row" style="margin-top:6px">
@@ -275,6 +288,31 @@
     <div class="row" style="margin-top:10px;justify-content:flex-end">
       <button id="warnCancel">Cancel</button>
       <button class="primary" id="warnGo">Start backup</button>
+    </div>
+  </div>
+</div>
+
+<div id="reportOverlay" class="overlay">
+  <div class="dialog">
+    <h3>Report a problem</h3>
+    <div class="small">Fusion Lifeboat makes a small zip file on your disk and opens the bug form on
+      GitHub with the versions already filled in. <b>Nothing is sent by itself</b>: you read the
+      form, describe what happened and drag the zip into the page if you want to.</div>
+    <div class="small" style="margin-top:8px"><b>What the zip contains:</b> the end of the log
+      (which file, which step, the error message), the progress counters, the memory and disk
+      figures, the versions of Fusion, the add-in and Windows, and your settings.<br>
+      <b>What it never contains:</b> your designs, the exported files, or anything from the cloud.</div>
+    <label class="small" style="display:block;margin-top:10px">
+      <input type="checkbox" id="reportHide" checked> <b>Hide the names</b> of hubs, projects,
+      folders and files (recommended)</label>
+    <div class="small muted" style="margin:4px 0 0 22px">Names are the only personal thing a report
+      can show: with this option, "Bracket.f3d" becomes "File_7f3a12" and your target folder and
+      Windows user name are hidden too. The same name always gets the same code, so a problem with
+      one file can still be followed. Without it, names are visible; the content stays out either
+      way.</div>
+    <div class="row" style="margin-top:12px;justify-content:flex-end">
+      <button id="reportCancel">Cancel</button>
+      <button class="primary" id="reportGo">Create report</button>
     </div>
   </div>
 </div>
@@ -737,6 +775,21 @@ $("btnStop").onclick = () => {
 };
 $("btnRetry").onclick = () => send("retry");
 $("btnMonitor").onclick = () => send("open_monitor");
+$("btnReport").onclick = () => {
+  $("reportHide").checked = true;
+  $("reportOverlay").style.display = "flex";
+};
+$("reportCancel").onclick = () => { $("reportOverlay").style.display = "none"; };
+$("reportGo").onclick = () => {
+  $("reportOverlay").style.display = "none";
+  send("report", { hide_names: $("reportHide").checked }).then((r) => {
+    if (!r || !r.path) return;
+    const box = $("reportDone");
+    box.style.display = "";
+    box.innerHTML = "Report created: <span class=\"path\">" + esc(r.path) + "</span><br>The folder and " +
+      "the GitHub form are open: describe what happened and drag the zip into the page.";
+  });
+};
 $("bResumeNow").onclick = () => send("resume");
 $("bDontResume").onclick = () => send("dont_resume");
 $("filter").oninput = renderTree;
