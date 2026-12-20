@@ -44,10 +44,14 @@ def test_fusion_language_is_matched_by_enum_name():
         FrenchLanguage = 1
         GermanLanguage = 2
         JapaneseLanguage = 3
+        PortugueseBrazilianLanguage = 4
+        KoreanLanguage = 5
 
     assert i18n.from_fusion(1, UserLanguages) == "fr"
     assert i18n.from_fusion(2, UserLanguages) == "de"
-    assert i18n.from_fusion(3, UserLanguages) == "en"  # not translated yet
+    assert i18n.from_fusion(3, UserLanguages) == "ja"
+    assert i18n.from_fusion(4, UserLanguages) == "pt"
+    assert i18n.from_fusion(5, UserLanguages) == "en"  # not translated yet
     assert i18n.resolve("auto", lambda: "it") == "it"
     assert i18n.resolve("es", lambda: "it") == "es"
     assert i18n.resolve("auto", lambda: 1 / 0) == "en"

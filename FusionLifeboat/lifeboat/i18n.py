@@ -22,10 +22,15 @@ LANGUAGES = {  # code: name shown in the language menu, in its own language
     "de": "Deutsch",
     "it": "Italiano",
     "es": "Español",
+    "pt": "Português (Brasil)",
+    "ja": "日本語",
 }
 # Fusion's language (GeneralPreferences.userLanguage, enum UserLanguages) -> code. Matched on
 # the enum member's name, so new Fusion languages simply fall back to English.
-FUSION_NAMES = {"French": "fr", "German": "de", "Italian": "it", "Spanish": "es"}
+FUSION_NAMES = {
+    "French": "fr", "German": "de", "Italian": "it", "Spanish": "es", "Portuguese": "pt",
+    "Japanese": "ja",
+}  # fmt: skip
 
 _catalogs = {}
 _current = "en"

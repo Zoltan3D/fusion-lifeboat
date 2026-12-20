@@ -1,6 +1,6 @@
 # Fusion Lifeboat
 
-[English](README.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · **Italiano** · [Español](README.es.md)
+[English](README.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · **Italiano** · [Español](README.es.md) · [Português (Brasil)](README.pt-BR.md) · [日本語](README.ja.md)
 
 **Salva tutti i tuoi design di Autodesk Fusion sul tuo disco e conserva una copia che non
 dipende dal tuo account Autodesk.** Archivio Fusion (`.f3d`), STEP, DXF degli schizzi, PDF dei
@@ -90,7 +90,7 @@ Fusion). Impostazioni e backup vengono conservati.
 Requisiti: Windows 10 o 11, un Fusion aggiornato (standard o Insider) e abbastanza spazio libero
 sul disco di backup.
 
-**Lingue:** inglese, francese, tedesco, italiano e spagnolo. Il pannello e la finestra seguono
+**Lingue:** inglese, francese, tedesco, italiano, spagnolo, portoghese (Brasile) e giapponese. Il pannello e la finestra seguono
 la lingua di Fusion; il menu in cima al pannello (anche in *Impostazioni*) la cambia.
 
 ## Prima di iniziare

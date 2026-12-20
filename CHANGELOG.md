@@ -13,7 +13,8 @@ the change) are credited at the end of their line as `(#N, thanks @handle)`.
 
 First public release of Fusion Lifeboat, a new add-in built from fusion-export 0.1.1.
 
-- In English, French, German, Italian and Spanish: the panel, its messages and the window
+- In English, French, German, Italian, Spanish, Portuguese (Brazil) and Japanese: the panel,
+  its messages and the window
   follow Fusion's language, or the one chosen in the panel's header (also in Settings).
   READMEs in the same languages.
 

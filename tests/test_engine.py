@@ -879,4 +879,11 @@ def test_the_viewer_copy_carries_the_translations(env):
     app, root = env
     fe.install_viewer(root)
     folder = os.path.join(root, ".fusion-lifeboat", "viewer", "i18n")
-    assert sorted(os.listdir(folder)) == ["de.json", "es.json", "fr.json", "it.json"]
+    assert sorted(os.listdir(folder)) == [
+        "de.json",
+        "es.json",
+        "fr.json",
+        "it.json",
+        "ja.json",
+        "pt.json",
+    ]
