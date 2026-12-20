@@ -9,6 +9,18 @@ the change) are credited at the end of their line as `(#N, thanks @handle)`.
 
 ## [Unreleased]
 
+### Added (a design hung on its STEP export for good)
+
+- Each format is recorded in the journal as soon as it is written. If Fusion hangs or dies
+  while writing one (and you end it in the Task Manager), the formats already written are
+  kept, that one is given up for this file, and the backup goes on with the next file after
+  restart instead of opening it again. Shown as **partial** in the problems list. A backup
+  interrupted under 0.5.0 is recognized from its last `status.json`.
+- **Retry** and **Skip** for each file in the problems list; **Undo skip** for skipped
+  files. Skipped files are never exported again, also by a new run or *Retry all*.
+- The window's Backup tab says, after 10 minutes on one format, that closing Fusion is safe
+  and what will happen.
+
 ### Added (previews and catalog)
 
 - `preview.png` in each design's folder: the cloud thumbnail (`DataFile.thumbnail`, Fusion of

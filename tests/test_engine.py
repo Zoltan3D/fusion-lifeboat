@@ -158,8 +158,9 @@ def env(tmp_path, monkeypatch):
 
     def fake_export(doc, folder, name, keys, status=lambda s: None):
         os.makedirs(folder, exist_ok=True)
+        names = {v: k for k, v in fe.STEP_KEYS.items()}
         for key in keys:
-            status(key)
+            status(names[key])  # the real export shows "Fusion archive", "STEP"...
             ext = {"f3d": ".f3d", "step": ".step", "pdf": ".pdf", "dxf": " - Sketches"}[key]
             with open(os.path.join(folder, name + ext), "w") as f:
                 f.write(f"v{doc.dataFile.versionNumber}")
@@ -486,7 +487,7 @@ def test_memory_growth_is_measured_per_step(env, monkeypatch):
     engine.start_run()
     drive(engine)
     ok = next(r for r in engine.recent if r["tag"] == "OK")
-    assert "mem +" in ok["detail"] and "open +100" in ok["detail"] and "step +100" in ok["detail"]
+    assert "mem +" in ok["detail"] and "open +100" in ok["detail"] and "STEP +100" in ok["detail"]
     by_step = engine.status()["memory_by_step"]
     assert by_step["open"]["files"] == 1 and by_step["close"]["mb"] == 100
 
@@ -793,3 +794,43 @@ def test_previews_can_be_fetched_while_a_backup_is_paused_and_it_stays_paused(en
     engine.resume()
     drive(engine)
     assert engine.mode == "idle"
+
+
+def test_each_written_format_is_recorded_while_exporting(env):
+    app, root = env
+    engine = scanned(root)
+    engine.handle("check", {"ids": ["p1", "fold-parts"], "checked": True})
+    engine.start_run()
+    seen = []
+    real = engine.journal.progress
+    engine.journal.progress = lambda task, written, step: (seen.append((list(written), step)),
+                                                           real(task, written, step))  # fmt: skip
+    engine.on_tick()
+    assert seen[:3] == [([], "dxf"), (["dxf"], "f3d"), (["dxf", "f3d"], "step")]
+
+
+def test_a_hang_on_step_under_0_5_0_keeps_the_archive_after_fusion_is_closed(env):
+    # The real case: 0.5.0 recorded nothing during an export, Fusion hung on STEP and was
+    # ended in the Task Manager. The last status.json tells where it was.
+    app, root = env
+    engine = scanned(root)
+    engine.handle("check", {"ids": ["p1", "fold-parts"], "checked": True})
+    engine.start_run()
+    task = engine.journal.next_task(engine.plan)
+    engine.journal.start(task)
+    engine.journal.db.execute("UPDATE tasks SET step = NULL, started = 0")  # as 0.5.0 left it
+    engine.journal.db.commit()
+    folder = os.path.join(root, task["rel_folder"])
+    os.makedirs(folder, exist_ok=True)
+    open(os.path.join(folder, task["export_name"] + ".f3d"), "w").close()
+    with open(os.path.join(root, ".fusion-lifeboat", "status.json"), "w") as f:
+        json.dump({"current": {"step": "STEP"}}, f)
+    engine.journal.close()
+    after = new_engine(root)
+    row = after.journal.db.execute(
+        "SELECT state, done, dropped FROM tasks WHERE file_id = ? AND version = ?",
+        (task["file_id"], task["version"]),
+    ).fetchone()
+    assert (row["state"], json.loads(row["done"])) == ("done", ["f3d"])
+    assert "step" in json.loads(row["dropped"])
+    assert [p["kind"] for p in after.journal.problems(after.plan)] == ["partial"]

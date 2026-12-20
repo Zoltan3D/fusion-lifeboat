@@ -50,6 +50,22 @@ CREATE INDEX IF NOT EXISTS tasks_plan_state ON tasks (plan, state);
 
 STATES = ("todo", "in_progress", "done", "failed", "quarantined", "skipped")
 JOURNAL_FILE = "journal.sqlite"
+# Columns added after the first release, created on journals that lack them:
+#   step       format being written right now ('open' while opening): tells after a crash
+#              what Fusion was doing
+#   dropped    formats given up because Fusion stopped while writing them; the rest is kept
+#   user_skip  1 = you chose Skip: never exported again, not listed as a problem
+MIGRATIONS = (
+    ("step", "TEXT"),
+    ("dropped", "TEXT DEFAULT '[]'"),
+    ("user_skip", "INTEGER DEFAULT 0"),
+)
+FORMAT_NAMES = {"f3d": "Fusion archive", "step": "STEP", "dxf": "sketch DXF", "pdf": "PDF",
+                "dwg": "DWG", "orig": "download"}  # fmt: skip
+
+
+def format_names(keys):
+    return ", ".join(FORMAT_NAMES.get(k, k) for k in keys)
 
 
 class Journal:
@@ -60,6 +76,10 @@ class Journal:
         self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA synchronous = FULL")
         self.db.executescript(SCHEMA)
+        have = {r["name"] for r in self.db.execute("PRAGMA table_info(tasks)")}
+        for name, kind in MIGRATIONS:
+            if name not in have:
+                self.db.execute(f"ALTER TABLE tasks ADD COLUMN {name} {kind}")
         self.db.commit()
 
     def close(self):
@@ -308,13 +328,16 @@ class Journal:
             )
             return
         done = json.loads(row["done"] or "[]")
+        dropped = set(json.loads(row["dropped"] or "[]"))
         if row["rel_folder"] != folder or row["export_name"] != name:
             done = []  # the file moves: write it again at its new place
         if exists:
             done = [k for k in done if exists(folder, name, k)]
         state = row["state"]
-        if set(keys) <= set(done):
-            state = "done"
+        if row["user_skip"] and not done:
+            state = "skipped"  # you chose Skip: stays skipped
+        elif set(keys) - dropped <= set(done):
+            state = "done"  # also when Fusion stopped on a format: that one is given up
         elif state not in ("quarantined", "failed"):
             # Failed and quarantined files are NOT retried by a new run: one corrupt design
             # made Fusion grow by 18 GB on every attempt. Only "Retry" brings them back.
@@ -339,9 +362,27 @@ class Journal:
         quarantined = []
         for row in rows:
             crashes = row["crashes"] + 1
+            done = json.loads(row["done"] or "[]")
+            step = row["step"]
+            if done and step and step != "open":
+                # Fusion stopped (or was closed) while writing one format, after others were
+                # written: keep those, give up the rest, go on with the next file. Opening
+                # it again would most likely hang in the same place.
+                dropped = sorted(set(json.loads(row["wanted"] or "[]")) - set(done))
+                error = (
+                    f"Fusion stopped while writing {format_names([step])}. Kept: "
+                    f"{format_names(done)}. Not written: {format_names(dropped)}."
+                )
+                self.db.execute(
+                    "UPDATE tasks SET crashes = ?, state = 'done', dropped = ?, error = ?,"
+                    " step = NULL WHERE file_id = ? AND version = ?",
+                    (crashes, json.dumps(dropped), error, row["file_id"], row["version"]),
+                )
+                quarantined.append(dict(row) | {"crashes": crashes, "partial": error})
+                continue
             state = "quarantined" if crashes >= max_crashes else "todo"
             self.db.execute(
-                "UPDATE tasks SET crashes = ?, state = ?, error = ? WHERE file_id = ?"
+                "UPDATE tasks SET crashes = ?, state = ?, error = ?, step = NULL WHERE file_id = ?"
                 " AND version = ?",
                 (crashes, state, f"Fusion stopped during this file ({crashes}x)",
                  row["file_id"], row["version"]),
@@ -364,40 +405,105 @@ class Journal:
     def start(self, task):
         """Mark a task in progress and commit before Fusion touches the document."""
         self.db.execute(
-            "UPDATE tasks SET state = 'in_progress', started = ? WHERE file_id = ? AND version = ?",
+            "UPDATE tasks SET state = 'in_progress', step = 'open', started = ? WHERE file_id = ?"
+            " AND version = ?",
             (time.time(), task["file_id"], task["version"]),
+        )
+        self.db.commit()
+
+    def _done(self, task, written):
+        """What is written for a task: the journal's own record (progress() may have added
+        to it during the export) plus `written`."""
+        row = self.db.execute(
+            "SELECT done FROM tasks WHERE file_id = ? AND version = ?",
+            (task["file_id"], task["version"]),
+        ).fetchone()
+        recorded = json.loads((row["done"] if row else None) or task.get("done") or "[]")
+        return sorted(set(recorded) | set(written))
+
+    def in_progress(self):
+        return [dict(r) for r in self.db.execute("SELECT * FROM tasks WHERE state = 'in_progress'")]
+
+    def progress(self, task, written, step):
+        """During an export: `written` formats are on disk, `step` is being written now.
+        Committed, so a crash in the middle of a format keeps the ones before it."""
+        self.db.execute(
+            "UPDATE tasks SET done = ?, step = ? WHERE file_id = ? AND version = ?",
+            (json.dumps(self._done(task, written)), step, task["file_id"], task["version"]),
         )
         self.db.commit()
 
     def finish(self, task, written):
         now = time.time()
-        done = sorted(set(json.loads(task.get("done") or "[]")) | set(written))
+        done = self._done(task, written)
         started = task.get("started") or now
         self.db.execute(
-            "UPDATE tasks SET state = 'done', done = ?, finished = ?, seconds = ?, error = NULL"
-            " WHERE file_id = ? AND version = ?",
+            "UPDATE tasks SET state = 'done', done = ?, finished = ?, seconds = ?, error = NULL,"
+            " step = NULL WHERE file_id = ? AND version = ?",
             (json.dumps(done), now, now - started, task["file_id"], task["version"]),
         )
         self.db.commit()
 
     def fail(self, task, error, written=()):
         now = time.time()
-        done = sorted(set(json.loads(task.get("done") or "[]")) | set(written))
+        done = self._done(task, written)
         started = task.get("started") or now
         self.db.execute(
             "UPDATE tasks SET state = 'failed', failures = failures + 1, error = ?, done = ?,"
-            " finished = ?, seconds = ? WHERE file_id = ? AND version = ?",
+            " finished = ?, seconds = ?, step = NULL WHERE file_id = ? AND version = ?",
             (str(error)[:2000], json.dumps(done), now, now - started, task["file_id"],
              task["version"]),
         )  # fmt: skip
         self.db.commit()
 
-    def retry(self, plan, states=("failed", "quarantined")):
-        """Put failed or quarantined tasks of a plan back to todo (crash count reset)."""
-        marks = ",".join("?" for _ in states)
+    PARTIAL = "state = 'done' AND dropped IS NOT NULL AND dropped != '[]'"
+
+    def _where_keys(self, keys):
+        """SQL and parameters for a list of (file_id, version), or all when keys is None."""
+        if keys is None:
+            return "1", ()
+        if not keys:
+            return "0", ()
+        parts = " OR ".join("(file_id = ? AND version = ?)" for _ in keys)
+        return f"({parts})", tuple(v for k in keys for v in (k[0], int(k[1])))
+
+    def retry(self, plan, keys=None):
+        """Back to todo: failed and quarantined tasks (crash count reset), and partial ones
+        (formats given up after Fusion stopped: they are tried again). keys = only these
+        (file_id, version); None = all. Files you skipped are left alone."""
+        where, params = self._where_keys(keys)
         self.db.execute(
-            f"UPDATE tasks SET state = 'todo', crashes = 0 WHERE plan = ? AND state IN ({marks})",
-            (plan, *states),
+            "UPDATE tasks SET state = 'todo', crashes = 0, dropped = '[]' WHERE plan = ?"
+            f" AND user_skip = 0 AND (state IN ('failed', 'quarantined') OR ({self.PARTIAL}))"
+            f" AND {where}",
+            (plan, *params),
+        )
+        self.db.commit()
+
+    def skip(self, keys):
+        """You chose Skip: never exported again, and not listed as a problem. What is already
+        written stays (and counts as done)."""
+        where, params = self._where_keys(keys)
+        for row in self.db.execute(f"SELECT * FROM tasks WHERE {where}", params).fetchall():
+            done = json.loads(row["done"] or "[]")
+            wanted = json.loads(row["wanted"] or "[]")
+            self.db.execute(
+                "UPDATE tasks SET user_skip = 1, state = ?, dropped = ?, step = NULL"
+                " WHERE file_id = ? AND version = ?",
+                (
+                    "done" if done else "skipped", json.dumps(sorted(set(wanted) - set(done))),
+                    row["file_id"], row["version"],
+                ),
+            )  # fmt: skip
+        self.db.commit()
+
+    def unskip(self, keys):
+        """Undo Skip: the file is exported again by the next Start (or Resume)."""
+        where, params = self._where_keys(keys)
+        self.db.execute(
+            "UPDATE tasks SET user_skip = 0, crashes = 0, dropped = '[]', state = 'todo'"
+            f" WHERE user_skip = 1 AND {where}",
+            params,
         )
         self.db.commit()
 
@@ -420,15 +526,27 @@ class Journal:
         return row["s"] if row and row["s"] else None
 
     def problems(self, plan, limit=200):
-        return [
-            dict(r)
-            for r in self.db.execute(
-                "SELECT file_id, version, rel_folder, export_name, ext, state, crashes,"
-                " failures, error FROM tasks WHERE plan = ? AND state IN ('failed',"
-                " 'quarantined') ORDER BY ord LIMIT ?",
-                (plan, limit),
-            )
-        ]
+        """Failed, quarantined and partial files (kind 'partial': Fusion stopped on one
+        format, the others are kept), then the ones you skipped (kind 'skipped')."""
+        result = []
+        for r in self.db.execute(
+            "SELECT file_id, version, rel_folder, export_name, ext, state, crashes, failures,"
+            " error, done, dropped, user_skip FROM tasks WHERE plan = ? AND ("
+            f" (user_skip = 0 AND (state IN ('failed', 'quarantined') OR ({self.PARTIAL})))"
+            " OR user_skip = 1) ORDER BY user_skip, ord LIMIT ?",
+            (plan, limit),
+        ):
+            p = dict(r)
+            if p.pop("user_skip"):
+                p["kind"] = "skipped"
+                kept = json.loads(p["done"] or "[]")
+                p["error"] = "Skipped by you." + (f" Kept: {format_names(kept)}." if kept else "")
+            elif p["state"] == "done":
+                p["kind"] = "partial"
+            else:
+                p["kind"] = p["state"]
+            result.append(p)
+        return result
 
     def preview_targets(self):
         """[{file_id, rel_folder, export_name}] for every design or drawing whose latest

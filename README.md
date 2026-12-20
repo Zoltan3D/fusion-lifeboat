@@ -94,7 +94,11 @@ If Fusion crashes, restart it: about 20 seconds later the panel opens with a 60 
 then the backup continues (setting *Resume a running backup when Fusion starts again*).
 **Don't resume** cancels it from the panel; Fusion stays usable during the countdown. If Fusion
 stops twice in a row right after resuming, automatic resume waits for you. A file that crashes Fusion twice is put in
-quarantine and the backup goes on; *Retry these* tries quarantined and failed files again.
+quarantine and the backup goes on. If Fusion hangs while writing one format (a STEP that never
+ends) and you close it in the Task Manager, what was already written for that file is kept,
+that format is given up and the backup goes on with the next file (*partial*). The problems
+list has **Retry** and **Skip** for each file; *Retry all* retries every one except the files
+you skipped.
 Closing Fusion during a backup also resumes it next time; press **Stop** first if you do not
 want that.
 

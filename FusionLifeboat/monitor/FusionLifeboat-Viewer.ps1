@@ -347,6 +347,11 @@ function Update-Window {
     } elseif ($working -and $null -ne $age -and $age -gt $BusyWarnSeconds) {
         $d = "Normal for big designs: Fusion and its panel freeze until the export is done."
         if ($null -ne $cpu -and $cpu -gt 0) { $d = "Fusion is using the processor ($cpu %): it is working, not dead. " + $d }
+        $stepNow = ""
+        if ($st.current -and $st.current.step) { $stepNow = [string]$st.current.step }
+        if ($age -gt 600 -and $stepNow -and $stepNow -ne "opening") {
+            $d = "If it never ends, closing Fusion in the Task Manager is safe: what is written is kept, " + $stepNow + " is given up for this file, and the backup goes on after Fusion restarts."
+        }
         Set-Banner $amber ("Fusion is busy for " + (Format-Duration $age)) $d
     } elseif ($phase -eq "running") {
         Set-Banner $blue ("Backing up  " + $finished + " / " + $total) ([string]$st.message)

@@ -217,10 +217,12 @@
     <div class="log" id="recent"></div>
   </details>
   <details id="problemsBox" style="margin-top:6px">
-    <summary>Failed and quarantined files (<span id="problemCount">0</span>)</summary>
+    <summary>Problems: failed, quarantined, partial (<span id="problemCount">0</span>)</summary>
     <div class="row" style="margin:4px 0">
-      <span class="muted small grow">Quarantined = Fusion stopped while exporting it.</span>
-      <button id="btnRetry">Retry these</button>
+      <span class="muted small grow">Quarantined = Fusion stopped while opening it. Partial =
+        Fusion stopped (or you closed it) while writing one format: the others are kept.
+        Skip = never export it again; Undo brings it back.</span>
+      <button id="btnRetry">Retry all</button>
     </div>
     <table id="problems"></table>
   </details>
@@ -776,13 +778,27 @@ function renderStatus() {
     : '<tr><td class="muted">No measurement yet (Windows only).</td></tr>';
 
   const probs = s.problems || [];
-  if (probs.length && !Number($("problemCount").textContent)) $("problemsBox").open = true;
-  $("problemCount").textContent = probs.length;
-  $("btnRetry").disabled = !probs.length || busy;
-  $("problems").innerHTML = probs.map((p) =>
-    `<tr><td>${p.state === "quarantined" ? "⚠" : "✗"}</td><td>${esc(p.rel_folder)}/` +
-    `${esc(p.export_name)}.${esc(p.ext)} <span class="muted">v${p.version}</span><br>` +
-    `<span class="muted">${esc(p.error || "")}</span></td></tr>`).join("");
+  const open = probs.filter((p) => p.kind !== "skipped");
+  if (open.length && !Number($("problemCount").textContent)) $("problemsBox").open = true;
+  $("problemCount").textContent = open.length;
+  $("btnRetry").disabled = !open.length || busy;
+  const icon = { quarantined: "⚠", partial: "◐", skipped: "⤼", failed: "✗" };
+  $("problems").innerHTML = probs.map((p) => {
+    const key = esc(JSON.stringify([p.file_id, p.version]));
+    const buttons = p.kind === "skipped"
+      ? `<button data-act="unskip" data-key="${key}">Undo skip</button>`
+      : `<button data-act="retry" data-key="${key}">Retry</button> ` +
+        `<button data-act="skip" data-key="${key}">Skip</button>`;
+    return `<tr class="${p.kind === "skipped" ? "muted" : ""}"><td>${icon[p.kind] || "✗"}</td>` +
+      `<td>${esc(p.rel_folder)}/${esc(p.export_name)}.${esc(p.ext)} ` +
+      `<span class="muted">v${p.version}</span><br>` +
+      `<span class="muted">${esc(p.error || "")}</span></td>` +
+      `<td style="white-space:nowrap">${buttons}</td></tr>`;
+  }).join("");
+  for (const b of $("problems").querySelectorAll("button")) {
+    b.disabled = busy;
+    b.onclick = () => send(b.dataset.act, { keys: [JSON.parse(b.dataset.key)] });
+  }
   renderBanner();
 }
 

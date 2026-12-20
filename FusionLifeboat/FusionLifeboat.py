@@ -73,6 +73,8 @@ UPDATE_EVENT_ID = "xtremepowerFusionLifeboatUpdate"
 PALETTE_ID = "xtremepowerFusionLifeboatPalette"
 PALETTE_HTML = os.path.join(ADDIN_DIR, "palette.html")
 MONITOR_DIR = os.path.join(ADDIN_DIR, "monitor")
+STEP_KEYS = {"Fusion archive": "f3d", "STEP": "step", "sketch DXF": "dxf", "PDF": "pdf",
+             "DWG": "dwg"}  # fmt: skip  # export step shown -> format key in the journal
 VIEWER_NAME = "FusionLifeboat-Viewer.ps1"
 MONITOR_SCRIPT = os.path.join(MONITOR_DIR, VIEWER_NAME)  # the window: backup + catalog tabs
 VIEWER_DIR = "viewer"  # copy of the viewer in <backup>/.fusion-lifeboat/, usable without Fusion
@@ -428,6 +430,8 @@ class Engine:
         self.ready = False  # the panel's page has loaded
         self.recent = []
         self.current = None
+        self.current_task = None  # the journal row being exported
+        self.step_written, self.step_key = [], None
         self.run_started = None
         self.scan_started = None
         self.outcome = None  # last finished inventory or backup, shown until the next one
@@ -472,14 +476,48 @@ class Engine:
             self.journal.close()
         self.root = root
         self.journal = Journal(meta_path(root, JOURNAL_FILE))
+        self.adopt_last_step(root)
         for q in self.journal.recover(self.settings()["max_crashes"]):
             what = os.path.join(q["rel_folder"], q["export_name"])
-            self.log("QUARANTINE", what, f"v{q['version']}: Fusion stopped {q['crashes']}x here")
+            if q.get("partial"):
+                self.log("PARTIAL", what, f"v{q['version']}: {q['partial']}")
+            else:
+                self.log(
+                    "QUARANTINE", what, f"v{q['version']}: Fusion stopped {q['crashes']}x here"
+                )
         run = self.journal.get("run") or {}
         self.plan = run.get("plan")
         self.outcome = self.journal.get("outcome")
         self.save(root=root)
         self.install_viewer()
+
+    def adopt_last_step(self, root):
+        """Fusion Lifeboat 0.5.0 and older recorded formats only once a whole file was done.
+        If Fusion died (or was closed) under such a version, the last status.json still says
+        which format it was writing; the formats before it are taken as written when their
+        file on disk is newer than the start of that export."""
+        try:
+            with open(meta_path(root, lbstatus.STATUS_FILE), encoding="utf-8") as f:
+                current = (json.load(f) or {}).get("current") or {}
+        except (OSError, ValueError):
+            return
+        key = STEP_KEYS.get(current.get("step"))
+        rows = [r for r in self.journal.in_progress() if not r["step"]]
+        if not key or len(rows) != 1:
+            return
+        row = rows[0]
+        wanted = json.loads(row["wanted"] or "[]")
+        order = list(STEP_KEYS.values())  # the order export_design/export_drawing write in
+        folder = os.path.join(root, row["rel_folder"])
+        base = os.path.join(folder, row["export_name"])
+        before = []
+        for k in order[: order.index(key)]:
+            paths = [base + ".f3d", base + ".f3z"] if k == "f3d" else [f"{base}.{k}"]
+            fresh = [p for p in paths if os.path.exists(p)
+                     and os.path.getmtime(p) >= (row["started"] or 0) - 5]  # fmt: skip
+            if k in wanted and fresh:
+                before.append(k)
+        self.journal.progress(row, before, key)
 
     def reorganize(self, automatic=False):
         """Move already exported files to where the layout now puts them (e.g. a new cloud
@@ -1043,6 +1081,8 @@ class Engine:
         }
         self.journal.start(task)  # committed before Fusion touches the document
         task["started"] = time.time()
+        self.current_task = task  # step() records each format as it is written
+        self.step_written, self.step_key = [], None
         self.message = f"Opening {label}"
         self.publish()
         adsk.doEvents()
@@ -1106,6 +1146,7 @@ class Engine:
         finally:
             data_file = None
             self.current = None
+            self.current_task = None
             gc.collect()  # drop Python's references to the closed document now
             adsk.doEvents()
             self.trace.segment("close")
@@ -1131,6 +1172,19 @@ class Engine:
         self.schedule(float(self.settings()["pause"]))
 
     def step(self, label, step):
+        """A new export step starts, so the one before it is written. Both are committed to
+        the journal: if Fusion dies during this step, what is already written is kept and
+        this step is given up, instead of hanging on it again."""
+        key = STEP_KEYS.get(step)
+        task = getattr(self, "current_task", None)
+        if task and key and self.journal:
+            if self.step_key and self.step_key not in self.step_written:
+                self.step_written.append(self.step_key)
+            self.step_key = key
+            try:
+                self.journal.progress(task, self.step_written, key)
+            except Exception:
+                self.log("WARN", label, "journal: " + last_line())
         if self.current:
             self.current["step"] = step
         self.message = f"{label}: writing {step}"
@@ -1143,13 +1197,16 @@ class Engine:
         self.save(active_root=None)
         self.mode = "idle"
         took = lbstatus.format_elapsed(time.time() - (self.run_started or time.time()))
-        problems = counts["failed"] + counts["quarantined"]
+        partial = sum(1 for p in self.journal.problems(self.plan) if p["kind"] == "partial")
+        problems = counts["failed"] + counts["quarantined"] + partial
         text = (
             f"Backup finished in {took}: {counts['done']} saved, {counts['failed']} failed, "
             f"{counts['quarantined']} in quarantine."
         )
+        if partial:
+            text += f" {partial} saved only in part (Fusion stopped on one format)."
         if problems:
-            text += " See the list of failed files below, then Retry."
+            text += " See the list of problems below: Retry or Skip each."
         self.outcome = {"kind": "run", "ok": not problems, "text": text,
                         "time": time.strftime("%H:%M")}  # fmt: skip
         self.journal.set("outcome", self.outcome)
@@ -1160,12 +1217,26 @@ class Engine:
         if self.previews.pending:
             self.schedule(1.0)
 
-    def retry(self):
+    def retry(self, keys=None):
+        """keys: [[file_id, version], ...] for some files; None = every problem listed."""
         self.need_root()
         if not self.plan:
             raise UserError("No backup to retry yet.")
-        self.journal.retry(self.plan)
-        self.log("RUN", "retry failed and quarantined")
+        self.journal.retry(self.plan, keys)
+        self.log("RUN", "retry " + ("all problems" if keys is None else f"{len(keys)} file(s)"))
+        self.publish()
+
+    def skip(self, keys, undo=False):
+        """Skip: never export these file versions again (what is written stays). Undo puts
+        them back for the next Start or Resume."""
+        self.need_root()
+        if self.mode in ("running", "scanning", "previews"):
+            raise UserError("Pause first.")
+        if undo:
+            self.journal.unskip(keys)
+        else:
+            self.journal.skip(keys)
+        self.log("RUN", ("unskip " if undo else "skip ") + f"{len(keys)} file(s)")
         self.publish()
 
     # --- reporting ----------------------------------------------------------------
@@ -1368,7 +1439,9 @@ class Engine:
         elif action == "stop":
             self.stop_run()
         elif action == "retry":
-            self.retry()
+            self.retry(data.get("keys"))
+        elif action in ("skip", "unskip"):
+            self.skip(data.get("keys") or [], undo=action == "unskip")
         else:
             return {}
         return {"ok": True, "mode": self.mode, "message": self.message}
