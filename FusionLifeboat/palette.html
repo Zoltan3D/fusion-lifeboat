@@ -800,7 +800,7 @@ function renderStatus() {
       : `<button data-act="retry" data-key="${key}">Retry</button> ` +
         `<button data-act="skip" data-key="${key}">Skip</button>`;
     return `<tr class="${p.kind === "skipped" ? "muted" : ""}"><td>${icon[p.kind] || "✗"}</td>` +
-      `<td>${esc(p.rel_folder)}/${esc(p.export_name)}.${esc(p.ext)} ` +
+      `<td>${esc(p.rel_folder)}\\${esc(p.export_name)}.${esc(p.ext)} ` +
       `<span class="muted">v${p.version}</span><br>` +
       `<span class="muted">${esc(p.error || "")}</span></td>` +
       `<td style="white-space:nowrap">${buttons}</td></tr>`;

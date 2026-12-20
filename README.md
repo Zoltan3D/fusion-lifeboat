@@ -1,40 +1,105 @@
 # Fusion Lifeboat
 
-**Reliable bulk backup for Autodesk Fusion.** Export every design you have in the cloud to your
-own disk (Fusion archive, STEP, sketch DXF, drawing PDF) and keep a copy that does not depend on
-your Autodesk account.
+**Back up every Autodesk Fusion design you own to your own disk, and keep a copy that does
+not depend on your Autodesk account.** Fusion archive (`.f3d`), STEP, sketch DXF, drawing
+PDF, previews, and a catalog you can browse without Fusion.
 
-> **Status: pre-alpha (phase 1, untested in Fusion).** The inventory, selection, journal,
-> quarantine and resume are written and tested against a simulated Fusion, not yet on a real
-> account. See [docs/TESTING.md](docs/TESTING.md) and [docs/PLAN.md](docs/PLAN.md).
+Free and open source (GPL-3.0). **Not affiliated with, endorsed by or supported by Autodesk.**
+Autodesk and Fusion are trademarks of Autodesk, Inc.
 
-> Fusion Lifeboat is an independent project. It is **not affiliated with, endorsed by or
-> supported by Autodesk**. Autodesk and Fusion are trademarks of Autodesk, Inc.
+<p align="center"><img src="docs/images/panel-backup.png" width="420" alt="The Fusion Lifeboat panel during a backup"></p>
 
-## Why another exporter?
+> **Status: beta.** Windows only for now. Used for real on an account with more than 1,000
+> designs. Read [Before you start](#before-you-start) once: during a backup Fusion looks frozen,
+> and that is normal.
 
-Existing bulk exporters run the whole export in one long loop inside Fusion. On large accounts
-Fusion slows down, freezes or crashes after a while, and you are left guessing what was saved.
-Fusion Lifeboat is built around one goal: **an export that can run for days and always tells you
-where it is.**
+## Why?
 
-Planned (see [docs/PLAN.md](docs/PLAN.md)):
+Your designs live in Autodesk's cloud. If your subscription ends, your licence changes or your
+account is closed, you can lose access to years of work. Fusion can export designs one by one;
+Fusion Lifeboat exports **all of them**, in the folder tree you know, and keeps going for hours
+without you watching:
 
 - **Inventory first**: every hub, project and folder with its number of designs and versions,
-  before anything is exported.
-- **Selection**: tick the projects and folders to back up; choose per project whether to export
-  the latest version, the last *N* versions or all of them.
-- **Your folder tree, kept**: `<hub>/<project>/<folders>/<design>`, exactly as in the Data Panel.
-- **One file at a time**: open, export, close, release memory, pause, hand control back to
-  Fusion, next file.
-- **Crash-proof journal**: every file is *to do*, *in progress*, *done*, *failed* or
-  *quarantined*. A file that crashes Fusion twice is set aside and the export goes on.
-- **Progress you can read even when Fusion is down**: a `status.json` updated after every file.
-- **Supervisor (Windows)**: restarts the right Fusion (standard or Insider) after a crash, a
-  freeze or when memory grows too large, and pauses when the disk fills up.
-- Later: design history (timeline) as JSON, for rebuilding designs in other CAD software.
+  before anything is exported. Tick what you want; choose per project how many versions to keep.
+- **One file at a time**: open in the background, export, close, release memory, next file.
+  What is done stays done; running it again only exports what is new.
+- **Survives Fusion crashes**: a journal knows the state of every file. After a crash the
+  backup resumes by itself; a file that crashes Fusion twice is set aside, and if Fusion hangs
+  on one format the others are kept.
+- **Watches your PC**: pauses when Fusion uses too much memory or a disk runs low, and tells you
+  what to do.
+- **Follow it from outside Fusion**: a small window keeps showing the progress while Fusion is
+  busy, and its catalog shows your backup as a grid of previews.
 
-## Formats
+## Install
+
+1. Download **`FusionLifeboat-x.y.z.zip`** from the
+   [latest release](https://github.com/xTremePower/fusion-lifeboat/releases/latest) (not the
+   green "Code > Download ZIP" button: that one adds an extra folder level).
+2. Unzip it. You get a folder named **`FusionLifeboat`**.
+3. Move that folder into Fusion's add-in folder. Paste this in the Explorer address bar:
+   `%APPDATA%\Autodesk\Autodesk Fusion 360\API\AddIns`
+4. In Fusion: **Utilities > Add-Ins > Scripts and Add-Ins**, tab **Add-Ins**, select
+   **FusionLifeboat**, click **Run** (tick *Run on Startup* to have it every time).
+
+The **Fusion Lifeboat** button is then in **Utilities > Add-Ins** and opens the panel.
+
+**Update:** the add-in tells you when a new version is out and can install it itself. By hand:
+replace the `FusionLifeboat` folder, then stop and run the add-in again (or restart Fusion).
+Your settings and backups are kept.
+
+Requirements: Windows 10 or 11, a current Fusion (standard or Insider), and enough free disk
+space on the backup disk.
+
+## Before you start
+
+- **Fusion will look frozen** for seconds or minutes at a time while it opens and exports a big
+  design: its window and the panel stop moving, Windows may say "Not responding". It is
+  working. The **Fusion Lifeboat window** (outside Fusion) keeps showing what it is doing and
+  whether Fusion still uses the processor.
+- **Don't work in Fusion during a backup**; your other programs stay usable.
+- **Fusion's memory grows** with every design it opens and only a restart gives it back. The
+  backup stops between two files and asks you to restart Fusion when it gets too high, then
+  continues by itself.
+- Your designs in the cloud are **never changed**: every design is closed without saving.
+
+## Use
+
+1. **Target folder**: where the backup goes (a local disk with plenty of space).
+2. **Take inventory**: lists every hub, project and folder with its number of designs,
+   drawings and versions. Nothing is opened or downloaded.
+3. **Tick** what to back up. Choose how many versions to keep for all projects (*latest only*,
+   *last N*, *all*), and override it per project in the tree.
+
+   <img src="docs/images/panel-selection.png" width="420" alt="Selection tree with versions per project">
+
+4. **What to write**: *Complete backup* (archive, STEP, sketches, drawing PDF, uploaded files)
+   or your own choice of formats.
+5. **Start backup**. Pause, Resume and Stop stay at the top of the panel. The panel size
+   buttons **S M L XL** make it bigger.
+
+When it is done, the **Problems** list shows the files that could not be saved, with **Retry**
+and **Skip** for each:
+
+<img src="docs/images/panel-problems.png" width="420" alt="Problems list with Retry and Skip">
+
+- **Failed**: Fusion reported an error (often a damaged design). *Retry* later, or open it in
+  Fusion to check it.
+- **Quarantined**: Fusion crashed twice while opening it; it was set aside so the backup could
+  go on.
+- **Partial**: Fusion stopped (or you closed it) while writing one format, for example a STEP
+  that never ends. The formats already written are kept.
+- **Skip**: never export it again; *Undo skip* brings it back.
+
+### If Fusion crashes or hangs
+
+Restart Fusion: about 20 seconds later the panel opens with a 60 s countdown, then the backup
+continues (**Don't resume** cancels it). If one design keeps Fusion busy for very long (the
+window says so after 10 minutes) and its memory keeps growing, closing Fusion in the Task
+Manager is safe: what is written is kept and the backup goes on with the next file.
+
+## What you get
 
 Every design and drawing gets a folder of its own, in the same tree as the Data Panel:
 
@@ -62,54 +127,16 @@ Every design and drawing gets a folder of its own, in the same tree as the Data 
 A `.f3d`/`.f3z` keeps everything but only opens in Fusion (any license, including the free
 personal one). A STEP opens everywhere but has no history. Keep both.
 
-## Install (developers, current state)
+## Outside Fusion: the Fusion Lifeboat window
 
-1. Copy the `FusionLifeboat` folder into Fusion's add-in folder:
-   `%APPDATA%\Autodesk\Autodesk Fusion 360\API\AddIns\`
-2. In Fusion: **Utilities > Add-Ins > Scripts and Add-Ins**, tab **Add-Ins**, select
-   **FusionLifeboat**, click **Run**.
-
-The **Fusion Lifeboat** button then sits in **Utilities > Add-Ins** and opens the panel.
-
-## Use
-
-1. **Target folder**: where the backup goes (a local disk with plenty of space).
-2. **Take inventory**: lists every hub, project and folder with its number of designs,
-   drawings and versions. Nothing is opened or downloaded.
-3. **Tick** what to back up. Choose how many versions to keep for all projects (latest only,
-   last N, all), and override it per project in the tree.
-4. **What to write**: a profile (complete backup by default) or your own formats.
-5. **Start backup** and follow it in the panel: progress, time left, current file, failures
-   and quarantined files. Pause, Resume and Stop at any time.
-
-What is done stays done: running the backup again only exports what is new or missing.
-
-Fusion's memory grows with every design it opens and only a restart gives it back; on the
-first full backup it filled a 64 GB PC after about 100 designs. So the backup watches it:
-above a limit (default 40 % of the PC's RAM) it stops between two files and asks you to
-restart Fusion (File > Exit, then start it), and continues by itself afterwards. It also
-pauses when the backup disk or the Windows disk runs low on space.
-
-If Fusion crashes, restart it: about 20 seconds later the panel opens with a 60 s countdown,
-then the backup continues (setting *Resume a running backup when Fusion starts again*).
-**Don't resume** cancels it from the panel; Fusion stays usable during the countdown. If Fusion
-stops twice in a row right after resuming, automatic resume waits for you. A file that crashes Fusion twice is put in
-quarantine and the backup goes on. If Fusion hangs while writing one format (a STEP that never
-ends) and you close it in the Task Manager, what was already written for that file is kept,
-that format is given up and the backup goes on with the next file (*partial*). The problems
-list has **Retry** and **Skip** for each file; *Retry all* retries every one except the files
-you skipped.
-Closing Fusion during a backup also resumes it next time; press **Stop** first if you do not
-want that.
-
-### Follow it from outside Fusion
+### Backup tab
 
 While Fusion exports a big design it freezes, panel included. The **Fusion Lifeboat window**
 opens next to Fusion when the backup starts (or with **Monitor**): it runs outside Fusion and
 its *Backup* tab keeps showing the current file, for how long, whether Fusion still uses the
 processor, and the progress. It only reads. See [supervisor/README.md](supervisor/README.md).
 
-### Previews and catalog (also without Fusion)
+### Previews and the Catalog tab (also without Fusion)
 
 Each design's folder gets `preview.png`, the picture Fusion shows in its data panel, and
 Windows Explorer shows it as the folder's icon (`folder.ico` + `desktop.ini`, hidden; a
@@ -127,6 +154,10 @@ A copy of the window is kept in every backup (`.fusion-lifeboat/viewer/`) with
 Windows PC, without Fusion, the add-in or an Autodesk account, also after moving the backup
 to another disk.
 
+## Tools and help
+
+<img src="docs/images/panel-tools.png" width="420" alt="Tools section">
+
 ### Something went wrong?
 
 **Report a problem...** in the panel makes a small zip in `.fusion-lifeboat/reports/` and
@@ -136,7 +167,9 @@ counters, memory and disk figures, versions and settings, never your designs or 
 files. With **Hide the names** (default) hub, project, folder and file names, the target
 folder and your Windows user name are replaced by codes.
 
-### Files in `.fusion-lifeboat/` (inside the target folder)
+## Files it writes
+
+In `.fusion-lifeboat/`, inside the target folder:
 
 | File | Purpose |
 |---|---|
@@ -160,6 +193,14 @@ for the pure logic and a simulated Fusion (hubs, projects, documents, crashes) f
 python -m pip install ruff==0.17.3 pytest==9.2.0
 ruff format --check . && ruff check . && pytest
 ```
+
+The screenshots in `docs/images` are the real panel, rendered with made-up data:
+`scripts/screenshots/demo_state.py` runs the engine against a simulated Fusion account and
+`scripts/screenshots/shoot.py` renders `palette.html` (needs Playwright and Chrome).
+
+Bugs and ideas: [open an issue](https://github.com/xTremePower/fusion-lifeboat/issues) (the
+panel's *Tools > Report a problem* fills in the versions for you). See
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Credits
 

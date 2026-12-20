@@ -9,6 +9,27 @@ the change) are credited at the end of their line as `(#N, thanks @handle)`.
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-20
+
+First public release of Fusion Lifeboat, a new add-in built from fusion-export 0.1.1.
+
+- Panel in Fusion: target folder, inventory of every hub, project and folder, selection
+  with checkboxes, versions to keep (latest, last N, all) globally and per project, formats.
+- Backup one file version at a time, designs opened in the background, latest versions
+  first; journal with the state of every file version; one folder per design.
+- Survives crashes: resume after a restart with a countdown, quarantine after two crashes,
+  partial save when Fusion stops on one format; Retry and Skip per file.
+- Guards: pauses or asks to restart Fusion when its memory is too high, pauses when a disk
+  runs low.
+- Fusion Lifeboat window outside Fusion: Backup tab (live progress while Fusion is busy) and
+  Catalog tab (grid of previews); a copy in every backup opens without Fusion.
+- Design previews (`preview.png`) and folder icons in Windows Explorer.
+- Problem reports without names, update check.
+
+See below for the full development history.
+
+## Development history before the first release
+
 ### Changed (the panel got too long)
 
 - **Tools** section, closed by default: *Repair missing previews* (was "Fetch missing

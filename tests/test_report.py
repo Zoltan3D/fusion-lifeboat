@@ -30,7 +30,8 @@ def setup(tmp_path):
     j.fail(t, "RuntimeError: STEP export of 'Load Cell 50kg' returned False")
     (meta / "export-log.txt").write_text(
         "2026-12-19 21:00:00\tOK\tAcme Hub\\Client Project\\Load Cells\\Load Cell 50kg.f3d\t.f3d\n"
-        "2026-12-19 21:00:05\tFAIL\tAcme Hub\\Client Project\\Load Cells\\Load Cell 50kg.f3d\tboom\n",
+        "2026-12-19 21:00:05\tFAIL\t"
+        "Acme Hub\\Client Project\\Load Cells\\Load Cell 50kg.f3d\tboom\n",
         encoding="utf-8",
     )
     status = {
@@ -75,7 +76,9 @@ def test_hidden_names_leave_no_name_anywhere_in_the_report(setup):
 
 def test_the_same_name_always_gets_the_same_code(setup):
     a = report.code_for("file", "Load Cell 50kg")
-    assert a == report.code_for("file", "Load Cell 50kg") != report.code_for("file", "Load Cell 5kg")
+    assert (
+        a == report.code_for("file", "Load Cell 50kg") != report.code_for("file", "Load Cell 5kg")
+    )
     anon = report.Anonymizer([("file", "Load Cell 50kg")])
     line = anon("OK\tA\\Load Cell 50kg.f3d\nFAIL\tA\\Load Cell 50kg.f3d")
     assert line.count(a) == 2

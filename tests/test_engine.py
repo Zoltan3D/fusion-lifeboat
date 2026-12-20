@@ -314,9 +314,7 @@ def test_panel_errors_are_reported_not_raised(env):
 def test_the_panel_gets_a_real_file_url_not_a_windows_path():
     # A bare path made Fusion show "This site can't be reached" (file:///C:/%5CUsers%5C...).
     url = fe.file_url(r"C:\Users\alex\Downloads\fusion-lifeboat-main\FusionLifeboat\palette.html")
-    assert (
-        url == "file:///C:/Users/alex/Downloads/fusion-lifeboat-main/FusionLifeboat/palette.html"
-    )
+    assert url == "file:///C:/Users/alex/Downloads/fusion-lifeboat-main/FusionLifeboat/palette.html"
     assert fe.file_url(r"D:\My Add-ins\palette.html") == "file:///D:/My%20Add-ins/palette.html"
     assert fe.file_url("/Users/z/palette.html") == "file:///Users/z/palette.html"
 
