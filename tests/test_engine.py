@@ -856,3 +856,27 @@ def test_the_panel_opens_only_its_own_links(env, monkeypatch):
     assert opened == ["https://ko-fi.com/zoltan3d"]
     with pytest.raises(fe.UserError):
         engine.handle("open_link", {"link": "https://example.com"})
+
+
+def test_the_language_setting_translates_the_panel_and_messages(env):
+    app, root = env
+    engine = new_engine(root)
+    try:
+        snap = engine.handle("settings", {"language": "de"})
+        assert snap["language"] == "de" and snap["strings"]["Pause"] == "Pause"
+        assert snap["strings"]["Start backup"] == "Sicherung starten"
+        assert snap["profiles"][0][1].startswith("Komplette Sicherung")
+        with pytest.raises(fe.UserError) as e:
+            engine.handle("retry", {})
+        assert "Sicherung" in str(e.value)
+        snap = engine.handle("settings", {"language": "auto"})
+        assert snap["language"] == "en"  # the fake Fusion has no language preference
+    finally:
+        engine.handle("settings", {"language": "auto"})
+
+
+def test_the_viewer_copy_carries_the_translations(env):
+    app, root = env
+    fe.install_viewer(root)
+    folder = os.path.join(root, ".fusion-lifeboat", "viewer", "i18n")
+    assert sorted(os.listdir(folder)) == ["de.json", "es.json", "fr.json", "it.json"]

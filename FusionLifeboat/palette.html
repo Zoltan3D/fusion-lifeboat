@@ -16,6 +16,7 @@
          background: var(--bg); color: var(--text); }
   header { padding: 10px 12px 8px; border-bottom: 1px solid var(--line); background: var(--card); }
   header h1 { margin: 0; font-size: 15px; }
+  header select.lang { padding: 1px 2px; font-size: 11px; max-width: 150px; }
   header button.size { padding: 1px 7px; min-width: 0; font-size: 11px; }
   header .sub { color: var(--muted); font-size: 11px; }
   section { margin: 10px; background: var(--card); border: 1px solid var(--line);
@@ -126,32 +127,35 @@
 <header>
   <div class="row">
     <h1 class="grow">Fusion Lifeboat <span class="small muted" id="hdrVersion"></span></h1>
-    <span class="small muted">Panel size</span>
-    <button class="size" data-size="small" title="Small panel">S</button>
-    <button class="size" data-size="normal" title="Normal panel">M</button>
-    <button class="size" data-size="large" title="Large panel">L</button>
-    <button class="size" data-size="tall" title="Wide and as tall as the screen">XL</button>
+    <select id="lang" data-t-title="Language" class="lang"></select>
+    <span class="small muted" data-t>Panel size</span>
+    <button class="size" data-size="small" data-t-title="Small panel">S</button>
+    <button class="size" data-size="normal" data-t-title="Normal panel">M</button>
+    <button class="size" data-size="large" data-t-title="Large panel">L</button>
+    <button class="size" data-size="tall" data-t-title="Wide and as tall as the screen">XL</button>
   </div>
-  <div class="sub">Back up your Fusion projects to your own disk. Not affiliated with Autodesk.</div>
+  <div class="sub" data-t>Back up your Fusion projects to your own disk. Not affiliated with Autodesk.</div>
 </header>
 
 <div id="banner">
   <div class="icon" id="bIcon">●</div>
   <div class="grow">
-    <div class="title" id="bTitle">Starting…</div>
+    <div class="title" id="bTitle">…</div>
     <div class="detail" id="bDetail"></div>
     <div class="alive" id="bAlive"></div>
     <div class="row" id="bActions" style="display:none;margin-top:6px">
-      <button class="primary" id="bResumeNow">Resume now</button>
-      <button id="bDontResume">Don't resume</button>
+      <button class="primary" id="bResumeNow" data-t>Resume now</button>
+      <button id="bDontResume" data-t>Don't resume</button>
     </div>
     <div class="row controls">
-      <button id="btnStart" class="primary" disabled>Start backup</button>
-      <button id="btnPause" disabled>Pause</button>
+      <button id="btnStart" class="primary" disabled data-t>Start backup</button>
+      <button id="btnPause" disabled data-t>Pause</button>
       <button id="btnResume" disabled>Resume</button>
-      <button id="btnStop" disabled>Stop</button>
-      <button id="btnMonitor" title="A window outside Fusion that keeps showing the progress while Fusion is frozen">Monitor</button>
-      <button id="btnCatalog" title="Browse your backup with the previews. Also opens without Fusion: double-click 'Fusion Lifeboat Viewer.cmd' in the backup folder">Catalog</button>
+      <button id="btnStop" disabled data-t>Stop</button>
+      <button id="btnMonitor" data-t
+        data-t-title="A window outside Fusion that keeps showing the progress while Fusion is frozen">Monitor</button>
+      <button id="btnCatalog" data-t
+        data-t-title="Browse your backup with the previews. Also opens without Fusion: double-click 'Fusion Lifeboat Viewer.cmd' in the backup folder">Catalog</button>
     </div>
     <div class="minibar"><div id="miniBar"></div></div>
   </div>
@@ -160,81 +164,81 @@
 <div id="error"></div>
 
 <section>
-  <h2>1 · Target folder</h2>
+  <h2 data-t>1 · Target folder</h2>
   <div class="row">
-    <div class="grow path" id="root">No folder chosen</div>
-    <button id="btnRoot">Choose…</button>
-    <button id="btnOpen" disabled>Open</button>
+    <div class="grow path" id="root"></div>
+    <button id="btnRoot" data-t>Choose…</button>
+    <button id="btnOpen" disabled data-t>Open</button>
   </div>
 </section>
 
 <section>
-  <h2>2 · Inventory and selection</h2>
+  <h2 data-t>2 · Inventory and selection</h2>
   <div class="row">
-    <button id="btnScan" class="primary" disabled>Take inventory</button>
-    <span class="muted small" id="scanned">Never taken</span>
+    <button id="btnScan" class="primary" disabled data-t>Take inventory</button>
+    <span class="muted small" id="scanned"></span>
   </div>
   <div class="row" style="margin-top:8px">
-    <span>Versions, all projects:</span>
+    <span data-t>Versions, all projects:</span>
     <select id="gMode">
-      <option value="latest">Latest only</option>
-      <option value="last">Last N</option>
-      <option value="all">All versions</option>
+      <option value="latest" data-t>Latest only</option>
+      <option value="last" data-t>Last N</option>
+      <option value="all" data-t>All versions</option>
     </select>
     <input type="number" id="gN" min="1" value="3" style="display:none">
   </div>
   <div class="row" style="margin-top:8px">
-    <input type="text" id="filter" class="grow" placeholder="Filter by name…">
-    <button id="btnAll">All</button>
-    <button id="btnNone">None</button>
-    <button id="btnExpand">Expand</button>
-    <button id="btnCollapse">Collapse</button>
+    <input type="text" id="filter" class="grow" data-t-ph="Filter by name…">
+    <button id="btnAll" data-t>All</button>
+    <button id="btnNone" data-t>None</button>
+    <button id="btnExpand" data-t>Expand</button>
+    <button id="btnCollapse" data-t>Collapse</button>
   </div>
-  <div id="tree"><div class="muted small" style="padding:8px">Take the inventory to see your
-    hubs, projects and folders. Nothing is opened or downloaded.</div></div>
+  <div id="tree"></div>
   <div class="small" id="invSummary" style="margin-top:6px"></div>
   <div class="muted small" id="selSummary" style="margin-top:2px"></div>
 </section>
 
 <section>
-  <h2>3 · What to write</h2>
+  <h2 data-t>3 · What to write</h2>
   <select id="profile" style="width:100%"></select>
   <div class="formats" id="custom" style="display:none;margin-top:6px"></div>
 </section>
 
 <section>
-  <h2>4 · Backup</h2>
-  <div class="small muted">The buttons are in the bar at the top, always visible.</div>
+  <h2 data-t>4 · Backup</h2>
+  <div class="small muted" data-t>The buttons are in the bar at the top, always visible.</div>
   <div class="bar" id="barBox"><div id="bar"></div></div>
   <div class="row small">
-    <span id="progressText" class="grow">No backup started yet.</span>
+    <span id="progressText" class="grow"></span>
     <span id="eta" class="muted"></span>
   </div>
   <div class="stats">
-    <div class="stat ok"><b id="nDone">0</b><span>saved</span></div>
-    <div class="stat"><b id="nTodo">0</b><span>to do</span></div>
-    <div class="stat bad"><b id="nFailed">0</b><span>failed</span></div>
-    <div class="stat warn"><b id="nQuar">0</b><span>quarantine</span></div>
-    <div class="stat"><b id="nTotal">0</b><span>total</span></div>
+    <div class="stat ok"><b id="nDone">0</b><span data-t>saved</span></div>
+    <div class="stat"><b id="nTodo">0</b><span data-t>to do</span></div>
+    <div class="stat bad"><b id="nFailed">0</b><span data-t>failed</span></div>
+    <div class="stat warn"><b id="nQuar">0</b><span data-t>quarantine</span></div>
+    <div class="stat"><b id="nTotal">0</b><span data-t>total</span></div>
   </div>
   <div class="small muted" id="machine"></div>
   <details style="margin-top:6px" id="memBox">
-    <summary>Memory growth by step (this run)</summary>
-    <div class="small muted" style="margin:4px 0">How much Fusion's memory grew during each step,
-      summed over the files of this run. Shows what makes Fusion grow.</div>
+    <summary data-t>Memory growth by step (this run)</summary>
+    <div class="small muted" style="margin:4px 0" data-t>How much Fusion's memory grew during each
+      step, summed over the files of this run. Shows what makes Fusion grow.</div>
     <table id="memTable"></table>
   </details>
   <details style="margin-top:6px">
-    <summary>Recent activity</summary>
+    <summary data-t>Recent activity</summary>
     <div class="log" id="recent"></div>
   </details>
   <details id="problemsBox" style="margin-top:6px">
-    <summary>Problems: failed, quarantined, partial (<span id="problemCount">0</span>)</summary>
+    <summary><span data-t>Problems: failed, quarantined, partial</span>
+      (<span id="problemCount">0</span>)</summary>
     <div class="row" style="margin:4px 0">
-      <span class="muted small grow">Quarantined = Fusion stopped while opening it. Partial =
-        Fusion stopped (or you closed it) while writing one format: the others are kept.
-        Skip = never export it again; Undo brings it back.</span>
-      <button id="btnRetry">Retry all</button>
+      <span class="muted small grow" data-t>Quarantined = Fusion stopped while opening it.
+        Partial = Fusion stopped (or you closed it) while writing one format: the others are
+        kept. Skip = never export it again; Undo brings it back.</span>
+      <button id="btnRetry" data-t>Retry all</button>
     </div>
     <table id="problems"></table>
   </details>
@@ -242,23 +246,23 @@
 
 <section>
   <details id="toolsBox">
-    <summary>Tools</summary>
+    <summary data-t>Tools</summary>
     <div class="row" style="margin-top:8px">
-      <span class="grow small"><b>Repair missing previews</b><br>
-        <span class="muted">Each design's folder gets <b>preview.png</b>, also shown as its
-        folder icon in Windows Explorer and in the <b>Catalog</b>. This fetches the missing
+      <span class="grow small"><b data-t>Repair missing previews</b><br>
+        <span class="muted" data-t>Each design's folder gets <b>preview.png</b>, also shown as
+        its folder icon in Windows Explorer and in the <b>Catalog</b>. This fetches the missing
         ones (deleted, or a backup made before previews existed): pictures only, no design is
         opened, nothing is exported again.</span></span>
-      <button id="btnPreviews" disabled>Repair</button>
+      <button id="btnPreviews" disabled data-t>Repair</button>
     </div>
     <div class="row" style="margin-top:8px">
-      <span class="grow small"><b>Browse the backup without Fusion</b><br>
-        <span class="muted">Double-click <b>Fusion Lifeboat Viewer.cmd</b> in the backup folder:
-        works on any Windows PC, without Fusion or an Autodesk account.</span></span>
+      <span class="grow small"><b data-t>Browse the backup without Fusion</b><br>
+        <span class="muted" data-t>Double-click <b>Fusion Lifeboat Viewer.cmd</b> in the backup
+        folder: works on any Windows PC, without Fusion or an Autodesk account.</span></span>
     </div>
     <div class="row" style="margin-top:8px">
-      <span class="grow small"><b>Something went wrong or looks odd?</b></span>
-      <button id="btnReport">Report a problem…</button>
+      <span class="grow small"><b data-t>Something went wrong or looks odd?</b></span>
+      <button id="btnReport" data-t>Report a problem…</button>
     </div>
     <div class="small" id="reportDone" style="display:none;margin-top:6px"></div>
   </details>
@@ -266,112 +270,164 @@
 
 <section>
   <details>
-    <summary>Settings</summary>
+    <summary data-t>Settings</summary>
     <div class="row" style="margin-top:6px">
-      <label class="grow">Pause between files (seconds)</label>
+      <label class="grow" data-t>Language</label>
+      <select id="lang2"></select>
+    </div>
+    <div class="row">
+      <label class="grow" data-t>Pause between files (seconds)</label>
       <input type="number" id="sPause" min="0" max="60" step="0.5">
     </div>
     <div class="row">
-      <label class="grow">Quarantine a file after this many Fusion crashes</label>
+      <label class="grow" data-t>Quarantine a file after this many Fusion crashes</label>
       <input type="number" id="sCrashes" min="1" max="10">
     </div>
     <div class="row">
-      <label class="grow">Pause after this many failures in a row</label>
+      <label class="grow" data-t>Pause after this many failures in a row</label>
       <input type="number" id="sFailures" min="1" max="100">
     </div>
     <div class="row">
-      <label class="grow">Ask to restart Fusion above this much memory (GB, 0 = automatic: 40 % of
-        the PC's RAM)</label>
+      <label class="grow" data-t>Ask to restart Fusion above this much memory (GB, 0 = automatic:
+        40 % of the PC's RAM)</label>
       <input type="number" id="sMem" min="0" max="1024" step="1">
     </div>
     <div class="row">
-      <label class="grow">Pause when the backup disk or the Windows disk has less free space than
-        (GB)</label>
+      <label class="grow" data-t>Pause when the backup disk or the Windows disk has less free
+        space than (GB)</label>
       <input type="number" id="sDisk" min="0" max="1000" step="1">
     </div>
-    <label><input type="checkbox" id="sHidden"> Open designs in the background (no tab, no 3D
-      display: uses much less memory)</label><br>
-    <label><input type="checkbox" id="sResume"> Resume a running backup when Fusion starts
-      again</label><br>
-    <label><input type="checkbox" id="sWarn"> Show the explanation before a backup starts</label><br>
-    <label><input type="checkbox" id="sMonitor"> Open the monitor window when a backup starts</label><br>
-    <label><input type="checkbox" id="sPreviews"> Save each design's preview (preview.png)</label><br>
-    <label><input type="checkbox" id="sIcons"> Show the preview as the folder icon in Windows
-      Explorer</label>
+    <label><input type="checkbox" id="sHidden"> <span data-t>Open designs in the background (no
+      tab, no 3D display: uses much less memory)</span></label><br>
+    <label><input type="checkbox" id="sResume"> <span data-t>Resume a running backup when Fusion
+      starts again</span></label><br>
+    <label><input type="checkbox" id="sWarn"> <span data-t>Show the explanation before a backup
+      starts</span></label><br>
+    <label><input type="checkbox" id="sMonitor"> <span data-t>Open the Fusion Lifeboat window when
+      a backup starts</span></label><br>
+    <label><input type="checkbox" id="sPreviews"> <span data-t>Save each design's preview
+      (preview.png)</span></label><br>
+    <label><input type="checkbox" id="sIcons"> <span data-t>Show the preview as the folder icon in
+      Windows Explorer</span></label>
   </details>
 </section>
 
 <div id="warnOverlay">
   <div id="warnBox">
-    <h3>⚠ Before the backup starts</h3>
-    <div class="small">Please read this once: it will look like Fusion has crashed. It has not.</div>
+    <h3 data-t>⚠ Before the backup starts</h3>
+    <div class="small" data-t>Please read this once: it will look like Fusion has crashed. It has
+      not.</div>
     <ul class="small">
-      <li><b>Fusion will look frozen</b> for seconds or minutes at a time, every time it opens and
-        exports a design. Its window, menus and this panel (spinner, progress bar) stop moving and
-        Windows may say "Not responding". That is normal: an add-in can only work in Fusion's own
-        thread, and a big design is one long operation.</li>
-      <li><b>Don't use Fusion for anything else</b> during the backup: designs are opened and
-        closed all the time. Your other programs stay usable.</li>
-      <li>Between two files Fusion comes back for a moment: that is when <b>Pause</b> and
+      <li data-t><b>Fusion will look frozen</b> for seconds or minutes at a time, every time it
+        opens and exports a design. Its window, menus and this panel (spinner, progress bar) stop
+        moving and Windows may say "Not responding". That is normal: an add-in can only work in
+        Fusion's own thread, and a big design is one long operation.</li>
+      <li data-t><b>Don't use Fusion for anything else</b> during the backup: designs are opened
+        and closed all the time. Your other programs stay usable.</li>
+      <li data-t>Between two files Fusion comes back for a moment: that is when <b>Pause</b> and
         <b>Stop</b> work. What is saved stays saved.</li>
-      <li>A small window <b>"Fusion Lifeboat monitor"</b> opens next to Fusion. It is part of this
-        add-in (a PowerShell script in its <i>monitor</i> folder, nothing is installed), it only
-        reads the progress, and closing it does not affect the backup. It runs outside Fusion, so
-        it keeps showing the current file, for how long, and whether Fusion is still working
-        (CPU above 0 %) while Fusion is frozen. The <b>Monitor</b> button brings it back.</li>
-      <li>If Fusion's memory or the PC's memory gets too full, or a disk gets too full, the backup
-        stops between two files and tells you what to do.</li>
-      <li>If Fusion crashes, start it again: the panel opens with a 60 s countdown, then the backup
-        continues. <b>Don't resume</b> cancels it.</li>
-      <li>A design that crashes Fusion twice goes to quarantine; the others are not held up.</li>
+      <li data-t>The <b>Fusion Lifeboat window</b> opens next to Fusion. It is part of this add-in
+        (a PowerShell script in its <i>monitor</i> folder, nothing is installed), it only reads
+        the progress, and closing it does not affect the backup. It runs outside Fusion, so it
+        keeps showing the current file, for how long, and whether Fusion is still working (CPU
+        above 0 %) while Fusion is frozen. The <b>Monitor</b> button brings it back.</li>
+      <li data-t>If Fusion's memory or the PC's memory gets too full, or a disk gets too full, the
+        backup stops between two files and tells you what to do.</li>
+      <li data-t>If Fusion crashes, start it again: the panel opens with a 60 s countdown, then
+        the backup continues. <b>Don't resume</b> cancels it.</li>
+      <li data-t>A design that crashes Fusion twice goes to quarantine; the others are not held
+        up.</li>
     </ul>
-    <label class="small"><input type="checkbox" id="warnHide"> Don't show this again</label>
+    <label class="small"><input type="checkbox" id="warnHide"> <span data-t>Don't show this
+      again</span></label>
     <div class="row" style="margin-top:10px;justify-content:flex-end">
-      <button id="warnCancel">Cancel</button>
-      <button class="primary" id="warnGo">Start backup</button>
+      <button id="warnCancel" data-t>Cancel</button>
+      <button class="primary" id="warnGo" data-t>Start backup</button>
     </div>
   </div>
 </div>
 
 <div id="reportOverlay" class="overlay">
   <div class="dialog">
-    <h3>Report a problem</h3>
-    <div class="small">Fusion Lifeboat makes a small zip file on your disk and opens the bug form on
-      GitHub with the versions already filled in. <b>Nothing is sent by itself</b>: you read the
-      form, describe what happened and drag the zip into the page if you want to.</div>
-    <div class="small" style="margin-top:8px"><b>What the zip contains:</b> the end of the log
-      (which file, which step, the error message), the progress counters, the memory and disk
-      figures, the versions of Fusion, the add-in and Windows, and your settings.<br>
-      <b>What it never contains:</b> your designs, the exported files, or anything from the cloud.</div>
+    <h3 data-t>Report a problem</h3>
+    <div class="small" data-t>Fusion Lifeboat makes a small zip file on your disk and opens the
+      bug form on GitHub with the versions already filled in. <b>Nothing is sent by itself</b>:
+      you read the form, describe what happened and drag the zip into the page if you want
+      to.</div>
+    <div class="small" style="margin-top:8px" data-t><b>What the zip contains:</b> the end of the
+      log (which file, which step, the error message), the progress counters, the memory and
+      disk figures, the versions of Fusion, the add-in and Windows, and your settings.<br>
+      <b>What it never contains:</b> your designs, the exported files, or anything from the
+      cloud.</div>
     <label class="small" style="display:block;margin-top:10px">
-      <input type="checkbox" id="reportHide" checked> <b>Hide the names</b> of hubs, projects,
-      folders and files (recommended)</label>
-    <div class="small muted" style="margin:4px 0 0 22px">Names are the only personal thing a report
-      can show: with this option, "Bracket.f3d" becomes "File_7f3a12" and your target folder and
-      Windows user name are hidden too. The same name always gets the same code, so a problem with
-      one file can still be followed. Without it, names are visible; the content stays out either
-      way.</div>
+      <input type="checkbox" id="reportHide" checked> <span data-t><b>Hide the names</b> of hubs,
+      projects, folders and files (recommended)</span></label>
+    <div class="small muted" style="margin:4px 0 0 22px" data-t>Names are the only personal thing
+      a report can show: with this option, "Bracket.f3d" becomes "File_7f3a12" and your target
+      folder and Windows user name are hidden too. The same name always gets the same code, so a
+      problem with one file can still be followed. Without it, names are visible; the content
+      stays out either way.</div>
     <div class="row" style="margin-top:12px;justify-content:flex-end">
-      <button id="reportCancel">Cancel</button>
-      <button class="primary" id="reportGo">Create report</button>
+      <button id="reportCancel" data-t>Cancel</button>
+      <button class="primary" id="reportGo" data-t>Create report</button>
     </div>
   </div>
 </div>
 
 <footer>
-  <div>Fusion Lifeboat <span id="ftVersion"></span> by <a href="#" data-link="site">Zoltan3D</a> ·
-    free software (GPL-3.0) · <a href="#" data-link="github">GitHub</a> ·
-    <a href="#" data-link="facebook">Facebook</a></div>
-  <div class="support"><span style="color:#e0245e">♥</span> Fusion Lifeboat is free. If it saved your work:
-    <a href="#" data-link="kofi">support it on Ko-fi</a> or
+  <div>Fusion Lifeboat <span id="ftVersion"></span> <span data-t>by</span>
+    <a href="#" data-link="site">Zoltan3D</a> · <span data-t>free software (GPL-3.0)</span> ·
+    <a href="#" data-link="github">GitHub</a> · <a href="#" data-link="facebook">Facebook</a></div>
+  <div class="support"><span style="color:#e0245e">♥</span>
+    <span data-t>Fusion Lifeboat is free. If it saved your work:</span>
+    <a href="#" data-link="kofi" data-t>support it on Ko-fi</a> <span data-t>or</span>
     <a href="#" data-link="paypal">PayPal</a></div>
-  <div>Autodesk and Fusion are trademarks of Autodesk, Inc. Not affiliated with Autodesk.</div>
+  <div data-t>Autodesk and Fusion are trademarks of Autodesk, Inc. Not affiliated with Autodesk.</div>
 </footer>
 
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
 let snap = null;        // last snapshot from Fusion
+let STR = {};           // translations of the current language: {"English": "translated"}
+
+// Translation: the English text is the key; {name} placeholders are filled after.
+function t(text, values) {
+  let out = STR[text] || text;
+  if (values) out = out.replace(/\{(\w+)\}/g, (m, k) => (k in values ? values[k] : m));
+  return out;
+}
+// Count with the right word: tn(3, "{n} design", "{n} designs").
+function tn(n, one, many) { return t(n === 1 ? one : many, { n: n }); }
+
+function applyI18n() {
+  for (const el of document.querySelectorAll("[data-t]")) {
+    if (!el.dataset.en) el.dataset.en = el.innerHTML.replace(/\s+/g, " ").trim();
+    el.innerHTML = t(el.dataset.en);
+  }
+  for (const el of document.querySelectorAll("[data-t-title]")) el.title = t(el.dataset.tTitle);
+  for (const el of document.querySelectorAll("[data-t-ph]")) el.placeholder = t(el.dataset.tPh);
+  document.documentElement.lang = (snap && snap.language) || "en";
+}
+
+function fillLanguages(d) {
+  const names = d.languages || { en: "English" };
+  const fusion = d.fusion_language && names[d.fusion_language] ? names[d.fusion_language] : "";
+  for (const id of ["lang", "lang2"]) {
+    const sel = $(id);
+    sel.innerHTML = "";
+    const auto = document.createElement("option");
+    auto.value = "auto";
+    auto.textContent = t("Automatic") + (fusion ? " (" + fusion + ")" : "");
+    sel.appendChild(auto);
+    for (const code in names) {
+      const o = document.createElement("option");
+      o.value = code; o.textContent = names[code];
+      sel.appendChild(o);
+    }
+    sel.value = (d.settings && d.settings.language) || "auto";
+  }
+}
 let status = null;      // last status
 let byId = {}, kids = {}, agg = {};
 let expanded = new Set();
@@ -388,7 +444,7 @@ function showError(text) {
 
 function send(action, data) {
   if (!window.adsk || !adsk.fusionSendData) {
-    showError("Not running inside Fusion.");
+    showError(t("Not running inside Fusion."));
     return Promise.resolve({});
   }
   return Promise.resolve(adsk.fusionSendData(action, JSON.stringify(data || {})))
@@ -408,7 +464,7 @@ window.fusionJavaScriptHandler = {
       const d = JSON.parse(data || "{}");
       if (action === "progress") { status = d; renderStatus(); }
       else if (action === "snapshot") { applySnapshot(d); }
-    } catch (e) { showError("Panel error: " + e); }
+    } catch (e) { showError(t("Panel error:") + " " + e); }
     return "OK";
   }
 };
@@ -459,14 +515,16 @@ function matches(id, text) {
 
 function policyText(p) {
   if (!p) return "";
-  return p.mode === "latest" ? "latest" : p.mode === "all" ? "all versions" : "last " + p.n;
+  return p.mode === "latest" ? t("latest") : p.mode === "all" ? t("all versions")
+    : t("last {n}", { n: p.n });
 }
 
 function renderTree() {
   const tree = $("tree");
   if (!snap || !snap.tree.length) {
-    tree.innerHTML = '<div class="muted small" style="padding:8px">Take the inventory to see ' +
-      'your hubs, projects and folders. Nothing is opened or downloaded.</div>';
+    tree.innerHTML = '<div class="muted small" style="padding:8px">' +
+      esc(t("Take the inventory to see your hubs, projects and folders. Nothing is opened or downloaded.")) +
+      "</div>";
     $("selSummary").textContent = "";
     $("invSummary").textContent = "";
     return;
@@ -489,13 +547,15 @@ function renderTree() {
   }
   const kinds = { hub: 0, project: 0, folder: 0 };
   for (const n of snap.tree) kinds[n.kind] = (kinds[n.kind] || 0) + 1;
-  const pl = (k, w) => `<b>${k}</b> ${w}${k === 1 ? "" : "s"}`;
-  $("invSummary").innerHTML = "In the cloud: " + [pl(kinds.project, "project"), pl(kinds.folder, "folder"),
-    pl(all.designs, "design"), pl(all.drawings, "drawing"), pl(all.others, "other file"),
-    pl(all.versions, "version")].join(" · ");
+  const pl = (k, one, many) => esc(tn(k, one, many)).replace(String(k), `<b>${k}</b>`);
+  $("invSummary").innerHTML = esc(t("In the cloud:")) + " " + [
+    pl(kinds.project, "{n} project", "{n} projects"), pl(kinds.folder, "{n} folder", "{n} folders"),
+    pl(all.designs, "{n} design", "{n} designs"), pl(all.drawings, "{n} drawing", "{n} drawings"),
+    pl(all.others, "{n} other file", "{n} other files"),
+    pl(all.versions, "{n} version", "{n} versions")].join(" · ");
   $("selSummary").textContent = files
-    ? `Selected: ${files} files (${versions} versions in the cloud).`
-    : "Nothing selected yet: tick what to back up.";
+    ? t("Selected: {files} files ({versions} versions in the cloud).", { files: files, versions: versions })
+    : t("Nothing selected yet: tick what to back up.");
   $("selSummary").style.color = files ? "var(--accent)" : "";
 }
 
@@ -532,12 +592,11 @@ function row(id, depth) {
   const count = document.createElement("span");
   count.className = "count";
   const parts = [];
-  const plural = (k, w) => k + " " + w + (k === 1 ? "" : "s");
-  if (a.designs) parts.push(plural(a.designs, "design"));
-  if (a.drawings) parts.push(plural(a.drawings, "drawing"));
-  if (a.others) parts.push(a.others + " other");
-  if (a.versions) parts.push(plural(a.versions, "version"));
-  count.textContent = parts.join(" · ") || "empty";
+  if (a.designs) parts.push(tn(a.designs, "{n} design", "{n} designs"));
+  if (a.drawings) parts.push(tn(a.drawings, "{n} drawing", "{n} drawings"));
+  if (a.others) parts.push(tn(a.others, "{n} other", "{n} others"));
+  if (a.versions) parts.push(tn(a.versions, "{n} version", "{n} versions"));
+  count.textContent = parts.join(" · ") || t("empty");
   div.appendChild(count);
   if (n.kind === "project") div.appendChild(projectPolicy(n));
   return div;
@@ -548,9 +607,9 @@ function projectPolicy(n) {
   wrap.className = "pol";
   const own = snap.overrides[n.id];
   const sel = document.createElement("select");
-  sel.title = "Versions for this project";
-  for (const [v, label] of [["default", "default (" + policyText(snap.policy) + ")"],
-      ["latest", "latest only"], ["last", "last N"], ["all", "all versions"]]) {
+  sel.title = t("Versions for this project");
+  for (const [v, label] of [["default", t("default ({policy})", { policy: policyText(snap.policy) })],
+      ["latest", t("latest only")], ["last", t("last N")], ["all", t("all versions")]]) {
     const o = document.createElement("option");
     o.value = v; o.textContent = label;
     sel.appendChild(o);
@@ -584,12 +643,16 @@ function setChecked(ids, checked) {
 
 function applySnapshot(d) {
   snap = d;
+  STR = d.strings || {};
+  applyI18n();
+  fillLanguages(d);
   $("hdrVersion").textContent = d.version ? "v" + d.version : "";
   $("ftVersion").textContent = d.version ? "v" + d.version : "";
-  $("root").textContent = d.root || "No folder chosen";
+  $("root").textContent = d.root || t("No folder chosen");
   $("root").title = d.root || "";
   $("btnOpen").disabled = !d.root;
-  $("scanned").textContent = d.scanned_at ? "Last inventory: " + d.scanned_at : "Never taken";
+  $("scanned").textContent = d.scanned_at ? t("Last inventory: {date}", { date: d.scanned_at })
+    : t("Never taken");
   $("gMode").value = d.policy.mode;
   $("gN").value = d.policy.n;
   $("gN").style.display = d.policy.mode === "last" ? "" : "none";
@@ -651,58 +714,59 @@ function bannerState(s) {
   if (phase === "scanning") {
     const sc = s.scan || { folders: 0, files: 0 };
     return { cls: silent ? "warn" : "busy", spin: !silent, icon: "⏳",
-      title: silent ? "Inventory: Fusion is busy…" : "Taking inventory…",
-      detail: `${sc.folders} folders and ${sc.files} files found so far · ${s.message || ""}` };
+      title: silent ? t("Inventory: Fusion is busy…") : t("Taking inventory…"),
+      detail: t("{folders} folders and {files} files found so far", { folders: sc.folders, files: sc.files }) +
+        " · " + (s.message || "") };
   }
   if (phase === "running") {
-    const cur = s.current ? `${s.current.file} — ${s.current.step}` : (s.message || "");
+    const cur = s.current ? `${s.current.file} — ${t(s.current.step)}` : (s.message || "");
     return { cls: silent ? "warn" : "busy", spin: !silent, icon: "⏳",
-      title: silent ? "Backup: Fusion is busy with a file…" :
-        `Backing up · ${s.finished || 0} of ${s.total || 0}`,
-      detail: silent ? `No update for ${fmtAge(age)}. A heavy design can take minutes; if this ` +
-        `stays for a long time, Fusion may be frozen. Now: ${cur}` : cur };
+      title: silent ? t("Backup: Fusion is busy with a file…") :
+        t("Backing up · {done} of {total}", { done: s.finished || 0, total: s.total || 0 }),
+      detail: silent ? t("No update for {age}. A heavy design can take minutes; if this stays for a " +
+        "long time, Fusion may be frozen. Now: {file}", { age: fmtAge(age), file: cur }) : cur };
   }
   if (phase === "previews") {
     const p = s.previews || { total: 0, saved: 0, none: 0 };
     return { cls: "busy", spin: true, icon: "⏳",
-      title: `Fetching previews · ${p.saved + p.none} of ${p.total}`,
-      detail: "Small pictures only: no design is opened. Fusion stays usable. Stop ends it." };
+      title: t("Fetching previews · {done} of {total}", { done: p.saved + p.none, total: p.total }),
+      detail: t("Small pictures only: no design is opened. Fusion stays usable. Stop ends it.") };
   }
   if (phase === "countdown") {
     const left = s.countdown_until ? Math.max(0, Math.ceil(s.countdown_until - Date.now() / 1000)) : null;
     return { cls: "warn", icon: "⏱", actions: true,
-      title: left !== null ? `Backup resumes in ${left} s` : "Backup resumes soon",
-      detail: "Fusion was restarted while a backup was running. Fusion stays usable until then." };
+      title: left !== null ? t("Backup resumes in {n} s", { n: left }) : t("Backup resumes soon"),
+      detail: t("Fusion was restarted while a backup was running. Fusion stays usable until then.") };
   }
   if (phase === "restart") {
-    return { cls: "bad", icon: "↻", title: "Restart Fusion now",
-      detail: s.message || "Close Fusion (File > Exit) and start it again: the backup continues by itself." };
+    return { cls: "bad", icon: "↻", title: t("Restart Fusion now"),
+      detail: s.message || t("Close Fusion (File > Exit) and start it again: the backup continues by itself.") };
   }
   if (phase === "paused") {
-    return { cls: "warn", icon: "⏸", title: "Paused", detail: s.message || "Press Resume to continue." };
+    return { cls: "warn", icon: "⏸", title: t("Paused"), detail: s.message || t("Press Resume to continue.") };
   }
   const o = s.outcome;
   if (o) {
     const title = o.ok
-      ? ({ scan: "Inventory finished", run: "Backup finished", stop: "Backup stopped",
-           layout: "Backup folder reorganized", root: "Backup folder opened",
-           previews: "Previews fetched" }[o.kind] || "Done")
-      : ({ scan: "Inventory finished with errors", run: "Backup finished with problems",
-           previews: "Previews not available" }[o.kind] || "Done");
-    return { cls: o.ok ? "ok" : "warn", icon: o.ok ? "✓" : "⚠", title: `${title} at ${o.time}`,
-      detail: o.text };
+      ? ({ scan: t("Inventory finished"), run: t("Backup finished"), stop: t("Backup stopped"),
+           layout: t("Backup folder reorganized"), root: t("Backup folder opened"),
+           previews: t("Previews fetched") }[o.kind] || t("Done"))
+      : ({ scan: t("Inventory finished with errors"), run: t("Backup finished with problems"),
+           previews: t("Previews not available") }[o.kind] || t("Done"));
+    return { cls: o.ok ? "ok" : "warn", icon: o.ok ? "✓" : "⚠",
+      title: t("{what} at {time}", { what: title, time: o.time }), detail: o.text };
   }
   if (snap && !snap.root && snap.missing_root) {
-    return { cls: "warn", icon: "📁", title: "Backup folder not found",
-      detail: `Your backup ${snap.missing_root} is not there any more (moved, renamed, or a disk ` +
-        "not plugged in?). Press Choose… and select its new place: it continues from there, " +
-        "nothing is exported again." };
+    return { cls: "warn", icon: "📁", title: t("Backup folder not found"),
+      detail: t("Your backup {path} is not there any more (moved, renamed, or a disk not plugged " +
+        "in?). Press Choose… and select its new place: it continues from there, nothing is " +
+        "exported again.", { path: snap.missing_root }) };
   }
-  if (!snap || !snap.root) return { cls: "", icon: "①", title: "Choose a target folder",
-    detail: "Where the backup goes: a disk with plenty of free space." };
-  if (!snap.scanned_at) return { cls: "", icon: "②", title: "Take the inventory",
-    detail: "Lists your hubs, projects and folders. Nothing is opened or downloaded." };
-  return { cls: "", icon: "●", title: "Ready", detail: "Tick what to back up, then Start backup." };
+  if (!snap || !snap.root) return { cls: "", icon: "①", title: t("Choose a target folder"),
+    detail: t("Where the backup goes: a disk with plenty of free space.") };
+  if (!snap.scanned_at) return { cls: "", icon: "②", title: t("Take the inventory"),
+    detail: t("Lists your hubs, projects and folders. Nothing is opened or downloaded.") };
+  return { cls: "", icon: "●", title: t("Ready"), detail: t("Tick what to back up, then Start backup.") };
 }
 
 function fmtAge(sec) {
@@ -725,12 +789,12 @@ function renderBanner() {
   const phase = s.phase || "idle";
   const bits = [];
   if ((phase === "running" || phase === "scanning") && s.heartbeat) {
-    bits.push("last sign of life " + fmtAge(Date.now() / 1000 - s.heartbeat) + " ago");
+    bits.push(t("last sign of life {age} ago", { age: fmtAge(Date.now() / 1000 - s.heartbeat) }));
   }
   if ((phase === "running" || phase === "scanning") && s.started) {
-    bits.push("running for " + fmtAge(Date.now() / 1000 - s.started));
+    bits.push(t("running for {time}", { time: fmtAge(Date.now() / 1000 - s.started) }));
   }
-  if (phase === "running" && s.eta_text) bits.push("about " + s.eta_text + " left");
+  if (phase === "running" && s.eta_text) bits.push(t("about {time} left", { time: s.eta_text }));
   $("bAlive").textContent = bits.join(" · ");
 }
 
@@ -745,8 +809,8 @@ function renderStatus() {
   $("btnStart").disabled = !hasRoot || busy || halted || !(snap && snap.scanned_at);
   $("btnPause").disabled = !(phase === "running" || phase === "countdown");
   $("btnResume").disabled = !halted;
-  $("btnResume").textContent = phase === "restart" ? "Continue anyway" :
-    phase === "countdown" ? "Resume now" : "Resume";
+  $("btnResume").textContent = phase === "restart" ? t("Continue anyway") :
+    phase === "countdown" ? t("Resume now") : t("Resume");
   $("btnStop").disabled = !(phase === "running" || phase === "previews" || halted);
   $("btnPreviews").disabled = !hasRoot || busy || (halted && phase !== "paused");
 
@@ -758,15 +822,17 @@ function renderStatus() {
   $("miniBar").style.width = total ? (100 * finished / total).toFixed(1) + "%" : "0";
   if (phase === "scanning") {
     const sc = s.scan || { folders: 0, files: 0 };
-    $("progressText").textContent = `Inventory: ${sc.folders} folders, ${sc.files} files so far`;
+    $("progressText").textContent = t("Inventory: {folders} folders, {files} files so far",
+      { folders: sc.folders, files: sc.files });
   } else if (phase === "previews") {
-    $("progressText").textContent = `Previews: ${finished} of ${total}`;
+    $("progressText").textContent = t("Previews: {done} of {total}", { done: finished, total: total });
   } else if (total) {
-    $("progressText").textContent = `${finished} of ${total} file versions finished (${(100 * finished / total).toFixed(1)} %)`;
+    $("progressText").textContent = t("{done} of {total} file versions finished ({pct} %)",
+      { done: finished, total: total, pct: (100 * finished / total).toFixed(1) });
   } else {
-    $("progressText").textContent = "No backup started yet.";
+    $("progressText").textContent = t("No backup started yet.");
   }
-  $("eta").textContent = phase === "running" && s.eta_text ? "about " + s.eta_text + " left" : "";
+  $("eta").textContent = phase === "running" && s.eta_text ? t("about {time} left", { time: s.eta_text }) : "";
   $("nDone").textContent = c.done || 0;
   $("nTodo").textContent = (c.todo || 0) + (c.in_progress || 0);
   $("nFailed").textContent = c.failed || 0;
@@ -775,16 +841,19 @@ function renderStatus() {
 
   const f = s.fusion || {};
   const bits = [];
-  const gb = (mb) => (mb / 1024).toFixed(1) + " GB";
-  if (f.private_mb) bits.push(`Fusion memory ${gb(f.private_mb)}`);
-  else if (f.memory_mb) bits.push(`Fusion memory ${gb(f.memory_mb)}`);
+  const gb = (mb) => t("{n} GB", { n: (mb / 1024).toFixed(1) });
+  if (f.private_mb) bits.push(t("Fusion memory {size}", { size: gb(f.private_mb) }));
+  else if (f.memory_mb) bits.push(t("Fusion memory {size}", { size: gb(f.memory_mb) }));
   const sys = s.system || {};
-  if (sys.commit_limit_mb) bits.push(`PC memory in use ${Math.round(100 * sys.commit_used_mb / sys.commit_limit_mb)} %`);
-  if (s.disk_free_gb !== undefined && s.disk_free_gb !== null) bits.push(`backup disk free ${s.disk_free_gb} GB`);
+  if (sys.commit_limit_mb) bits.push(t("PC memory in use {pct} %",
+    { pct: Math.round(100 * sys.commit_used_mb / sys.commit_limit_mb) }));
+  if (s.disk_free_gb !== undefined && s.disk_free_gb !== null)
+    bits.push(t("backup disk free {n} GB", { n: s.disk_free_gb }));
   if (s.system_disk_free_gb !== undefined && s.system_disk_free_gb !== null)
-    bits.push(`${(s.system_drive || "C:").replace(/[\\\/]$/, "")} free ${s.system_disk_free_gb} GB`);
+    bits.push(t("{drive} free {n} GB", { drive: (s.system_drive || "C:").replace(/[\\\/]$/, ""),
+      n: s.system_disk_free_gb }));
   if (f.edition) bits.push(`Fusion ${f.edition}`);
-  if (s.heartbeat_text) bits.push(`updated ${s.heartbeat_text.slice(11)}`);
+  if (s.heartbeat_text) bits.push(t("updated {time}", { time: s.heartbeat_text.slice(11) }));
   $("machine").textContent = bits.join(" · ");
 
   $("recent").innerHTML = (s.recent || []).map((r) =>
@@ -794,10 +863,11 @@ function renderStatus() {
   const mem = s.memory_by_step || {};
   const rows = Object.keys(mem).map((k) => [k, mem[k].mb, mem[k].files])
     .sort((a, b) => b[1] - a[1]);
-  $("memTable").innerHTML = rows.length ? "<tr><td><b>step</b></td><td><b>total</b></td><td><b>per file</b></td></tr>" +
-    rows.map(([k, mb, n]) => `<tr><td>${esc(k)}</td><td>${mb >= 0 ? "+" : ""}${(mb / 1024).toFixed(2)} GB</td>` +
+  $("memTable").innerHTML = rows.length ? `<tr><td><b>${esc(t("step"))}</b></td><td><b>${esc(t("total"))}</b>` +
+    `</td><td><b>${esc(t("per file"))}</b></td></tr>` +
+    rows.map(([k, mb, n]) => `<tr><td>${esc(t(k))}</td><td>${mb >= 0 ? "+" : ""}${(mb / 1024).toFixed(2)} GB</td>` +
       `<td>${mb >= 0 ? "+" : ""}${Math.round(mb / Math.max(1, n))} MB</td></tr>`).join("")
-    : '<tr><td class="muted">No measurement yet (Windows only).</td></tr>';
+    : `<tr><td class="muted">${esc(t("No measurement yet (Windows only)."))}</td></tr>`;
 
   const probs = s.problems || [];
   const open = probs.filter((p) => p.kind !== "skipped");
@@ -808,9 +878,9 @@ function renderStatus() {
   $("problems").innerHTML = probs.map((p) => {
     const key = esc(JSON.stringify([p.file_id, p.version]));
     const buttons = p.kind === "skipped"
-      ? `<button data-act="unskip" data-key="${key}">Undo skip</button>`
-      : `<button data-act="retry" data-key="${key}">Retry</button> ` +
-        `<button data-act="skip" data-key="${key}">Skip</button>`;
+      ? `<button data-act="unskip" data-key="${key}">${esc(t("Undo skip"))}</button>`
+      : `<button data-act="retry" data-key="${key}">${esc(t("Retry"))}</button> ` +
+        `<button data-act="skip" data-key="${key}">${esc(t("Skip"))}</button>`;
     return `<tr class="${p.kind === "skipped" ? "muted" : ""}"><td>${icon[p.kind] || "✗"}</td>` +
       `<td>${esc(p.rel_folder)}\\${esc(p.export_name)}.${esc(p.ext)} ` +
       `<span class="muted">v${p.version}</span><br>` +
@@ -858,12 +928,17 @@ $("btnPause").onclick = () => send("pause");
 $("btnResume").onclick = () => send("resume");
 $("btnStop").onclick = () => {
   if (status && status.phase === "previews") return send("stop");
-  if (confirm("Stop the backup? What is done stays done; Start continues later.")) send("stop");
+  if (confirm(t("Stop the backup? What is done stays done; Start continues later."))) send("stop");
 };
 $("btnRetry").onclick = () => send("retry");
 $("btnMonitor").onclick = () => send("open_monitor");
 $("btnCatalog").onclick = () => send("open_monitor", { tab: "catalog" });
 $("btnPreviews").onclick = () => send("previews");
+for (const id of ["lang", "lang2"]) {
+  $(id).onchange = () => send("settings", { language: $(id).value }).then((d) => {
+    if (d && d.settings) applySnapshot(d);
+  });
+}
 for (const a of document.querySelectorAll("a[data-link]")) {
   a.onclick = (e) => { e.preventDefault(); send("open_link", { link: a.dataset.link }); };
 }
@@ -881,8 +956,8 @@ $("reportGo").onclick = () => {
     if (!r || !r.path) return;
     const box = $("reportDone");
     box.style.display = "";
-    box.innerHTML = "Report created: <span class=\"path\">" + esc(r.path) + "</span><br>The folder and " +
-      "the GitHub form are open: describe what happened and drag the zip into the page.";
+    box.innerHTML = esc(t("Report created:")) + " <span class=\"path\">" + esc(r.path) + "</span><br>" +
+      esc(t("The folder and the GitHub form are open: describe what happened and drag the zip into the page."));
   });
 };
 $("bResumeNow").onclick = () => send("resume");
@@ -932,7 +1007,7 @@ for (const id of ["sPause", "sCrashes", "sFailures", "sResume", "sMem", "sDisk",
   } else if (tries > 0) {
     setTimeout(() => hello(tries - 1), 200);
   } else {
-    showError("Not running inside Fusion.");
+    showError(t("Not running inside Fusion."));
   }
 })(50);
 </script>

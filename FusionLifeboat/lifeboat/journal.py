@@ -27,6 +27,7 @@ import sqlite3
 import time
 
 from . import policy as pol
+from .i18n import tr
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
@@ -65,8 +66,9 @@ FORMAT_NAMES = {"f3d": "Fusion archive", "step": "STEP", "dxf": "sketch DXF", "p
                 "dwg": "DWG", "orig": "download"}  # fmt: skip
 
 
-def format_names(keys):
-    return ", ".join(FORMAT_NAMES.get(k, k) for k in keys)
+def format_names(keys, translate=False):
+    names = (FORMAT_NAMES.get(k, k) for k in keys)
+    return ", ".join(tr(n) if translate else n for n in names)
 
 
 class Journal:
@@ -538,14 +540,24 @@ class Journal:
             (plan, limit),
         ):
             p = dict(r)
+            kept = json.loads(p["done"] or "[]")
             if p.pop("user_skip"):
                 p["kind"] = "skipped"
-                kept = json.loads(p["done"] or "[]")
-                p["error"] = "Skipped by you." + (f" Kept: {format_names(kept)}." if kept else "")
+                p["error"] = tr("Skipped by you.") + (
+                    " " + tr("Kept: {formats}.", formats=format_names(kept, True)) if kept else ""
+                )
             elif p["state"] == "done":
                 p["kind"] = "partial"
+                lost = json.loads(p["dropped"] or "[]")
+                p["error"] = tr(
+                    "Fusion stopped while writing one format. Kept: {kept}. Not written: {lost}.",
+                    kept=format_names(kept, True),
+                    lost=format_names(lost, True),
+                )
             else:
                 p["kind"] = p["state"]
+                if (p["error"] or "").startswith("Fusion stopped during this file"):
+                    p["error"] = tr("Fusion stopped during this file ({n}x)", n=p["crashes"])
             result.append(p)
         return result
 

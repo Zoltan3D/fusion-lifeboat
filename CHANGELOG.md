@@ -9,9 +9,13 @@ the change) are credited at the end of their line as `(#N, thanks @handle)`.
 
 ## [Unreleased]
 
-## [0.5.2] - 2026-12-20
+## [0.6.0] - 2026-12-20
 
 First public release of Fusion Lifeboat, a new add-in built from fusion-export 0.1.1.
+
+- In English, French, German, Italian and Spanish: the panel, its messages and the window
+  follow Fusion's language, or the one chosen in the panel's header (also in Settings).
+  READMEs in the same languages.
 
 - Panel in Fusion: target folder, inventory of every hub, project and folder, selection
   with checkboxes, versions to keep (latest, last N, all) globally and per project, formats.

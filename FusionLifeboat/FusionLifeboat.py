@@ -48,6 +48,7 @@ ADDIN_DIR = os.path.dirname(os.path.abspath(__file__))
 if ADDIN_DIR not in sys.path:
     sys.path.insert(0, ADDIN_DIR)
 
+import lifeboat.i18n  # noqa: E402
 import lifeboat.journal  # noqa: E402
 import lifeboat.layout  # noqa: E402
 import lifeboat.policy  # noqa: E402
@@ -58,13 +59,14 @@ import lifeboat.thumbs  # noqa: E402
 # Stop + Run in Scripts and Add-Ins must load edited modules, not the cached ones.
 for _module in (
     lifeboat.policy, lifeboat.layout, lifeboat.journal, lifeboat.status, lifeboat.report,
-    lifeboat.thumbs,
+    lifeboat.thumbs, lifeboat.i18n,
 ):  # fmt: skip
     importlib.reload(_module)
 
 from lifeboat import report as lbreport  # noqa: E402
 from lifeboat import status as lbstatus  # noqa: E402
 from lifeboat import thumbs as lbthumbs  # noqa: E402
+from lifeboat.i18n import join, tr  # noqa: E402
 from lifeboat.journal import JOURNAL_FILE, Journal  # noqa: E402
 
 CMD_ID = "xtremepowerFusionLifeboat"
@@ -117,6 +119,7 @@ DEFAULTS = {
     "panel_size": "normal",  # open the monitor window (outside Fusion) when a backup starts
     "previews": True,
     "folder_icons": True,
+    "language": "auto",  # "auto" = Fusion's language, or a code of lifeboat.i18n.LANGUAGES
 }
 SCAN_CHUNK = 25  # file details read per inventory step; each read can be a cloud call
 SCAN_PAUSE = 0.25  # seconds between inventory steps, for Fusion's own events (window, mouse)
@@ -458,6 +461,7 @@ class Engine:
         self.scan_errors = 0
         self.scan_counts = {"folders": 0, "files": 0}
         self.previews = Previews(self)
+        self.apply_language()
 
     # --- settings and log ---------------------------------------------------------
 
@@ -470,7 +474,8 @@ class Engine:
         save_settings(settings)
 
     def log(self, tag, what, detail=""):
-        line = f"{time.strftime('%Y-%m-%d %H:%M:%S')}\t{tag}\t{what}\t{detail}"
+        en = lifeboat.i18n.english(detail)
+        line = f"{time.strftime('%Y-%m-%d %H:%M:%S')}\t{tag}\t{what}\t{en}"
         self.recent = ([{"time": time.strftime("%H:%M:%S"), "tag": tag, "what": what,
                          "detail": detail}] + self.recent)[:30]  # fmt: skip
         if self.root:
@@ -537,7 +542,7 @@ class Engine:
         Runs by itself before a backup starts. Returns (moved, notes)."""
         self.need_root()
         if self.mode in ("scanning", "running", "restart", "countdown"):
-            raise UserError("Pause or stop the backup first.")
+            raise UserError(tr("Pause or stop the backup first."))
         moves = self.journal.layout_moves()
         notes = []
         for move in moves:
@@ -551,12 +556,15 @@ class Engine:
         self.journal.set("layout", lifeboat.policy.LAYOUT)
         for note in notes:
             self.log("LAYOUT", "note", note)
-        text = f"Backup folder reorganized: {len(moves)} exported versions moved"
-        if removed:
-            text += f", {removed} old folders removed"
+        text = tr(
+            "Backup folder reorganized: {n} exported versions moved, {removed} old folders "
+            "removed. Nothing was exported again.",
+            n=len(moves),
+            removed=removed,
+        )
         self.log("LAYOUT", "reorganized", text)
         if not automatic:
-            self.message = text + ". Nothing was exported again."
+            self.message = text
             self.outcome = {"kind": "layout", "ok": not notes, "text": self.message,
                             "time": time.strftime("%H:%M")}  # fmt: skip
             self.journal.set("outcome", self.outcome)
@@ -566,7 +574,7 @@ class Engine:
 
     def need_root(self):
         if not self.journal:
-            raise UserError("Choose a target folder first.")
+            raise UserError(tr("Choose a target folder first."))
 
     # --- scheduling ---------------------------------------------------------------
 
@@ -595,7 +603,7 @@ class Engine:
         except Exception:
             self.mode = "paused" if self.mode == "running" else "idle"
             self.previews.reset()
-            self.message = "Stopped by an error, see the log: " + last_line()
+            self.message = tr("Stopped by an error, see the log: {error}", error=last_line())
             self.log("ERROR", "engine", traceback.format_exc().replace("\n", " | "))
             self.publish()
         finally:
@@ -606,9 +614,9 @@ class Engine:
     def start_scan(self):
         self.need_root()
         if self.mode in ("scanning", "running", "restart", "countdown"):
-            raise UserError("Wait until the current inventory or backup is paused or done.")
+            raise UserError(tr("Wait until the current inventory or backup is paused or done."))
         if self.mode == "previews":
-            raise UserError("Wait until the previews are fetched, or press Stop.")
+            raise UserError(tr("Wait until the previews are fetched, or press Stop."))
         self.mode = "scanning"
         self.outcome = None
         self.scan_started = time.time()
@@ -616,7 +624,7 @@ class Engine:
         self.scan_errors = 0
         self.scan_counts = {"folders": 0, "files": 0}
         self.queue = [("hubs",)]
-        self.message = "Inventory started"
+        self.message = tr("Inventory started")
         self.log("SCAN", "start")
         self.publish()
         self.schedule(0.05)
@@ -646,7 +654,7 @@ class Engine:
             )
         elif job[0] == "hub":
             _, hub, rel = job
-            self.message = f"Inventory: projects of {hub.name}"
+            self.message = tr("Inventory: projects of {hub}", hub=hub.name)
             projects = items_of(hub.dataProjects)
             names = unique_names(p.name for p in projects)
             for n, (project, name) in enumerate(zip(projects, names, strict=True)):
@@ -662,7 +670,7 @@ class Engine:
             _, obj, rel, node_id = job[:4]
             folder = obj.rootFolder if job[0] == "project" else obj
             project_id = obj.id if job[0] == "project" else job[4]
-            self.message = f"Inventory: {rel}"
+            self.message = tr("Inventory: {folder}", folder=rel)
             files = items_of(folder.dataFiles)
             self.queue.append(("details", folder, rel, node_id, project_id, files, []))
         else:  # "details": the next chunk of file details of one folder
@@ -671,7 +679,12 @@ class Engine:
             chunk = files[start : start + SCAN_CHUNK]
             details.extend((f.name, f.id, f.fileExtension, f.versionNumber) for f in chunk)
             self.scan_counts["files"] += len(chunk)
-            self.message = f"Inventory: {rel} ({len(details)} of {len(files)} files)"
+            self.message = tr(
+                "Inventory: {folder} ({done} of {total} files)",
+                folder=rel,
+                done=len(details),
+                total=len(files),
+            )
             if len(details) < len(files):
                 self.queue.append(job)  # more to read: continue in the next step
                 return
@@ -697,13 +710,22 @@ class Engine:
         if self.scan_errors:
             # Incomplete: keep what was known before instead of forgetting unseen folders.
             self.journal.set("scanned_at", time.strftime("%Y-%m-%d %H:%M"))
-            text = (
-                f"Inventory finished with {self.scan_errors} errors: {c['folders']} folders, "
-                f"{c['files']} files in {took}. See Recent activity, then run it again."
+            text = tr(
+                "Inventory finished with {errors} errors: {folders} folders, {files} files in "
+                "{took}. See Recent activity, then run it again.",
+                errors=self.scan_errors,
+                folders=c["folders"],
+                files=c["files"],
+                took=took,
             )
         else:
             self.journal.end_scan(self.scan_id)
-            text = f"Inventory finished: {c['folders']} folders, {c['files']} files in {took}."
+            text = tr(
+                "Inventory finished: {folders} folders, {files} files in {took}.",
+                folders=c["folders"],
+                files=c["files"],
+                took=took,
+            )
         self.outcome = {
             "kind": "scan",
             "ok": not self.scan_errors,
@@ -723,15 +745,15 @@ class Engine:
     def start_run(self):
         self.need_root()
         if self.mode in ("scanning", "running", "restart", "countdown", "previews"):
-            raise UserError("Already busy.")
+            raise UserError(tr("Already busy."))
         if not self.journal.get("scanned_at"):
-            raise UserError("Take the inventory first.")
+            raise UserError(tr("Take the inventory first."))
         if self.journal.layout_moves():  # e.g. a new cloud folder now has a design's name
             self.reorganize(automatic=True)  # moves the files, nothing is exported again
         s = self.settings()
         fmt = profile_formats(s["profile"], s["custom"])
         if not any(fmt.values()):
-            raise UserError("No format is ticked.")
+            raise UserError(tr("No format is ticked."))
         root = self.root
 
         def exists(rel_folder, name, key):
@@ -740,7 +762,7 @@ class Engine:
         self.plan = self.journal.plan(wanted_for(fmt), exists)
         counts = self.journal.counts(self.plan)
         if not counts["todo"]:
-            self.message = "Nothing to do: everything ticked is already backed up."
+            self.message = tr("Nothing to do: everything ticked is already backed up.")
             self.publish()
             return
         self.journal.set("run", {"plan": self.plan, "state": "running", "started": time.time()})
@@ -754,7 +776,7 @@ class Engine:
             return
         if monitor_running():
             if tab and not automatic:
-                raise UserError("The Fusion Lifeboat window is already open: use its tabs.")
+                raise UserError(tr("The Fusion Lifeboat window is already open: use its tabs."))
             return
         try:
             error = launch_monitor(self.root, tab)
@@ -807,11 +829,11 @@ class Engine:
         pictures only: no design is opened, nothing is exported again."""
         self.need_root()
         if self.mode not in ("idle", "paused"):  # a paused backup stays paused meanwhile
-            raise UserError("Pause the backup first (or wait until the inventory is done).")
+            raise UserError(tr("Pause the backup first (or wait until the inventory is done)."))
         folders = {t["rel_folder"]: t for t in self.journal.preview_targets()}
         todo = [folders[rel] for rel in lbthumbs.missing(self.root, list(folders))]
         if not todo:
-            self.message = "Every backed-up design already has its preview."
+            self.message = tr("Every backed-up design already has its preview.")
             self.outcome = {"kind": "previews", "ok": True, "text": self.message,
                             "time": time.strftime("%H:%M")}  # fmt: skip
             self.publish()
@@ -820,7 +842,7 @@ class Engine:
         self.mode_before_previews = self.mode
         self.mode = "previews"
         self.outcome = None
-        self.message = f"Fetching {len(todo)} previews"
+        self.message = tr("Fetching {n} previews", n=len(todo))
         self.log("PREVIEW", "start", f"{len(todo)} design folders without preview")
         self.publish()
         self.schedule(0.2)
@@ -845,7 +867,7 @@ class Engine:
         if not p.queue and not p.pending:
             return self.finish_previews()
         done = p.counts["saved"] + p.counts["none"]
-        self.message = f"Previews: {done} of {p.total}"
+        self.message = tr("Previews: {done} of {total}", done=done, total=p.total)
         self.publish(throttle=True)
         self.schedule(0.5)
 
@@ -854,16 +876,20 @@ class Engine:
         if self.timer:
             self.timer.cancel()
         self.mode = getattr(self, "mode_before_previews", "idle")  # back to paused, if it was
-        text = f"Previews: {p.counts['saved']} saved, {p.counts['none']} without preview."
+        text = tr(
+            "Previews: {saved} saved, {none} without preview.",
+            saved=p.counts["saved"],
+            none=p.counts["none"],
+        )
         if stopped:
-            text = "Stopped. " + text + " Tools > Repair missing previews gets the rest."
+            text = join(tr("Stopped."), text, tr("Tools > Repair missing previews gets the rest."))
         elif not p.supported:
-            text = (
+            text = tr(
                 "This Fusion version cannot give the cloud thumbnails (Fusion of November 2025 "
                 "or later is needed)."
             )
         if self.mode == "paused":
-            text += " The backup is still paused: Resume continues it."
+            text = join(text, tr("The backup is still paused: Resume continues it."))
         ok = stopped or p.supported
         p.reset()
         self.outcome = {"kind": "previews", "ok": ok, "text": text,
@@ -891,11 +917,12 @@ class Engine:
         self.run_started = time.time()
         self.open_monitor(automatic=True)
         self.failures_in_a_row = 0
-        self.message = "Backup running"
+        self.message = tr("Backup running")
         self.publish()
         self.schedule(0.2)
 
-    def pause(self, reason="Paused"):
+    def pause(self, reason=None):
+        reason = reason or tr("Paused")
         if self.mode not in ("running", "restart", "countdown"):
             return
         self.mode = "paused"
@@ -909,7 +936,7 @@ class Engine:
     def resume(self):
         self.need_root()
         if self.mode not in ("paused", "restart", "countdown") or not self.plan:
-            raise UserError("Nothing paused to resume.")
+            raise UserError(tr("Nothing paused to resume."))
         self.journal.set(
             "run", {**(self.journal.get("run") or {}), "state": "running", "auto_resumes": 0}
         )
@@ -927,7 +954,7 @@ class Engine:
         if self.journal:
             self.journal.set("run", {**(self.journal.get("run") or {}), "state": "stopped"})
         self.save(active_root=None)
-        self.message = "Stopped. Start backup continues where it stopped."
+        self.message = tr("Stopped. Start backup continues where it stopped.")
         self.outcome = {"kind": "stop", "ok": True, "text": self.message,
                         "time": time.strftime("%H:%M")}  # fmt: skip
         if self.journal:
@@ -958,14 +985,17 @@ class Engine:
             # Fusion went down again and again right after resuming: stop the loop.
             self.mode = "running"  # so pause() applies
             self.pause(
-                f"Not resumed automatically: Fusion stopped {attempts - 1} times in a row right "
-                "after resuming, before finishing a file. Press Resume when you are ready, or "
-                "look at Failed and quarantined files first."
+                tr(
+                    "Not resumed automatically: Fusion stopped {n} times in a row right after "
+                    "resuming, before finishing a file. Press Resume when you are ready, or look "
+                    "at the problems list first.",
+                    n=attempts - 1,
+                )
             )
             return
         self.mode = "countdown"
         self.countdown_until = time.time() + RESUME_COUNTDOWN
-        self.message = "The backup that was running resumes by itself."
+        self.message = tr("The backup that was running resumes by itself.")
         self.log("RUN", "resume after restart", f"in {RESUME_COUNTDOWN} s unless cancelled")
         self.publish()
         self.schedule(1)
@@ -975,7 +1005,7 @@ class Engine:
         if left <= 0:
             self.log("RUN", "resume", "countdown over")
             return self.begin_running()
-        self.message = f"The backup that was running resumes in {int(left) + 1} s."
+        self.message = tr("The backup that was running resumes in {n} s.", n=int(left) + 1)
         self.publish()
         self.schedule(min(1.0, left))
 
@@ -1021,9 +1051,12 @@ class Engine:
             # Nothing exported since Fusion started: a Fusion restart cannot help. Pause
             # instead of asking for restarts in a loop (seen when Windows itself was full).
             self.pause(
-                "Memory is already short before anything was exported in this Fusion session, "
-                "so restarting Fusion will not help. Restart Windows (or close other programs), "
-                "then Resume. Details: " + message
+                tr(
+                    "Memory is already short before anything was exported in this Fusion "
+                    "session, so restarting Fusion will not help. Restart Windows (or close "
+                    "other programs), then Resume. Details: {details}",
+                    details=message,
+                )
             )
         elif action == "restart":
             self.need_restart(message)
@@ -1095,7 +1128,7 @@ class Engine:
         task["started"] = time.time()
         self.current_task = task  # step() records each format as it is written
         self.step_written, self.step_key = [], None
-        self.message = f"Opening {label}"
+        self.message = tr("Opening {file}", file=label)
         self.publish()
         adsk.doEvents()
 
@@ -1177,8 +1210,11 @@ class Engine:
         limit = self.settings()["max_failures_in_a_row"]
         if self.failures_in_a_row >= limit:
             return self.pause(
-                f"Paused: {limit} files failed in a row. Check that Fusion is online and "
-                "signed in, then Resume."
+                tr(
+                    "Paused: {n} files failed in a row. Check that Fusion is online and signed "
+                    "in, then Resume.",
+                    n=limit,
+                )
             )
         self.publish()
         self.schedule(float(self.settings()["pause"]))
@@ -1199,7 +1235,7 @@ class Engine:
                 self.log("WARN", label, "journal: " + last_line())
         if self.current:
             self.current["step"] = step
-        self.message = f"{label}: writing {step}"
+        self.message = tr("{file}: writing {step}", file=label, step=tr(step))
         self.publish(throttle=True)
         adsk.doEvents()
 
@@ -1211,14 +1247,20 @@ class Engine:
         took = lbstatus.format_elapsed(time.time() - (self.run_started or time.time()))
         partial = sum(1 for p in self.journal.problems(self.plan) if p["kind"] == "partial")
         problems = counts["failed"] + counts["quarantined"] + partial
-        text = (
-            f"Backup finished in {took}: {counts['done']} saved, {counts['failed']} failed, "
-            f"{counts['quarantined']} in quarantine."
+        text = tr(
+            "Backup finished in {took}: {saved} saved, {failed} failed, {quarantined} in "
+            "quarantine.",
+            took=took,
+            saved=counts["done"],
+            failed=counts["failed"],
+            quarantined=counts["quarantined"],
         )
         if partial:
-            text += f" {partial} saved only in part (Fusion stopped on one format)."
+            text = join(
+                text, tr("{n} saved only in part (Fusion stopped on one format).", n=partial)
+            )
         if problems:
-            text += " See the list of problems below: Retry or Skip each."
+            text = join(text, tr("See the list of problems below: Retry or Skip each."))
         self.outcome = {"kind": "run", "ok": not problems, "text": text,
                         "time": time.strftime("%H:%M")}  # fmt: skip
         self.journal.set("outcome", self.outcome)
@@ -1233,7 +1275,7 @@ class Engine:
         """keys: [[file_id, version], ...] for some files; None = every problem listed."""
         self.need_root()
         if not self.plan:
-            raise UserError("No backup to retry yet.")
+            raise UserError(tr("No backup to retry yet."))
         self.journal.retry(self.plan, keys)
         self.log("RUN", "retry " + ("all problems" if keys is None else f"{len(keys)} file(s)"))
         self.publish()
@@ -1243,7 +1285,7 @@ class Engine:
         them back for the next Start or Resume."""
         self.need_root()
         if self.mode in ("running", "scanning", "previews"):
-            raise UserError("Pause first.")
+            raise UserError(tr("Pause first."))
         if undo:
             self.journal.unskip(keys)
         else:
@@ -1286,6 +1328,7 @@ class Engine:
             countdown_until=self.countdown_until if self.mode == "countdown" else None,
             addin_version=installed_version(),
         )
+        status["language"] = lifeboat.i18n.current()  # for the window outside Fusion
         if self.mode == "previews":
             p = self.previews
             done = p.counts["saved"] + p.counts["none"]
@@ -1315,15 +1358,30 @@ class Engine:
         data["problems"] = self.journal.problems(self.plan) if self.plan else []
         self.send("progress", data)
 
+    def fusion_language(self):
+        """Fusion's own user interface language as a code ('en' when unknown)."""
+        user_language = self.app.preferences.generalPreferences.userLanguage
+        return lifeboat.i18n.from_fusion(user_language, getattr(adsk.core, "UserLanguages", None))
+
+    def apply_language(self):
+        """Use the language of the settings, or Fusion's when it is 'auto'."""
+        setting = self.settings().get("language", "auto")
+        return lifeboat.i18n.set_language(lifeboat.i18n.resolve(setting, self.fusion_language))
+
     def snapshot(self):
         """Everything the panel shows, sent when it loads and after an inventory."""
         s = self.settings()
+        lang = lifeboat.i18n.current()
         data = {
             "root": self.root,
             "mode": self.mode,
             "settings": {k: s[k] for k in DEFAULTS},
-            "profiles": [[k, label] for k, label, _ in PROFILES],
-            "formats": [[k, label, d] for k, label, d, _ in FORMATS],
+            "profiles": [[k, tr(label)] for k, label, _ in PROFILES],
+            "formats": [[k, tr(label), d] for k, label, d, _ in FORMATS],
+            "language": lang,
+            "languages": lifeboat.i18n.LANGUAGES,
+            "fusion_language": lifeboat.i18n.resolve("auto", self.fusion_language),
+            "strings": lifeboat.i18n.catalog(lang),
             "tree": [],
             "policy": lifeboat.policy.DEFAULT_POLICY,
             "overrides": {},
@@ -1371,7 +1429,7 @@ class Engine:
 
     def resize_panel(self, name):
         if name not in PANEL_SIZES:
-            raise UserError("Unknown panel size.")
+            raise UserError(tr("Unknown panel size."))
         palette = self.app.userInterface.palettes.itemById(PALETTE_ID)
         if palette:
             width, height = self.panel_size(name)
@@ -1404,12 +1462,12 @@ class Engine:
             return self.snapshot()
         if action == "choose_root":
             dlg = self.app.userInterface.createFolderDialog()
-            dlg.title = "Target folder for the backup"
+            dlg.title = tr("Target folder for the backup")
             if self.root and os.path.isdir(self.root):
                 dlg.initialDirectory = self.root
             if dlg.showDialog() == adsk.core.DialogResults.DialogOK:
                 if self.mode in ("scanning", "running", "restart", "countdown", "previews"):
-                    raise UserError("Pause or stop first.")
+                    raise UserError(tr("Pause or stop first."))
                 found = os.path.exists(meta_path_only(dlg.folder, JOURNAL_FILE))
                 self.missing_root = None
                 self.open_root(dlg.folder)
@@ -1418,9 +1476,10 @@ class Engine:
                         "SELECT COUNT(*) FROM tasks WHERE state = 'done'"
                     ).fetchone()[0]
                     self.log("ROOT", "existing backup found", f"{done} versions already saved")
-                    self.message = (
-                        f"Existing backup found here: {done} versions already saved. "
-                        "It continues from here; nothing is exported again."
+                    self.message = tr(
+                        "Existing backup found here: {n} versions already saved. It continues "
+                        "from here; nothing is exported again.",
+                        n=done,
                     )
                     self.outcome = {"kind": "root", "ok": True, "text": self.message,
                                     "time": time.strftime("%H:%M")}  # fmt: skip
@@ -1431,7 +1490,7 @@ class Engine:
         if action == "open_link":
             url = LINKS.get(data.get("link"))
             if not url:
-                raise UserError("Unknown link.")
+                raise UserError(tr("Unknown link."))
             if sys.platform == "win32":
                 os.startfile(url)  # noqa: S606
             else:
@@ -1478,12 +1537,15 @@ class Engine:
                     100, max(1, int(allowed["max_failures_in_a_row"]))
                 )
             self.save(**allowed)
+            if "language" in allowed:
+                self.apply_language()
+                return self.snapshot()  # the panel translates itself again
         elif action == "start":
             self.start_run()
         elif action == "pause":
             self.pause()
         elif action == "dont_resume":
-            self.pause("Not resumed. Press Resume whenever you want to continue.")
+            self.pause(tr("Not resumed. Press Resume whenever you want to continue."))
         elif action == "resume":
             self.resume()
         elif action == "stop":
@@ -1596,6 +1658,24 @@ def install_viewer(root):
         with open(dst + ".tmp", "wb") as f:
             f.write(new)
         os.replace(dst + ".tmp", dst)
+    # The translations the window reads (same catalogs as the panel).
+    src_i18n = lifeboat.i18n.I18N_DIR
+    if os.path.isdir(src_i18n):
+        dst_i18n = os.path.join(folder, "i18n")
+        os.makedirs(dst_i18n, exist_ok=True)
+        for name in os.listdir(src_i18n):
+            if name.endswith(".json"):
+                with open(os.path.join(src_i18n, name), "rb") as f:
+                    data = f.read()
+                target = os.path.join(dst_i18n, name)
+                try:
+                    with open(target, "rb") as f:
+                        if f.read() == data:
+                            continue
+                except OSError:
+                    pass
+                with open(target, "wb") as f:
+                    f.write(data)
     launcher = os.path.join(root, VIEWER_LAUNCHER)
     text = viewer_launcher_text()
     try:
@@ -1690,9 +1770,9 @@ def launch_monitor(root=None, tab=""):
     """Open the viewer window as its own process, so it keeps running when Fusion freezes or
     crashes. No console window: only its own window appears. Returns an error text, or None."""
     if sys.platform != "win32":
-        return "The monitor window is for Windows."
+        return tr("The monitor window is for Windows.")
     if not os.path.exists(MONITOR_SCRIPT):
-        return f"Monitor script not found: {MONITOR_SCRIPT}"
+        return tr("Monitor script not found: {path}", path=MONITOR_SCRIPT)
     import subprocess
 
     unblock_monitor_files()
@@ -1957,12 +2037,17 @@ class UpdateHandler(adsk.core.CustomEventHandler):
             if len(notes) > 1200:
                 notes = notes[:1200] + " ..."
             answer = ui.messageBox(
-                f"Fusion Lifeboat {version} is available (installed: {installed_version()}).\n\n"
-                f"{notes}\n\n"
-                "Yes = Install now (takes effect after restarting Fusion)\n"
-                "No = Later (asks again tomorrow)\n"
-                "Cancel = Skip this version",
-                "Fusion Lifeboat update",
+                tr(
+                    "Fusion Lifeboat {version} is available (installed: {installed}).\n\n"
+                    "{notes}\n\n"
+                    "Yes = Install now (takes effect after restarting Fusion)\n"
+                    "No = Later (asks again tomorrow)\n"
+                    "Cancel = Skip this version",
+                    version=version,
+                    installed=installed_version(),
+                    notes=notes,
+                ),
+                tr("Fusion Lifeboat update"),
                 adsk.core.MessageBoxButtonTypes.YesNoCancelButtonType,
             )
             if answer == adsk.core.DialogResults.DialogCancel:
@@ -1971,9 +2056,12 @@ class UpdateHandler(adsk.core.CustomEventHandler):
                 save_settings(settings)
             elif answer == adsk.core.DialogResults.DialogYes:
                 install_release(version, info["assets"])
-                ui.messageBox(f"Fusion Lifeboat {version} is installed. Restart Fusion to use it.")
+                ui.messageBox(
+                    tr("Fusion Lifeboat {version} is installed. Restart Fusion to use it.",
+                       version=version)
+                )  # fmt: skip
         except Exception:
-            ui.messageBox("Update failed, nothing changed:\n" + traceback.format_exc())
+            ui.messageBox(tr("Update failed, nothing changed:") + "\n" + traceback.format_exc())
 
 
 def is_addin_panel(panel_id):

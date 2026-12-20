@@ -113,6 +113,51 @@ function Get-Count($counts, [string]$name) {
     return [int]$v
 }
 
+# ---------------------------------------------------------------- language ----
+# The same catalogs as the add-in (i18n\<code>.json, English text -> translation). Language:
+# the one the add-in last used (status.json), else its setting, else Windows' language.
+$script:Str = New-Object 'System.Collections.Generic.Dictionary[string,string]'
+
+function T([string]$text, $values = $null) {
+    $out = $text
+    if ($script:Str.ContainsKey($text) -and $script:Str[$text]) { $out = $script:Str[$text] }
+    if ($values) { foreach ($k in $values.Keys) { $out = $out.Replace("{" + $k + "}", [string]$values[$k]) } }
+    return $out
+}
+
+function Load-Language {
+    $code = $null
+    $sp = Find-StatusPath
+    if ($sp -and (Test-Path -LiteralPath $sp)) {
+        $st0 = Read-Status $sp
+        if ($st0 -and $st0.language) { $code = [string]$st0.language }
+    }
+    if (-not $code) {
+        $settings = Join-Path $env:APPDATA "FusionLifeboat\settings.json"
+        if (Test-Path -LiteralPath $settings) {
+            try {
+                $set = Get-Content -LiteralPath $settings -Raw -Encoding UTF8 | ConvertFrom-Json
+                if ($set.language -and $set.language -ne "auto") { $code = [string]$set.language }
+            } catch {}
+        }
+    }
+    if (-not $code) { $code = [System.Globalization.CultureInfo]::CurrentUICulture.TwoLetterISOLanguageName }
+    if (-not $code -or $code -eq "en") { return }
+    foreach ($dir in @((Join-Path $PSScriptRoot "i18n"), (Join-Path (Split-Path -Parent $PSScriptRoot) "i18n"))) {
+        $file = Join-Path $dir ($code + ".json")
+        if (Test-Path -LiteralPath $file) {
+            try {
+                $json = Get-Content -LiteralPath $file -Raw -Encoding UTF8 | ConvertFrom-Json
+                foreach ($prop in $json.PSObject.Properties) {
+                    if (-not $prop.Name.StartsWith("_")) { $script:Str[$prop.Name] = [string]$prop.Value }
+                }
+            } catch {}
+            return
+        }
+    }
+}
+try { Load-Language } catch {}
+
 $script:LastCpu = $null
 $script:LastCpuTime = $null
 $script:LastPid = $null
@@ -175,10 +220,10 @@ $tabs = New-Object System.Windows.Forms.TabControl
 $tabs.Dock = "Fill"
 $tabs.Font = New-Font 9.5
 $pageB = New-Object System.Windows.Forms.TabPage
-$pageB.Text = "Backup"
+$pageB.Text = (T "Backup")
 $pageB.BackColor = [System.Drawing.Color]::White
 $pageC = New-Object System.Windows.Forms.TabPage
-$pageC.Text = "Catalog"
+$pageC.Text = (T "Catalog")
 $pageC.BackColor = [System.Drawing.Color]::White
 $tabs.TabPages.Add($pageB)
 $tabs.TabPages.Add($pageC)
@@ -253,7 +298,7 @@ $newsLabel = Next-Row $fBody 1 8
 foreach ($l in @($alive, $newsLabel, $diskLabel)) { $l.ForeColor = $mutedText }
 
 $recentTitle = Next-Row $fBold 1 2
-$recentTitle.Text = "Recent"
+$recentTitle.Text = (T "Recent")
 $recent = New-Object System.Windows.Forms.ListBox
 $recent.Location = New-Object System.Drawing.Point($Pad, $y)
 $recentHeight = 7 * (Get-LineHeight $fMono)
@@ -267,7 +312,7 @@ $y += $recentHeight + (Px 8)
 
 # --- bottom row ---
 $topMost = New-Object System.Windows.Forms.CheckBox
-$topMost.Text = "Always on top"
+$topMost.Text = (T "Always on top")
 $topMost.Font = $fBody
 $topMost.AutoSize = $true
 $topMost.Location = New-Object System.Drawing.Point($Pad, $y)
@@ -280,7 +325,7 @@ $y += [Math]::Max($topMost.PreferredSize.Height, (Get-LineHeight $fBody)) + (Px 
 $footer = Add-Label $pageB $Pad $y $InnerWidth (Get-LineHeight $fSmall) $fSmall
 $footer.Anchor = "Bottom, Left, Right"
 $footer.ForeColor = $mutedText
-$footer.Text = "Fusion Lifeboat by Zoltan3D (zoltan3d.fr). Only reads; closing it does not affect the backup."
+$footer.Text = "Fusion Lifeboat by Zoltan3D (zoltan3d.fr). " + (T "Only reads; closing it does not affect the backup.")
 $y += (Get-LineHeight $fSmall) + (Px 10)
 
 $TabHeader = (Get-LineHeight $tabs.Font) + (Px 12)
@@ -293,7 +338,7 @@ function Set-Banner($color, [string]$t, [string]$d) {
     $title.Text = $t
     $detail.Text = $d
     $form.Text = "Fusion Lifeboat - " + $t
-    $pageB.Text = "Backup: " + $t
+    $pageB.Text = (T "Backup") + ": " + $t
 }
 
 # ---------------------------------------------------------------- refresh ----
@@ -301,7 +346,7 @@ function Set-Banner($color, [string]$t, [string]$d) {
 function Update-Window {
     $path = Find-StatusPath
     if (-not $path -or -not (Test-Path -LiteralPath $path)) {
-        Set-Banner $grey "No backup status here" "Nothing is running. The Catalog tab shows what this backup holds."
+        Set-Banner $grey (T "No backup status here") (T "Nothing is running. The Catalog tab shows what this backup holds.")
         return
     }
     $st = Read-Status $path
@@ -340,50 +385,50 @@ function Update-Window {
         if ($st.heartbeat_text) { $when = [string]$st.heartbeat_text }
         $what = [string]$st.message
         if ($st.outcome -and $st.outcome.text) { $what = [string]$st.outcome.text }
-        Set-Banner $grey "No backup running" ("Last news from the add-in: " + $when + ". " + $what)
+        Set-Banner $grey (T "No backup running") ((T "Last news from the add-in: {when}." @{ when = $when }) + " " + $what)
     } elseif ($working -and $null -eq $proc) {
-        Set-Banner $red "Fusion is not running" "It crashed or was closed. Start Fusion again: the panel opens with a countdown and the backup continues."
+        Set-Banner $red (T "Fusion is not running") (T "It crashed or was closed. Start Fusion again: the panel opens with a countdown and the backup continues.")
     } elseif ($working -and $null -ne $age -and $age -gt $FrozenWarnSeconds) {
-        Set-Banner $red ("No progress for " + (Format-Duration $age)) "Fusion may be frozen. If its CPU stays at 0 %, close it in the Task Manager and start it again."
+        Set-Banner $red (T "No progress for {time}" @{ time = (Format-Duration $age) }) (T "Fusion may be frozen. If its CPU stays at 0 %, close it in the Task Manager and start it again.")
     } elseif ($working -and $null -ne $age -and $age -gt $BusyWarnSeconds) {
-        $d = "Normal for big designs: Fusion and its panel freeze until the export is done."
-        if ($null -ne $cpu -and $cpu -gt 0) { $d = "Fusion is using the processor ($cpu %): it is working, not dead. " + $d }
+        $d = T "Normal for big designs: Fusion and its panel freeze until the export is done."
+        if ($null -ne $cpu -and $cpu -gt 0) { $d = (T "Fusion is using the processor ({cpu} %): it is working, not dead." @{ cpu = $cpu }) + " " + $d }
         $stepNow = ""
         if ($st.current -and $st.current.step) { $stepNow = [string]$st.current.step }
         if ($age -gt 600 -and $stepNow -and $stepNow -ne "opening") {
-            $d = "If it never ends, closing Fusion in the Task Manager is safe: what is written is kept, " + $stepNow + " is given up for this file, and the backup goes on after Fusion restarts."
+            $d = T "If it never ends, closing Fusion in the Task Manager is safe: what is written is kept, {step} is given up for this file, and the backup goes on after Fusion restarts." @{ step = (T $stepNow) }
         }
-        Set-Banner $amber ("Fusion is busy for " + (Format-Duration $age)) $d
+        Set-Banner $amber (T "Fusion is busy for {time}" @{ time = (Format-Duration $age) }) $d
     } elseif ($phase -eq "running") {
-        Set-Banner $blue ("Backing up  " + $finished + " / " + $total) ([string]$st.message)
+        Set-Banner $blue ((T "Backing up") + "  " + $finished + " / " + $total) ([string]$st.message)
     } elseif ($phase -eq "previews") {
         $pv = ""
-        if ($st.previews) { $pv = "" + ($st.previews.saved + $st.previews.none) + " of " + $st.previews.total + " - small pictures only, no design is opened." }
-        Set-Banner $blue "Fetching previews" $pv
+        if ($st.previews) { $pv = T "{done} of {total} - small pictures only, no design is opened." @{ done = ($st.previews.saved + $st.previews.none); total = $st.previews.total } }
+        Set-Banner $blue (T "Fetching previews") $pv
     } elseif ($phase -eq "scanning") {
         $sc = ""
-        if ($st.scan) { $sc = "" + $st.scan.folders + " folders, " + $st.scan.files + " files found so far" }
-        Set-Banner $blue "Taking inventory" $sc
+        if ($st.scan) { $sc = T "{folders} folders, {files} files found so far" @{ folders = $st.scan.folders; files = $st.scan.files } }
+        Set-Banner $blue (T "Taking inventory") $sc
     } elseif ($phase -eq "countdown") {
         $left = ""
         if ($st.countdown_until) { $left = " in " + (Format-Duration ([double]$st.countdown_until - $now)) }
-        Set-Banner $amber ("Backup resumes" + $left) "Fusion was restarted during a backup. In the Fusion Lifeboat panel: Resume now, or Don't resume."
+        Set-Banner $amber ((T "Backup resumes") + $left) (T "Fusion was restarted during a backup. In the Fusion Lifeboat panel: Resume now, or Don't resume.")
     } elseif ($phase -eq "restart") {
-        Set-Banner $red "Restart Fusion now" ([string]$st.message)
+        Set-Banner $red (T "Restart Fusion now") ([string]$st.message)
     } elseif ($phase -eq "paused") {
-        Set-Banner $amber "Paused" ([string]$st.message)
+        Set-Banner $amber (T "Paused") ([string]$st.message)
     } elseif ($st.outcome) {
         $c = $green
         if (-not $st.outcome.ok) { $c = $amber }
-        Set-Banner $c ("Done at " + $st.outcome.time) ([string]$st.outcome.text)
+        Set-Banner $c (T "Done at {time}" @{ time = $st.outcome.time }) ([string]$st.outcome.text)
     } else {
-        Set-Banner $grey "Idle" "Nothing running."
+        Set-Banner $grey (T "Idle") (T "Nothing running.")
     }
 
     # --- current file ---
     if ($working -and $file) {
-        $nowLabel.Text = "Now:  " + $file
-        $t = "Step: " + $step
+        $nowLabel.Text = (T "Now:") + "  " + $file
+        $t = (T "Step:") + " " + (T $step)
         if ($since) { $t += "      for " + (Format-Duration ($now - $since)) }
         $stepLabel.Text = $t
     } else {
@@ -394,8 +439,8 @@ function Update-Window {
     # --- progress ---
     if ($total -gt 0) {
         $bar.Value = [int][Math]::Min(1000, [Math]::Round(1000.0 * $finished / $total))
-        $p = "{0:0.0} %  ({1} of {2} file versions)" -f (100.0 * $finished / $total), $finished, $total
-        if ($phase -eq "running" -and $st.started) { $p += "   running for " + (Format-Duration ($now - [double]$st.started)) }
+        $p = ("{0:0.0} %  " -f (100.0 * $finished / $total)) + (T "({done} of {total} file versions)" @{ done = $finished; total = $total })
+        if ($phase -eq "running" -and $st.started) { $p += "   " + (T "running for {time}" @{ time = (Format-Duration ($now - [double]$st.started)) }) }
         if ($phase -eq "running" -and $st.eta_text) { $p += "   about " + $st.eta_text + " left" }
         $progressLabel.Text = $p
     } else {
@@ -403,41 +448,41 @@ function Update-Window {
         $progressLabel.Text = ""
     }
     $c = $st.counts
-    $countsSaved.Text = "Saved " + (Get-Count $c "done");          $countsSaved.ForeColor = $okText
-    $countsTodo.Text = "To do " + ((Get-Count $c "todo") + (Get-Count $c "in_progress"))
-    $countsFailed.Text = "Failed " + (Get-Count $c "failed");       $countsFailed.ForeColor = $badText
-    $countsQuar.Text = "Quarantine " + (Get-Count $c "quarantined"); $countsQuar.ForeColor = $warnText
+    $countsSaved.Text = (T "Saved") + " " + (Get-Count $c "done");          $countsSaved.ForeColor = $okText
+    $countsTodo.Text = (T "To do") + " " + ((Get-Count $c "todo") + (Get-Count $c "in_progress"))
+    $countsFailed.Text = (T "Failed") + " " + (Get-Count $c "failed");       $countsFailed.ForeColor = $badText
+    $countsQuar.Text = (T "Quarantine") + " " + (Get-Count $c "quarantined"); $countsQuar.ForeColor = $warnText
 
     # --- machine ---
     if ($null -ne $proc) {
         $mem = [Math]::Round($proc.PrivateMemorySize64 / 1GB, 1)
         $resp = "responding"
-        try { if (-not $proc.Responding) { $resp = "not responding (busy)" } } catch {}
+        try { if (-not $proc.Responding) { $resp = T "not responding (busy)" } } catch {}
         $cpuText = "..."
         if ($null -ne $cpu) { $cpuText = "$cpu %" }
         $ed = ""
         if ($st.fusion.edition) { $ed = " (" + $st.fusion.edition + ")" }
-        $fusionLabel.Text = "Fusion" + $ed + ":  CPU " + $cpuText + "    memory " + $mem + " GB    window " + $resp
+        $fusionLabel.Text = "Fusion" + $ed + ":  CPU " + $cpuText + "    " + (T "memory") + " " + $mem + " GB    " + (T "window") + " " + $resp
     } else {
-        $fusionLabel.Text = "Fusion: not running"
+        $fusionLabel.Text = "Fusion: " + (T "not running")
     }
-    if ($working -and $null -ne $cpu -and $cpu -gt 0) { $alive.Text = "Fusion is using the processor: it is working." }
+    if ($working -and $null -ne $cpu -and $cpu -gt 0) { $alive.Text = T "Fusion is using the processor: it is working." }
     else { $alive.Text = "" }
     if ($st.system -and $st.system.commit_limit_mb) {
         $pct = [Math]::Round(100.0 * $st.system.commit_used_mb / $st.system.commit_limit_mb)
-        $pcLabel.Text = "PC memory in use (RAM + page file): $pct %"
+        $pcLabel.Text = T "PC memory in use (RAM + page file): {pct} %" @{ pct = $pct }
         if ($pct -ge 85) { $pcLabel.ForeColor = $badText } elseif ($pct -ge 70) { $pcLabel.ForeColor = $warnText } else { $pcLabel.ForeColor = [System.Drawing.Color]::Black }
     } else {
         $pcLabel.Text = ""
     }
     $dl = @()
-    if ($null -ne $st.disk_free_gb) { $dl += "backup disk " + $st.disk_free_gb + " GB free" }
-    if ($null -ne $st.system_disk_free_gb) { $dl += "Windows disk " + $st.system_disk_free_gb + " GB free" }
+    if ($null -ne $st.disk_free_gb) { $dl += T "backup disk {n} GB free" @{ n = $st.disk_free_gb } }
+    if ($null -ne $st.system_disk_free_gb) { $dl += T "Windows disk {n} GB free" @{ n = $st.system_disk_free_gb } }
     $diskLabel.Text = ($dl -join "    ")
-    if ($null -ne $age) { $newsLabel.Text = "Last news from the add-in: " + (Format-Duration $age) + " ago" }
+    if ($null -ne $age) { $newsLabel.Text = T "Last news from the add-in: {time} ago" @{ time = (Format-Duration $age) } }
     $ver = ""
     if ($st.addin_version) { $ver = " v" + $st.addin_version }
-    $footer.Text = "Fusion Lifeboat$ver by Zoltan3D (zoltan3d.fr). Only reads; closing it does not affect the backup."
+    $footer.Text = "Fusion Lifeboat$ver by Zoltan3D (zoltan3d.fr). " + (T "Only reads; closing it does not affect the backup.")
 
     # --- recent ---
     $recent.BeginUpdate()
@@ -551,7 +596,7 @@ function New-Design([string]$dir, [string]$name, [string]$rel) {
     if ([System.IO.Directory]::Exists($sketches)) {
         $n = 0
         try { $n = [System.IO.Directory]::GetFiles($sketches, "*.dxf").Length } catch {}
-        if ($n -gt 0) { $formats += ("" + $n + " sketch DXF") }
+        if ($n -gt 0) { $formats += (T "{n} sketch DXF" @{ n = $n }) }
     }
     $older = 0
     $versions = [System.IO.Path]::Combine($dir, "Versions")
@@ -578,7 +623,7 @@ function Read-Folder([string]$dir, [string]$rel, [int]$depth) {
         if (Test-DesignFolder $sub $name) {
             $script:All.Add((New-Design $sub $name $rel))
             if (($script:All.Count % 100) -eq 0) {
-                $catCount.Text = "Reading the backup... " + $script:All.Count + " designs so far"
+                $catCount.Text = T "Reading the backup... {n} designs so far" @{ n = $script:All.Count }
                 $catCount.Refresh()
             }
         } else {
@@ -604,27 +649,27 @@ function New-TopLabel([string]$text) {
     $l.Margin = New-Object System.Windows.Forms.Padding((Px 4), (Px 8), (Px 2), 0)
     return $l
 }
-$catTop.Controls.Add((New-TopLabel "Search:"))
+$catTop.Controls.Add((New-TopLabel (T "Search:")))
 $search = New-Object System.Windows.Forms.TextBox
 $search.Font = $fBody
 $search.Width = Px 220
 $catTop.Controls.Add($search)
-$catTop.Controls.Add((New-TopLabel "Sort:"))
+$catTop.Controls.Add((New-TopLabel (T "Sort:")))
 $sort = New-Object System.Windows.Forms.ComboBox
 $sort.DropDownStyle = "DropDownList"
 $sort.Font = $fBody
 $sort.Width = Px 130
-[void]$sort.Items.Add("Name")
-[void]$sort.Items.Add("Newest first")
+[void]$sort.Items.Add((T "Name"))
+[void]$sort.Items.Add((T "Newest first"))
 $sort.SelectedIndex = 0
 $catTop.Controls.Add($sort)
 $btnRefresh = New-Object System.Windows.Forms.Button
-$btnRefresh.Text = "Refresh"
+$btnRefresh.Text = (T "Refresh")
 $btnRefresh.Font = $fBody
 $btnRefresh.AutoSize = $true
 $catTop.Controls.Add($btnRefresh)
 $btnRootFolder = New-Object System.Windows.Forms.Button
-$btnRootFolder.Text = "Open backup folder"
+$btnRootFolder.Text = (T "Open backup folder")
 $btnRootFolder.Font = $fBody
 $btnRootFolder.AutoSize = $true
 $catTop.Controls.Add($btnRootFolder)
@@ -639,7 +684,7 @@ $info.Font = $fBody
 $info.AutoEllipsis = $true
 $info.Padding = New-Object System.Windows.Forms.Padding((Px 8), (Px 4), (Px 8), (Px 4))
 $info.BackColor = $grey
-$DefaultInfo = "Double-click a design to open its folder; right-click for more. Works without Fusion. Fusion Lifeboat by Zoltan3D (zoltan3d.fr) - free software (GPL-3.0), not affiliated with Autodesk."
+$DefaultInfo = (T "Double-click a design to open its folder; right-click for more. Works without Fusion.") + " Fusion Lifeboat by Zoltan3D (zoltan3d.fr) - " + (T "free software (GPL-3.0), not affiliated with Autodesk.")
 $info.Text = $DefaultInfo
 
 $split = New-Object System.Windows.Forms.SplitContainer
@@ -678,7 +723,7 @@ function Open-Path([string]$path, [string]$what) {
     if (-not $path) { return }
     try { [void][System.Diagnostics.Process]::Start($path) }
     catch {
-        [void][System.Windows.Forms.MessageBox]::Show("No program on this PC opens " + $what + " files.`n`n" + $path, "Fusion Lifeboat")
+        [void][System.Windows.Forms.MessageBox]::Show((T "No program on this PC opens {what} files." @{ what = $what }) + "`n`n" + $path, "Fusion Lifeboat")
     }
 }
 
@@ -706,9 +751,9 @@ function Apply-Filter {
     $info.Text = $DefaultInfo
     $total = $script:All.Count
     $withPreview = @($script:All | Where-Object { $_.Preview }).Count
-    $t = "" + $script:Shown.Count + " shown of " + $total + " designs"
+    $t = T "{shown} shown of {total} designs" @{ shown = $script:Shown.Count; total = $total }
     if ($total -gt $withPreview) {
-        $t += " - " + ($total - $withPreview) + " without preview (Fusion Lifeboat panel: Tools > Repair missing previews)"
+        $t += " - " + (T "{n} without preview (Fusion Lifeboat panel: Tools > Repair missing previews)" @{ n = ($total - $withPreview) })
     }
     $catCount.Text = $t
 }
@@ -725,7 +770,7 @@ function Build-Tree {
             $counts[$acc] = 1 + [int]$counts[$acc]
         }
     }
-    $top = $tree.Nodes.Add("All designs (" + $script:All.Count + ")")
+    $top = $tree.Nodes.Add((T "All designs") + " (" + $script:All.Count + ")")
     $top.Tag = ""
     $nodes = @{}
     foreach ($key in ($counts.Keys | Sort-Object)) {
@@ -755,13 +800,13 @@ function Load-Catalog {
     if (-not $root -or -not [System.IO.Directory]::Exists($root)) {
         Build-Tree
         Apply-Filter
-        $where = "no backup folder known"
-        if ($root) { $where = $root + " not found (moved, renamed, or a disk not plugged in?)" }
-        $catCount.Text = "Backup folder: " + $where + ". Use the 'Fusion Lifeboat Viewer.cmd' inside the backup."
+        $where = T "no backup folder known"
+        if ($root) { $where = T "{path} not found (moved, renamed, or a disk not plugged in?)" @{ path = $root } }
+        $catCount.Text = (T "Backup folder:") + " " + $where + ". " + (T "Use the 'Fusion Lifeboat Viewer.cmd' inside the backup.")
         return
     }
     $form.Cursor = [System.Windows.Forms.Cursors]::WaitCursor
-    $catCount.Text = "Reading the backup..."
+    $catCount.Text = T "Reading the backup..."
     $catCount.Refresh()
     try { Read-Folder $root "" 0 } finally { $form.Cursor = [System.Windows.Forms.Cursors]::Default }
     Build-Tree
@@ -781,7 +826,7 @@ $view.Add_SelectedIndexChanged({
     $d = Get-Selected
     if (-not $d) { $info.Text = $DefaultInfo; return }
     $t = $d.Name + "      " + $d.Dir + "`n" + $d.Formats
-    if ($d.Older -gt 0) { $t += " - " + $d.Older + " older versions" }
+    if ($d.Older -gt 0) { $t += " - " + (T "{n} older versions" @{ n = $d.Older }) }
     $t += " - saved " + $d.Date.ToString("yyyy-MM-dd HH:mm")
     $info.Text = $t
 })
@@ -792,10 +837,10 @@ $view.Add_KeyDown({
 })
 
 $menu = New-Object System.Windows.Forms.ContextMenuStrip
-$miFolder = $menu.Items.Add("Open folder")
-$miNative = $menu.Items.Add("Open the design (.f3d) - in Fusion if installed")
-$miStep = $menu.Items.Add("Open the STEP file")
-$miCopy = $menu.Items.Add("Copy folder path")
+$miFolder = $menu.Items.Add((T "Open folder"))
+$miNative = $menu.Items.Add((T "Open the design (.f3d) - in Fusion if installed"))
+$miStep = $menu.Items.Add((T "Open the STEP file"))
+$miCopy = $menu.Items.Add((T "Copy folder path"))
 $menu.Add_Opening({
     param($sender, $e)
     $d = Get-Selected
@@ -851,7 +896,7 @@ try {
 $timer = New-Object System.Windows.Forms.Timer
 $timer.Interval = 1000
 $timer.Add_Tick({
-    try { Update-Window } catch { $detail.Text = "Monitor error: " + $_.Exception.Message }
+    try { Update-Window } catch { $detail.Text = (T "Monitor error:") + " " + $_.Exception.Message }
 })
 # ---------------------------------------------------------------- resize grip ----
 # Windows' own window border is only a few pixels wide at high DPI: a big grip in the

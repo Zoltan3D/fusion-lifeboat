@@ -20,6 +20,8 @@ import shutil
 import sys
 import time
 
+from .i18n import tr
+
 STATUS_FILE = "status.json"
 SCHEMA_VERSION = 1
 
@@ -287,9 +289,13 @@ def guard(
     if limit_gb and private_mb and private_mb > limit_gb * 1024:
         return (
             "restart",
-            f"Fusion now uses {private_mb / 1024:.1f} GB of memory (limit {limit_gb:.0f} GB). "
-            "Close Fusion (File > Exit) and start it again to free it: the backup continues "
-            "by itself after the restart.",
+            tr(
+                "Fusion now uses {used:.1f} GB of memory (limit {limit:.0f} GB). Close Fusion "
+                "(File > Exit) and start it again to free it: the backup continues by itself "
+                "after the restart.",
+                used=private_mb / 1024,
+                limit=limit_gb,
+            ),
         )
     if system and system.get("commit_limit_mb"):
         pct = 100.0 * system["commit_used_mb"] / system["commit_limit_mb"]
@@ -299,21 +305,38 @@ def guard(
                 # Fusion holds little of it: restarting Fusion would not help.
                 return (
                     "pause",
-                    f"The PC is almost out of memory ({pct:.0f} % of RAM and page file in use), "
-                    f"but Fusion holds only {private_mb / 1024:.1f} GB of it; other programs "
-                    f"hold about {others_gb:.0f} GB. Close them or restart Windows, then Resume.",
+                    tr(
+                        "The PC is almost out of memory ({pct:.0f} % of RAM and page file in "
+                        "use), but Fusion holds only {fusion:.1f} GB of it; other programs hold "
+                        "about {others:.0f} GB. Close them or restart Windows, then Resume.",
+                        pct=pct,
+                        fusion=private_mb / 1024,
+                        others=others_gb,
+                    ),
                 )
             return (
                 "restart",
-                f"The PC is almost out of memory ({pct:.0f} % of RAM and page file in use). "
-                "Close Fusion (File > Exit) and start it again: the backup continues by itself.",
+                tr(
+                    "The PC is almost out of memory ({pct:.0f} % of RAM and page file in use). "
+                    "Close Fusion (File > Exit) and start it again: the backup continues by "
+                    "itself.",
+                    pct=pct,
+                ),
             )
     if target_free_gb is not None and target_free_gb < min_free_gb:
-        return ("pause", f"Only {target_free_gb:.1f} GB free on the backup disk. Free some "
-                "space or choose another target folder, then Resume.")  # fmt: skip
+        text = tr(
+            "Only {free:.1f} GB free on the backup disk. Free some space or choose another "
+            "target folder, then Resume.",
+            free=target_free_gb,
+        )
+        return ("pause", text)
     if system_free_gb is not None and system_free_gb < min_free_gb:
-        return ("pause", f"Only {system_free_gb:.1f} GB free on the Windows disk (page file "
-                "and Fusion cache live there). Free some space, then Resume.")  # fmt: skip
+        text = tr(
+            "Only {free:.1f} GB free on the Windows disk (page file and Fusion cache live "
+            "there). Free some space, then Resume.",
+            free=system_free_gb,
+        )
+        return ("pause", text)
     return None
 
 
