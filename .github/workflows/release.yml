@@ -70,7 +70,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          scripts/changelog-section.sh "$TAG" > notes.md
+          python3 scripts/release_notes.py "$TAG" > notes.md
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
             gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" \
               --notes-file notes.md dist/*

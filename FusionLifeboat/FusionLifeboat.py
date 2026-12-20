@@ -1980,6 +1980,17 @@ def latest_release():
     return data["tag_name"].lstrip("v"), data.get("body") or "", assets
 
 
+def notes_for_language(body, lang):
+    """The part of release notes in one language: the notes are written with
+    <!-- lang:xx --> ... <!-- /lang --> blocks (scripts/release_notes.py). Falls back to
+    English, then to the whole text; Markdown made readable in a message box."""
+    blocks = dict(re.findall(r"<!-- lang:([\w-]+) -->(.*?)<!-- /lang -->", body or "", re.S))
+    text = blocks.get(lang) or blocks.get("en") or body or ""
+    text = re.sub(r"<[^>]+>", "", text)
+    text = re.sub(r"^\s*[-*] ", "• ", text, flags=re.M)
+    return text.replace("`", "").replace("**", "").strip()
+
+
 def install_release(version, assets):
     """Download, verify and unpack the release zip over the add-in folder. settings.json
     stays. The new code runs after a Fusion restart."""
@@ -2033,7 +2044,8 @@ class UpdateHandler(adsk.core.CustomEventHandler):
         ui = adsk.core.Application.get().userInterface
         try:
             info = json.loads(args.additionalInfo)
-            version, notes = info["version"], info["notes"].strip()
+            version = info["version"]
+            notes = notes_for_language(info["notes"], lifeboat.i18n.current())
             if len(notes) > 1200:
                 notes = notes[:1200] + " ..."
             answer = ui.messageBox(

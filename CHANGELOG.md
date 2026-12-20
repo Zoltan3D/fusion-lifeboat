@@ -14,10 +14,8 @@ the change) are credited at the end of their line as `(#N, thanks @handle)`.
 First public release of Fusion Lifeboat, a new add-in built from fusion-export 0.1.1.
 
 - In English, French, German, Italian, Spanish, Portuguese (Brazil) and Japanese: the panel,
-  its messages and the window
-  follow Fusion's language, or the one chosen in the panel's header (also in Settings).
-  READMEs in the same languages.
-
+  its messages and the window follow Fusion's language, or the one chosen in the panel's
+  header (also in Settings). READMEs in the same languages.
 - Panel in Fusion: target folder, inventory of every hub, project and folder, selection
   with checkboxes, versions to keep (latest, last N, all) globally and per project, formats.
 - Backup one file version at a time, designs opened in the background, latest versions
@@ -33,7 +31,7 @@ First public release of Fusion Lifeboat, a new add-in built from fusion-export 0
 - Made by Zoltan3D: links to zoltan3d.fr, Facebook, Ko-fi and PayPal in the panel's footer
   (opened in your browser) and the window; a Sponsor button on GitHub.
 
-See below for the full development history.
+The full development history is in CHANGELOG.md.
 
 ## Development history before the first release
 

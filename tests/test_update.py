@@ -110,3 +110,21 @@ def test_zip_with_a_different_version_inside_installs_nothing(tmp_path, monkeypa
     else:
         raise AssertionError("mismatched archive was installed")
     assert (addin / "FusionLifeboat.py").read_text() == "# old code\n"
+
+
+def test_update_notes_are_shown_in_the_users_language():
+    import os
+    import subprocess
+    import sys
+
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    body = subprocess.run(
+        [sys.executable, os.path.join(root, "scripts", "release_notes.py"), "v0.6.0"],
+        check=True, capture_output=True, text=True,
+    ).stdout  # fmt: skip
+    assert "<summary>Français</summary>" in body and "<summary>日本語</summary>" in body
+    fr = fe.notes_for_language(body, "fr")
+    assert fr.startswith("Première version publique") and "• En anglais" in fr
+    assert "<" not in fr and "`" not in fr
+    assert fe.notes_for_language(body, "ko").startswith("First public release")
+    assert fe.notes_for_language("Plain notes", "fr") == "Plain notes"
