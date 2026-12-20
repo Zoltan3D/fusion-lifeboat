@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Fusion Lifeboat by xTremePower. Not affiliated with Autodesk.
+# Fusion Lifeboat by Zoltan3D (xTremePower). Not affiliated with Autodesk.
 """Moving already exported files to where the current layout puts them, without exporting
 anything again. Works only from what the journal knows (journal.layout_moves()); files it
 does not know are never touched.

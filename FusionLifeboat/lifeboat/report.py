@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Fusion Lifeboat by xTremePower. Not affiliated with Autodesk.
+# Fusion Lifeboat by Zoltan3D (xTremePower). Not affiliated with Autodesk.
 """Problem reports: a zip with what is needed to understand a problem, made on the user's own
 disk and sent only by the user (attached to a GitHub issue).
 

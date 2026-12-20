@@ -4,10 +4,23 @@
 not depend on your Autodesk account.** Fusion archive (`.f3d`), STEP, sketch DXF, drawing
 PDF, previews, and a catalog you can browse without Fusion.
 
-Free and open source (GPL-3.0). **Not affiliated with, endorsed by or supported by Autodesk.**
-Autodesk and Fusion are trademarks of Autodesk, Inc.
+Made by **[Zoltan3D](https://zoltan3d.fr)**, free and open source (GPL-3.0).
+**Not affiliated with, endorsed by or supported by Autodesk.** Autodesk and Fusion are
+trademarks of Autodesk, Inc.
 
-<p align="center"><img src="docs/images/panel-backup.png" width="420" alt="The Fusion Lifeboat panel during a backup"></p>
+[![Download](https://img.shields.io/github/v/release/xTremePower/fusion-lifeboat?label=Download&logo=github)](https://github.com/xTremePower/fusion-lifeboat/releases/latest)
+[![Support on Ko-fi](https://img.shields.io/badge/Support-Ko--fi-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/zoltan3d)
+[![PayPal](https://img.shields.io/badge/Donate-PayPal-0070BA?logo=paypal&logoColor=white)](https://paypal.me/Zoltan3D)
+[![Zoltan3D](https://img.shields.io/badge/Zoltan3D-zoltan3d.fr-222222)](https://zoltan3d.fr)
+[![Facebook](https://img.shields.io/badge/Facebook-Zoltan3D-1877F2?logo=facebook&logoColor=white)](https://www.facebook.com/Zoltan3D/)
+
+<p align="center">
+  <img src="docs/images/fusion-panel.png" width="360" alt="The Fusion Lifeboat panel in Fusion: inventory and selection">
+  <img src="docs/images/window-catalog.png" width="470" alt="The catalog: every backed-up design with its preview, browsable without Fusion">
+</p>
+
+> ♥ **Fusion Lifeboat is free.** If it saved your work, you can support its development on
+> **[Ko-fi](https://ko-fi.com/zoltan3d)** or **[PayPal](https://paypal.me/Zoltan3D)**. Thank you!
 
 > **Status: beta.** Windows only for now. Used for real on an account with more than 1,000
 > designs. Read [Before you start](#before-you-start) once: during a backup Fusion looks frozen,
@@ -136,6 +149,10 @@ opens next to Fusion when the backup starts (or with **Monitor**): it runs outsi
 its *Backup* tab keeps showing the current file, for how long, whether Fusion still uses the
 processor, and the progress. It only reads. See [supervisor/README.md](supervisor/README.md).
 
+<img src="docs/images/window-backup.png" width="620" alt="The Backup tab while Fusion is busy on a big design">
+
+The bottom-right corner of the window is a large grip: drag it to resize.
+
 ### Previews and the Catalog tab (also without Fusion)
 
 Each design's folder gets `preview.png`, the picture Fusion shows in its data panel, and
@@ -149,6 +166,8 @@ previews with a folder tree, search, and sort by name or date; double-click open
 folder, right-click opens the `.f3d` (in Fusion if installed) or the STEP file. It reads the
 backup folder itself every time, so designs added later or copied in by hand show up too.
 
+<img src="docs/images/window-catalog.png" width="620" alt="The Catalog tab">
+
 A copy of the window is kept in every backup (`.fusion-lifeboat/viewer/`) with
 **Fusion Lifeboat Viewer.cmd** at its root: double-click it to browse the backup on any
 Windows PC, without Fusion, the add-in or an Autodesk account, also after moving the backup
@@ -156,7 +175,7 @@ to another disk.
 
 ## Tools and help
 
-<img src="docs/images/panel-tools.png" width="420" alt="Tools section">
+<img src="docs/images/panel-tools-settings.png" width="420" alt="Problems, Tools and Settings in the panel">
 
 ### Something went wrong?
 
@@ -194,13 +213,26 @@ python -m pip install ruff==0.17.3 pytest==9.2.0
 ruff format --check . && ruff check . && pytest
 ```
 
-The screenshots in `docs/images` are the real panel, rendered with made-up data:
-`scripts/screenshots/demo_state.py` runs the engine against a simulated Fusion account and
-`scripts/screenshots/shoot.py` renders `palette.html` (needs Playwright and Chrome).
+Screenshots in `docs/images`: `panel-selection.png` and `panel-problems.png` are the real
+panel rendered with made-up data (`scripts/screenshots/demo_state.py` runs the engine against a
+simulated Fusion account, `scripts/screenshots/shoot.py` renders `palette.html`; needs
+Playwright and Chrome; it also writes `panel-backup.png` and `panel-tools.png`). The others are
+captures of a real backup with project and file names replaced.
 
 Bugs and ideas: [open an issue](https://github.com/xTremePower/fusion-lifeboat/issues) (the
 panel's *Tools > Report a problem* fills in the versions for you). See
 [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Support the project
+
+Fusion Lifeboat is developed by **Zoltan3D** ([zoltan3d.fr](https://zoltan3d.fr),
+[Facebook](https://www.facebook.com/Zoltan3D/)) and given away for free. If it saved your
+designs, a coffee helps keep it maintained:
+
+- **[ko-fi.com/zoltan3d](https://ko-fi.com/zoltan3d)** (card or PayPal, one-off or monthly)
+- **[paypal.me/Zoltan3D](https://paypal.me/Zoltan3D)**
+
+Reporting bugs, sharing it with other Fusion users and starring the repository help too.
 
 ## Credits
 

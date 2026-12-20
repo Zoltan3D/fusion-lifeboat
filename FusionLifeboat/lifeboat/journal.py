@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Fusion Lifeboat by xTremePower. Not affiliated with Autodesk.
+# Fusion Lifeboat by Zoltan3D (xTremePower). Not affiliated with Autodesk.
 """The journal: one SQLite file in <target>/.fusion-lifeboat/ that holds the inventory, the
 selection, the version policies and the state of every file version to export.
 

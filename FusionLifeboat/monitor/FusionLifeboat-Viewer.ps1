@@ -1,7 +1,7 @@
 <#
   Fusion Lifeboat Viewer (read only)
   SPDX-License-Identifier: GPL-3.0-or-later
-  Fusion Lifeboat by xTremePower. Not affiliated with Autodesk.
+  Fusion Lifeboat by Zoltan3D (xTremePower). Not affiliated with Autodesk.
 
   A small Windows window with two tabs:
 
@@ -279,7 +279,7 @@ $y += [Math]::Max($topMost.PreferredSize.Height, (Get-LineHeight $fBody)) + (Px 
 $footer = Add-Label $pageB $Pad $y $InnerWidth (Get-LineHeight $fSmall) $fSmall
 $footer.Anchor = "Bottom, Left, Right"
 $footer.ForeColor = $mutedText
-$footer.Text = "Fusion Lifeboat. Only reads; closing it does not affect the backup."
+$footer.Text = "Fusion Lifeboat by Zoltan3D (zoltan3d.fr). Only reads; closing it does not affect the backup."
 $y += (Get-LineHeight $fSmall) + (Px 10)
 
 $TabHeader = (Get-LineHeight $tabs.Font) + (Px 12)
@@ -436,7 +436,7 @@ function Update-Window {
     if ($null -ne $age) { $newsLabel.Text = "Last news from the add-in: " + (Format-Duration $age) + " ago" }
     $ver = ""
     if ($st.addin_version) { $ver = " v" + $st.addin_version }
-    $footer.Text = "Fusion Lifeboat$ver. Only reads; closing it does not affect the backup."
+    $footer.Text = "Fusion Lifeboat$ver by Zoltan3D (zoltan3d.fr). Only reads; closing it does not affect the backup."
 
     # --- recent ---
     $recent.BeginUpdate()
@@ -638,7 +638,7 @@ $info.Font = $fBody
 $info.AutoEllipsis = $true
 $info.Padding = New-Object System.Windows.Forms.Padding((Px 8), (Px 4), (Px 8), (Px 4))
 $info.BackColor = $grey
-$DefaultInfo = "Double-click a design to open its folder; right-click for more. Works without Fusion. Fusion Lifeboat - free software (GPL-3.0), not affiliated with Autodesk."
+$DefaultInfo = "Double-click a design to open its folder; right-click for more. Works without Fusion. Fusion Lifeboat by Zoltan3D (zoltan3d.fr) - free software (GPL-3.0), not affiliated with Autodesk."
 $info.Text = $DefaultInfo
 
 $split = New-Object System.Windows.Forms.SplitContainer

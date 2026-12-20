@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Fusion Lifeboat by xTremePower. Not affiliated with Autodesk.
+# Fusion Lifeboat by Zoltan3D (xTremePower). Not affiliated with Autodesk.
 # Based on fusion-export, Copyright (C) 2026 Thomas Kroll.
 # Modifications Copyright (C) 2026 xTremePower. See NOTICE.md.
 """Fusion Lifeboat: reliable bulk backup of Fusion designs and drawings.
@@ -72,6 +72,14 @@ RESUME_EVENT_ID = "xtremepowerFusionLifeboatResume"
 UPDATE_EVENT_ID = "xtremepowerFusionLifeboatUpdate"
 PALETTE_ID = "xtremepowerFusionLifeboatPalette"
 PALETTE_HTML = os.path.join(ADDIN_DIR, "palette.html")
+# Links the panel may open in the browser (and no other).
+LINKS = {
+    "kofi": "https://ko-fi.com/zoltan3d",
+    "paypal": "https://paypal.me/Zoltan3D",
+    "site": "https://zoltan3d.fr",
+    "facebook": "https://www.facebook.com/Zoltan3D/",
+    "github": "https://github.com/xTremePower/fusion-lifeboat",
+}
 # Panel sizes (S, M, L, XL buttons in its header): the frame's border is thin to grab.
 PANEL_SIZES = {"small": (440, 620), "normal": (520, 760), "large": (680, 940), "tall": (760, 0)}
 MONITOR_DIR = os.path.join(ADDIN_DIR, "monitor")
@@ -1419,6 +1427,17 @@ class Engine:
             return self.snapshot()
         if action == "report":
             return self.make_report(bool(data.get("hide_names", True)))
+        if action == "open_link":
+            url = LINKS.get(data.get("link"))
+            if not url:
+                raise UserError("Unknown link.")
+            if sys.platform == "win32":
+                os.startfile(url)  # noqa: S606
+            else:
+                import webbrowser
+
+                webbrowser.open(url)
+            return {"ok": True}
         if action == "panel_size":
             self.resize_panel(data.get("size"))
             return {"ok": True}

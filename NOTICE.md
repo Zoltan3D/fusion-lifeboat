@@ -23,7 +23,7 @@ These terms apply to the material added to this work by xTremePower, as section 
 allows:
 
 1. **Attribution (section 7 b).** Anyone who conveys this work or a modified version must keep
-   the author attribution "Fusion Lifeboat by xTremePower" and, where the add-in shows an
+   the author attribution "Fusion Lifeboat by Zoltan3D (xTremePower)" and, where the add-in shows an
    "About" notice, keep that notice with the same author attribution.
 2. **Modified versions (section 7 c).** A modified version must be marked as different from
    the original and must not be presented as Fusion Lifeboat itself.

@@ -844,3 +844,15 @@ def test_panel_size_buttons_resize_the_panel_and_are_remembered(env):
     assert engine.settings()["panel_size"] == "large"
     with pytest.raises(fe.UserError):
         engine.resize_panel("huge")
+
+
+def test_the_panel_opens_only_its_own_links(env, monkeypatch):
+    app, root = env
+    engine = new_engine(root)
+    opened = []
+    monkeypatch.setattr("webbrowser.open", lambda url: opened.append(url))
+    monkeypatch.setattr(fe.sys, "platform", "linux")
+    engine.handle("open_link", {"link": "kofi"})
+    assert opened == ["https://ko-fi.com/zoltan3d"]
+    with pytest.raises(fe.UserError):
+        engine.handle("open_link", {"link": "https://example.com"})

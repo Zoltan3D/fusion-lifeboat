@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later
-     Fusion Lifeboat by xTremePower. Not affiliated with Autodesk. -->
+     Fusion Lifeboat by Zoltan3D (xTremePower). Not affiliated with Autodesk. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -115,7 +115,10 @@
   .dialog { background: var(--card); margin: 24px 12px; padding: 14px 16px; border-radius: 8px;
             max-width: 480px; box-shadow: 0 8px 30px rgba(0,0,0,.35); }
   .dialog h3 { margin: 0 0 8px; font-size: 15px; }
-  footer { margin: 10px; color: var(--muted); font-size: 11px; text-align: center; }
+  footer { margin: 10px; color: var(--muted); font-size: 11px; text-align: center; line-height: 1.6; }
+  footer a { color: var(--accent, #2563eb); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+  footer .support { margin: 4px 0; font-size: 12px; color: var(--text, inherit); }
 </style>
 </head>
 <body>
@@ -354,7 +357,15 @@
   </div>
 </div>
 
-<footer>Fusion Lifeboat <span id="ftVersion"></span> · GPL-3.0 · Autodesk and Fusion are trademarks of Autodesk, Inc.</footer>
+<footer>
+  <div>Fusion Lifeboat <span id="ftVersion"></span> by <a href="#" data-link="site">Zoltan3D</a> ·
+    free software (GPL-3.0) · <a href="#" data-link="github">GitHub</a> ·
+    <a href="#" data-link="facebook">Facebook</a></div>
+  <div class="support"><span style="color:#e0245e">♥</span> Fusion Lifeboat is free. If it saved your work:
+    <a href="#" data-link="kofi">support it on Ko-fi</a> or
+    <a href="#" data-link="paypal">PayPal</a></div>
+  <div>Autodesk and Fusion are trademarks of Autodesk, Inc. Not affiliated with Autodesk.</div>
+</footer>
 
 <script>
 "use strict";
@@ -852,6 +863,9 @@ $("btnRetry").onclick = () => send("retry");
 $("btnMonitor").onclick = () => send("open_monitor");
 $("btnCatalog").onclick = () => send("open_monitor", { tab: "catalog" });
 $("btnPreviews").onclick = () => send("previews");
+for (const a of document.querySelectorAll("a[data-link]")) {
+  a.onclick = (e) => { e.preventDefault(); send("open_link", { link: a.dataset.link }); };
+}
 for (const b of document.querySelectorAll("button.size")) {
   b.onclick = () => send("panel_size", { size: b.dataset.size });
 }

@@ -25,6 +25,8 @@ First public release of Fusion Lifeboat, a new add-in built from fusion-export 0
   Catalog tab (grid of previews); a copy in every backup opens without Fusion.
 - Design previews (`preview.png`) and folder icons in Windows Explorer.
 - Problem reports without names, update check.
+- Made by Zoltan3D: links to zoltan3d.fr, Facebook, Ko-fi and PayPal in the panel's footer
+  (opened in your browser) and the window; a Sponsor button on GitHub.
 
 See below for the full development history.
 
