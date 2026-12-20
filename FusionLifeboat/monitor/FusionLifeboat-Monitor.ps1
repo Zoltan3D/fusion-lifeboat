@@ -2,6 +2,7 @@
   Fusion Lifeboat - live monitor (read only)
   SPDX-License-Identifier: GPL-3.0-or-later
   Fusion Lifeboat by Zoltan3D (xTremePower). Not affiliated with Autodesk.
+  Additional terms (GPL-3.0 section 7) apply: see NOTICE.md.
 
   Shows what the backup is doing, from OUTSIDE Fusion: while Fusion opens or exports a big
   design it freezes completely (its own window and the add-in panel stop drawing), but this

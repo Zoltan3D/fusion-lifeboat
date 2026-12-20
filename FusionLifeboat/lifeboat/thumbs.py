@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Fusion Lifeboat by Zoltan3D (xTremePower). Not affiliated with Autodesk.
+# Additional terms (GPL-3.0 section 7) apply: see NOTICE.md.
 """Previews of the designs, kept next to the exports so they stay usable without Fusion.
 
 In each design's folder:

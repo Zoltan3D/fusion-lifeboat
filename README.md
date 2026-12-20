@@ -26,7 +26,25 @@ trademarks of Autodesk, Inc.
 > designs. Read [Before you start](#before-you-start) once: during a backup Fusion looks frozen,
 > and that is normal.
 
-## Why?
+## Why another backup add-in?
+
+Other Fusion exporters exist, and Fusion Lifeboat started from one of them
+([fusion-export](https://github.com/nofuturekid/fusion-export), credited below). But when it
+really mattered, on an account with more than 1,000 designs and 11,000 versions, the ones we
+tried did not do the job:
+
+- **Some are abandoned** or no longer updated, and break with current Fusion versions.
+- **Others try to export everything in one go**: Fusion opens design after design, its memory
+  keeps growing, the PC runs out of memory, and Fusion (sometimes Windows too) freezes or
+  crashes. You start again from zero, without knowing what was saved.
+- **They don't tell you what is going on**: Fusion freezes while it exports, and you can't tell a
+  busy Fusion from a dead one.
+
+Fusion Lifeboat was built for exactly that case: one file at a time, in the background, with a
+journal that survives crashes, memory and disk guards, a window that keeps showing the
+progress outside Fusion, and a backup you can browse without Fusion or an Autodesk account.
+
+## What it does
 
 Your designs live in Autodesk's cloud. If your subscription ends, your licence changes or your
 account is closed, you can lose access to years of work. Fusion can export designs one by one;
