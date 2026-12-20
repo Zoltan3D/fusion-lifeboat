@@ -707,7 +707,7 @@ function Apply-Filter {
     $withPreview = @($script:All | Where-Object { $_.Preview }).Count
     $t = "" + $script:Shown.Count + " shown of " + $total + " designs"
     if ($total -gt $withPreview) {
-        $t += " - " + ($total - $withPreview) + " without preview (Fusion Lifeboat panel: Fetch missing previews)"
+        $t += " - " + ($total - $withPreview) + " without preview (Fusion Lifeboat panel: Tools > Repair missing previews)"
     }
     $catCount.Text = $t
 }
@@ -852,6 +852,46 @@ $timer.Interval = 1000
 $timer.Add_Tick({
     try { Update-Window } catch { $detail.Text = "Monitor error: " + $_.Exception.Message }
 })
+# ---------------------------------------------------------------- resize grip ----
+# Windows' own window border is only a few pixels wide at high DPI: a big grip in the
+# bottom-right corner resizes width and height at once (drag it, like the window corner).
+try {
+    Add-Type -Namespace LifeboatNative -Name Win -MemberDefinition @'
+[DllImport("user32.dll")] public static extern bool ReleaseCapture();
+[DllImport("user32.dll")] public static extern System.IntPtr SendMessage(System.IntPtr hWnd, int msg, System.IntPtr wParam, System.IntPtr lParam);
+'@
+    $GripSize = Px 26
+    $grip = New-Object System.Windows.Forms.Panel
+    $grip.Size = New-Object System.Drawing.Size($GripSize, $GripSize)
+    $grip.Location = New-Object System.Drawing.Point(($form.ClientSize.Width - $GripSize), ($form.ClientSize.Height - $GripSize))
+    $grip.Anchor = "Bottom, Right"
+    $grip.Cursor = [System.Windows.Forms.Cursors]::SizeNWSE
+    $grip.BackColor = [System.Drawing.Color]::FromArgb(236, 239, 243)
+    $grip.Add_Paint({
+        param($sender, $e)
+        $b = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(120, 128, 140))
+        $d = [Math]::Max(2, [int]($GripSize / 9))
+        $step = [int]($GripSize / 4)
+        for ($row = 1; $row -le 3; $row++) {
+            for ($col = 4 - $row; $col -le 3; $col++) {
+                $e.Graphics.FillRectangle($b, ($col * $step - $d), ($row * $step - $d), $d, $d)
+            }
+        }
+        $b.Dispose()
+    })
+    $grip.Add_MouseDown({
+        param($sender, $e)
+        if ($e.Button -eq [System.Windows.Forms.MouseButtons]::Left) {
+            [void][LifeboatNative.Win]::ReleaseCapture()
+            # WM_NCLBUTTONDOWN on HTBOTTOMRIGHT: Windows resizes as from the window's corner
+            [void][LifeboatNative.Win]::SendMessage($form.Handle, 0xA1, [System.IntPtr]17, [System.IntPtr]::Zero)
+        }
+    })
+    $form.Controls.Add($grip)
+    $grip.BringToFront()
+} catch {}
+$form.SizeGripStyle = [System.Windows.Forms.SizeGripStyle]::Show
+
 $form.Add_Shown({
     try { Update-Window } catch {}
     $timer.Start()

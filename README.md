@@ -114,7 +114,7 @@ processor, and the progress. It only reads. See [supervisor/README.md](superviso
 Each design's folder gets `preview.png`, the picture Fusion shows in its data panel, and
 Windows Explorer shows it as the folder's icon (`folder.ico` + `desktop.ini`, hidden; a
 `desktop.ini` you made yourself is never touched). For designs saved before previews existed,
-**Fetch missing previews** downloads only the pictures: no design is opened, nothing is
+**Tools > Repair missing previews** downloads only the pictures: no design is opened, nothing is
 exported again. Needs Fusion of November 2025 or later (`DataFile.thumbnail`).
 
 The *Catalog* tab of the same window (**Catalog** button) shows the backup as a grid of

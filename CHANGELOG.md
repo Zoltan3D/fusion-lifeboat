@@ -9,6 +9,14 @@ the change) are credited at the end of their line as `(#N, thanks @handle)`.
 
 ## [Unreleased]
 
+### Changed (the panel got too long)
+
+- **Tools** section, closed by default: *Repair missing previews* (was "Fetch missing
+  previews"), how to browse the backup without Fusion, and *Report a problem*.
+- Panel size buttons **S M L XL** in the panel's header (the frame's border is thin to grab);
+  the size is remembered.
+- The Fusion Lifeboat window has a large resize grip in its bottom-right corner.
+
 ### Added (a design hung on its STEP export for good)
 
 - Each format is recorded in the journal as soon as it is written. If Fusion hangs or dies

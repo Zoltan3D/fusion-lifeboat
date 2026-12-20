@@ -15,6 +15,7 @@
          background: var(--bg); color: var(--text); }
   header { padding: 10px 12px 8px; border-bottom: 1px solid var(--line); background: var(--card); }
   header h1 { margin: 0; font-size: 15px; }
+  header button.size { padding: 1px 7px; min-width: 0; font-size: 11px; }
   header .sub { color: var(--muted); font-size: 11px; }
   section { margin: 10px; background: var(--card); border: 1px solid var(--line);
             border-radius: 6px; padding: 10px; }
@@ -119,7 +120,14 @@
 </head>
 <body>
 <header>
-  <h1>Fusion Lifeboat <span class="small muted" id="hdrVersion"></span></h1>
+  <div class="row">
+    <h1 class="grow">Fusion Lifeboat <span class="small muted" id="hdrVersion"></span></h1>
+    <span class="small muted">Panel size</span>
+    <button class="size" data-size="small" title="Small panel">S</button>
+    <button class="size" data-size="normal" title="Normal panel">M</button>
+    <button class="size" data-size="large" title="Large panel">L</button>
+    <button class="size" data-size="tall" title="Wide and as tall as the screen">XL</button>
+  </div>
   <div class="sub">Back up your Fusion projects to your own disk. Not affiliated with Autodesk.</div>
 </header>
 
@@ -229,25 +237,27 @@
 </section>
 
 <section>
-  <h2>5 · Previews and catalog</h2>
-  <div class="small muted">Each design's folder gets <b>preview.png</b> (the picture from your
-    Fusion data panel) and shows it as its folder icon in Windows Explorer. The
-    <b>Catalog</b> lists the backup with these pictures; it also opens without Fusion or an
-    Autodesk account: double-click <b>Fusion Lifeboat Viewer.cmd</b> in the backup folder.</div>
-  <div class="row" style="margin-top:6px">
-    <span class="grow small muted">Designs saved before previews existed:</span>
-    <button id="btnPreviews" disabled>Fetch missing previews</button>
-  </div>
-  <div class="small muted">Downloads only the small pictures: no design is opened, nothing is
-    exported again.</div>
-</section>
-
-<section>
-  <div class="row">
-    <span class="grow small muted">Something went wrong or looks odd?</span>
-    <button id="btnReport">Report a problem…</button>
-  </div>
-  <div class="small" id="reportDone" style="display:none;margin-top:6px"></div>
+  <details id="toolsBox">
+    <summary>Tools</summary>
+    <div class="row" style="margin-top:8px">
+      <span class="grow small"><b>Repair missing previews</b><br>
+        <span class="muted">Each design's folder gets <b>preview.png</b>, also shown as its
+        folder icon in Windows Explorer and in the <b>Catalog</b>. This fetches the missing
+        ones (deleted, or a backup made before previews existed): pictures only, no design is
+        opened, nothing is exported again.</span></span>
+      <button id="btnPreviews" disabled>Repair</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <span class="grow small"><b>Browse the backup without Fusion</b><br>
+        <span class="muted">Double-click <b>Fusion Lifeboat Viewer.cmd</b> in the backup folder:
+        works on any Windows PC, without Fusion or an Autodesk account.</span></span>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <span class="grow small"><b>Something went wrong or looks odd?</b></span>
+      <button id="btnReport">Report a problem…</button>
+    </div>
+    <div class="small" id="reportDone" style="display:none;margin-top:6px"></div>
+  </details>
 </section>
 
 <section>
@@ -842,6 +852,9 @@ $("btnRetry").onclick = () => send("retry");
 $("btnMonitor").onclick = () => send("open_monitor");
 $("btnCatalog").onclick = () => send("open_monitor", { tab: "catalog" });
 $("btnPreviews").onclick = () => send("previews");
+for (const b of document.querySelectorAll("button.size")) {
+  b.onclick = () => send("panel_size", { size: b.dataset.size });
+}
 $("btnReport").onclick = () => {
   $("reportHide").checked = true;
   $("reportOverlay").style.display = "flex";

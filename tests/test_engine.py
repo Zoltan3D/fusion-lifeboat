@@ -834,3 +834,15 @@ def test_a_hang_on_step_under_0_5_0_keeps_the_archive_after_fusion_is_closed(env
     assert (row["state"], json.loads(row["done"])) == ("done", ["f3d"])
     assert "step" in json.loads(row["dropped"])
     assert [p["kind"] for p in after.journal.problems(after.plan)] == ["partial"]
+
+
+def test_panel_size_buttons_resize_the_panel_and_are_remembered(env):
+    app, root = env
+    engine = new_engine(root)
+    engine.show_palette()
+    engine.handle("panel_size", {"size": "large"})
+    palette = app.userInterface.palettes.itemById(fe.PALETTE_ID)
+    assert (palette.width, palette.height) == fe.PANEL_SIZES["large"]
+    assert engine.settings()["panel_size"] == "large"
+    with pytest.raises(fe.UserError):
+        engine.resize_panel("huge")

@@ -72,6 +72,8 @@ RESUME_EVENT_ID = "xtremepowerFusionLifeboatResume"
 UPDATE_EVENT_ID = "xtremepowerFusionLifeboatUpdate"
 PALETTE_ID = "xtremepowerFusionLifeboatPalette"
 PALETTE_HTML = os.path.join(ADDIN_DIR, "palette.html")
+# Panel sizes (S, M, L, XL buttons in its header): the frame's border is thin to grab.
+PANEL_SIZES = {"small": (440, 620), "normal": (520, 760), "large": (680, 940), "tall": (760, 0)}
 MONITOR_DIR = os.path.join(ADDIN_DIR, "monitor")
 STEP_KEYS = {"Fusion archive": "f3d", "STEP": "step", "sketch DXF": "dxf", "PDF": "pdf",
              "DWG": "dwg"}  # fmt: skip  # export step shown -> format key in the journal
@@ -102,7 +104,8 @@ DEFAULTS = {
     "min_free_gb": 5.0,  # pause when the backup disk or the Windows disk has less free space
     "update_check": True,
     "hide_start_warning": False,  # "Don't show again" on the warning before a backup starts
-    "open_monitor": True,  # open the monitor window (outside Fusion) when a backup starts
+    "open_monitor": True,
+    "panel_size": "normal",  # open the monitor window (outside Fusion) when a backup starts
     "previews": True,
     "folder_icons": True,
 }
@@ -844,7 +847,7 @@ class Engine:
         self.mode = getattr(self, "mode_before_previews", "idle")  # back to paused, if it was
         text = f"Previews: {p.counts['saved']} saved, {p.counts['none']} without preview."
         if stopped:
-            text = "Stopped. " + text + " Fetch previews again to get the missing ones."
+            text = "Stopped. " + text + " Tools > Repair missing previews gets the rest."
         elif not p.supported:
             text = (
                 "This Fusion version cannot give the cloud thumbnails (Fusion of November 2025 "
@@ -1337,13 +1340,37 @@ class Engine:
         palette = ui.palettes.itemById(PALETTE_ID)
         if not palette:
             self.ready = False
+            width, height = self.panel_size(self.settings().get("panel_size", "normal"))
             palette = ui.palettes.add(
-                PALETTE_ID, "Fusion Lifeboat", file_url(PALETTE_HTML), True, True, True, 520, 760
-            )
+                PALETTE_ID, "Fusion Lifeboat", file_url(PALETTE_HTML), True, True, True, width,
+                height,
+            )  # fmt: skip
             handler = PaletteHandler()
             palette.incomingFromHTML.add(handler)
             handlers.append(handler)
         palette.isVisible = True
+
+    def panel_size(self, name):
+        """(width, height) of a size preset; height 0 = nearly the height of Fusion's window."""
+        width, height = PANEL_SIZES.get(name, PANEL_SIZES["normal"])
+        if not height:
+            try:
+                height = max(600, int(self.app.activeViewport.height) + 60)
+            except Exception:
+                height = 1000
+        return width, height
+
+    def resize_panel(self, name):
+        if name not in PANEL_SIZES:
+            raise UserError("Unknown panel size.")
+        palette = self.app.userInterface.palettes.itemById(PALETTE_ID)
+        if palette:
+            width, height = self.panel_size(name)
+            try:
+                palette.setSize(width, height)
+            except AttributeError:
+                palette.width, palette.height = width, height
+        self.save(panel_size=name)
 
     def send(self, action, data):
         if not self.ready:
@@ -1392,6 +1419,9 @@ class Engine:
             return self.snapshot()
         if action == "report":
             return self.make_report(bool(data.get("hide_names", True)))
+        if action == "panel_size":
+            self.resize_panel(data.get("size"))
+            return {"ok": True}
         if action == "open_monitor":
             self.open_monitor(tab=data.get("tab") or "")
             return {"ok": True}
@@ -1462,7 +1492,7 @@ class Previews:
 
     def reset(self):
         self.pending = []  # [future, folder, label, asked at]
-        self.queue = []  # journal rows still to ask for ("Fetch previews")
+        self.queue = []  # journal rows still to ask for ("Repair missing previews")
         self.total = 0
         self.started = None
         self.counts = {"saved": 0, "none": 0}
