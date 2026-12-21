@@ -157,6 +157,7 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setenv("APPDATA", str(tmp_path / "appdata"))
     monkeypatch.setattr(fe, "fire_later", lambda delay, event_id: None)
     monkeypatch.setattr(fe, "reveal", lambda path: None)  # no Explorer or Finder windows
+    monkeypatch.setattr(fe, "launch_monitor", lambda root=None, tab="": None)  # nor ours
 
     def fake_export(doc, folder, name, keys, status=lambda s: None):
         os.makedirs(folder, exist_ok=True)
@@ -174,6 +175,7 @@ def env(tmp_path, monkeypatch):
     return app, str(target)
 
 
+LAUNCH_MONITOR = fe.launch_monitor  # the real one: the env fixture replaces it
 not_on_mac = pytest.mark.skipif(sys.platform == "darwin", reason="Windows files")
 
 
@@ -932,7 +934,7 @@ def test_on_a_mac_the_backup_gets_the_mac_viewer_and_an_executable_launcher(env,
 def test_on_a_mac_the_window_starts_with_osascript_in_its_own_session(env, mac, monkeypatch):
     app, root = env
     monkeypatch.setenv("DYLD_LIBRARY_PATH", "/Fusion/libs")
-    assert fe.launch_monitor(root, "catalog") is None
+    assert LAUNCH_MONITOR(root, "catalog") is None
     args, kwargs = mac[0]
     assert args[:3] == ["/usr/bin/osascript", "-l", "JavaScript"]
     assert args[-2:] == [root, "catalog"] and os.path.exists(args[3])
