@@ -166,7 +166,6 @@
  "updated {time}": "aggiornato alle {time}",
  "step": "passo",
  "per file": "per file",
- "No measurement yet (Windows only).": "Nessuna misura per ora (solo Windows).",
  "Undo skip": "Annulla salto",
  "Retry": "Riprova",
  "Skip": "Salta",
@@ -208,7 +207,6 @@
  "Opening {file}": "Apertura di {file}",
  "{file}: writing {step}": "{file}: scrittura {step}",
  "Backup finished in {took}: {saved} saved, {failed} failed, {quarantined} in quarantine.": "Backup terminato in {took}: {saved} salvati, {failed} falliti, {quarantined} in quarantena.",
- "The monitor window is for Windows.": "La finestra di monitoraggio è per Windows.",
  "Monitor script not found: {path}": "Script di monitoraggio non trovato: {path}",
  "Inventory finished with {errors} errors: {folders} folders, {files} files in {took}. See Recent activity, then run it again.": "Inventario terminato con {errors} errori: {folders} cartelle, {files} file in {took}. Vedi Attività recente, poi rieseguilo.",
  "Inventory finished: {folders} folders, {files} files in {took}.": "Inventario terminato: {folders} cartelle, {files} file in {took}.",
@@ -324,5 +322,9 @@
  "Open the design (.f3d) - in Fusion if installed": "Apri il design (.f3d) - in Fusion se installato",
  "Open the STEP file": "Apri il file STEP",
  "Copy folder path": "Copia il percorso della cartella",
- "Monitor error:": "Errore della finestra:"
+ "Monitor error:": "Errore della finestra:",
+ "The monitor window is for Windows and macOS.": "La finestra di monitoraggio è per Windows e macOS.",
+ "No measurement yet.": "Nessuna misura per ora.",
+ "The Mac is almost out of memory, but Fusion holds only {fusion:.1f} GB of it. Close other apps or restart the Mac, then Resume.": "Il Mac ha quasi esaurito la memoria, ma Fusion ne occupa solo {fusion:.1f} GB. Chiudi altre app o riavvia il Mac, poi Riprendi.",
+ "The Mac is almost out of memory. Quit Fusion (Cmd+Q) and start it again: the backup continues by itself.": "Il Mac ha quasi esaurito la memoria. Chiudi Fusion (Cmd+Q) e riavvialo: il backup continua da solo."
 }

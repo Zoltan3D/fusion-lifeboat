@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<!--
+  Fusion Lifeboat Viewer for macOS: the page (see FusionLifeboat-Viewer.js)
+  SPDX-License-Identifier: GPL-3.0-or-later
+  Fusion Lifeboat by Zoltan3D (xTremePower). Not affiliated with Autodesk.
+  Additional terms (GPL-3.0 section 7) apply: see NOTICE.md.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title></title>
+<style>
+  :root { color-scheme: light dark; --bg: #fff; --fg: #1c2733; --muted: #687385; --line: #dde2e8;
+    --grey: #eef1f4; --blue: #e8f0fe; --amber: #fff4e0; --red: #fdecea; --green: #e6f4ea;
+    --ok: #1a7f37; --bad: #c62828; --warn: #b26b00; --accent: #1f6feb; --tile: #f4f6f8; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1e2329; --fg: #e6eaef; --muted: #9aa5b3; --line: #3a424c; --grey: #2a3038;
+      --blue: #203450; --amber: #4a3a1a; --red: #4d2624; --green: #1f3d29; --ok: #5fc77c;
+      --bad: #ff8a80; --warn: #f0b45a; --accent: #6ea8ff; --tile: #2a3038; }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { font: 13px -apple-system, system-ui, sans-serif; background: var(--bg); color: var(--fg);
+    display: flex; flex-direction: column; cursor: default; }
+  nav { display: flex; gap: 2px; padding: 8px 12px 0; border-bottom: 1px solid var(--line); }
+  nav button { border: 1px solid transparent; border-bottom: 0; background: none; color: var(--fg);
+    padding: 7px 16px; border-radius: 6px 6px 0 0; font: inherit; max-width: 60%; overflow: hidden;
+    text-overflow: ellipsis; white-space: nowrap; }
+  nav button[aria-selected=true] { background: var(--grey); border-color: var(--line);
+    font-weight: 600; }
+  button:focus-visible, .tile:focus-visible { outline: 2px solid var(--accent); }
+  main { flex: 1; min-height: 0; display: none; flex-direction: column; }
+  main.on { display: flex; }
+  .muted { color: var(--muted); }
+  footer { padding: 6px 14px; font-size: 11px; color: var(--muted); }
+  a { color: var(--accent); }
+
+  #banner { padding: 12px 14px; background: var(--grey); }
+  #banner.blue { background: var(--blue); } #banner.amber { background: var(--amber); }
+  #banner.red { background: var(--red); } #banner.green { background: var(--green); }
+  #banner h1 { margin: 0 0 3px; font-size: 18px; }
+  #backup .body { flex: 1; min-height: 0; padding: 12px 14px 0; display: flex;
+    flex-direction: column; gap: 4px; }
+  #now { font-weight: 600; overflow-wrap: anywhere; }
+  .bar { height: 14px; background: var(--grey); border-radius: 7px; overflow: hidden;
+    margin: 6px 0 2px; flex: none; }
+  .bar div { height: 100%; width: 0; background: var(--accent); }
+  .counts { display: grid; grid-template-columns: repeat(4, 1fr); font-weight: 600; margin: 6px 0; }
+  #recent { flex: 1; min-height: 70px; overflow: auto; border: 1px solid var(--line);
+    padding: 6px 8px; font: 11px ui-monospace, Menlo, monospace; white-space: pre; }
+  h2 { font-size: 13px; margin: 8px 0 2px; }
+
+  #tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 14px; }
+  #tools input, #tools select, #tools button { font: inherit; }
+  #q { width: 220px; }
+  .cols { flex: 1; min-height: 0; display: flex; border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line); }
+  #tree { width: 240px; flex: none; overflow: auto; padding: 6px; border-right: 1px solid var(--line); }
+  #tree details > :not(summary) { margin-left: 14px; }
+  #tree .node { padding: 3px 6px; border-radius: 4px; }
+  #tree .leaf { margin-left: 13px; }
+  #tree .sel { background: var(--blue); font-weight: 600; }
+  #grid { flex: 1; overflow: auto; padding: 10px; display: grid; gap: 8px; align-content: start;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+  .tile { padding: 6px; border-radius: 6px; text-align: center; content-visibility: auto;
+    contain-intrinsic-size: 140px 176px; border: 1px solid transparent; }
+  .tile.sel { background: var(--blue); border-color: var(--accent); }
+  .pic { width: 120px; height: 120px; margin: 0 auto 4px; background: var(--tile); display: flex;
+    align-items: center; justify-content: center; font-size: 11px; color: var(--muted); }
+  .pic img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
+  .name { overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2; overflow: hidden; }
+  #info { padding: 8px 14px; background: var(--grey); min-height: 50px; overflow-wrap: anywhere; }
+  #menu { position: fixed; display: none; background: var(--bg); border: 1px solid var(--line);
+    border-radius: 6px; box-shadow: 0 6px 20px #0004; padding: 4px; z-index: 9; }
+  #menu button { display: block; width: 100%; text-align: left; border: 0; background: none;
+    color: var(--fg); font: inherit; padding: 6px 12px; border-radius: 4px; }
+  #menu button:hover:enabled { background: var(--blue); }
+  #menu button:disabled { color: var(--muted); }
+</style>
+</head>
+<body>
+<nav role="tablist">
+  <button id="tabB" role="tab" aria-selected="true"></button>
+  <button id="tabC" role="tab" aria-selected="false" data-t>Catalog</button>
+</nav>
+
+<main id="backup" class="on">
+  <div id="banner"><h1 id="title"></h1><div id="detail"></div></div>
+  <div class="body">
+    <div id="now"></div><div id="step"></div>
+    <div class="bar"><div id="fill"></div></div>
+    <div id="progress"></div>
+    <div class="counts"><span id="cDone" style="color:var(--ok)"></span><span id="cTodo"></span>
+      <span id="cFailed" style="color:var(--bad)"></span>
+      <span id="cQuar" style="color:var(--warn)"></span></div>
+    <div id="fusion"></div><div id="alive" class="muted"></div>
+    <div id="disks" class="muted"></div><div id="news" class="muted"></div>
+    <h2 data-t>Recent</h2>
+    <div id="recent"></div>
+    <label><input type="checkbox" id="onTop"> <span data-t>Always on top</span></label>
+  </div>
+  <footer id="foot"></footer>
+</main>
+
+<main id="catalog">
+  <div id="tools">
+    <label><span data-t>Search:</span> <input id="q" type="search"></label>
+    <label><span data-t>Sort:</span> <select id="sort"><option value="name" data-t>Name</option>
+      <option value="new" data-t>Newest first</option></select></label>
+    <button id="refresh" data-t>Refresh</button>
+    <button id="openRoot" data-t>Open backup folder</button>
+    <span id="count" class="muted"></span>
+  </div>
+  <div class="cols"><div id="tree"></div><div id="grid"></div></div>
+  <div id="info"></div>
+</main>
+<div id="menu">
+  <button id="mFolder" data-t>Open folder</button>
+  <button id="mNative" data-t>Open the design (.f3d) - in Fusion if installed</button>
+  <button id="mStep" data-t>Open the STEP file</button>
+  <button id="mCopy" data-t>Copy folder path</button>
+</div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+let STR = {};
+function t(text, values) {
+  let out = STR[text] || text;
+  if (values) out = out.replace(/\{(\w+)\}/g, (m, k) => (k in values ? values[k] : m));
+  return out;
+}
+
+// ------------------------------------------------------------- talking to the host ----
+// Requests go into the page's title (the host reads it); answers arrive in host.*().
+let cmds = [], nextId = 1, windowTitle = "Fusion Lifeboat", pictures = 0;
+function post() {
+  // count and pictures are for the automatic test (scripts/mac_smoke.py)
+  document.title = JSON.stringify({ title: windowTitle, count: $("count").textContent,
+    pictures: pictures, cmds: cmds });
+}
+function ask(what, more) { cmds.push(Object.assign({ id: nextId++, do: what }, more)); post(); }
+
+let root = null, firstTab = "backup", scanned = false;
+const host = {
+  done(id) { cmds = cmds.filter((c) => c.id > id); post(); },
+  init(d) {
+    root = d.root; firstTab = d.tab;
+    const known = ["en", "fr", "de", "it", "es", "pt", "ja"];
+    const wish = [d.status && d.status.language, d.settings && d.settings.language,
+      String(d.system || "en").slice(0, 2)];
+    ask("language", { code: wish.find((c) => known.includes(c)) || "en" });
+  },
+  language(d) {
+    STR = d.strings || {};
+    document.documentElement.lang = d.code;
+    for (const el of document.querySelectorAll("[data-t]")) {
+      if (!el.dataset.en) el.dataset.en = el.innerHTML.replace(/\s+/g, " ").trim();
+      el.innerHTML = t(el.dataset.en);
+    }
+    $("info").textContent = defaultInfo();
+    showBackup({ status: null, proc: null, now: Date.now() / 1000 });
+    $("onTop").checked = firstTab !== "catalog";
+    show(firstTab === "catalog" ? "catalog" : "backup");
+  },
+  tick(d) { showBackup(d); },
+  scanned(d) { loadCatalog(d); },
+};
+
+// ------------------------------------------------------------- backup tab ----
+const BUSY_WARN = 30, FROZEN_WARN = 900;
+function duration(seconds) {
+  const s = Math.max(0, Math.floor(seconds)), two = (n) => String(n).padStart(2, "0");
+  if (s < 60) return `${s} s`;
+  if (s < 3600) return `${Math.floor(s / 60)} min ${two(s % 60)} s`;
+  if (s < 86400) return `${Math.floor(s / 3600)} h ${two(Math.floor((s % 3600) / 60))} min`;
+  return `${Math.floor(s / 86400)} d ${Math.floor((s % 86400) / 3600)} h`;
+}
+function banner(color, title, detail) {
+  $("banner").className = color;
+  $("title").textContent = title;
+  $("detail").textContent = detail || "";
+  $("tabB").textContent = t("Backup") + ": " + title;
+  windowTitle = "Fusion Lifeboat - " + title;
+  post();
+}
+
+function showBanner(st, proc, now) {
+  const phase = st.phase, cur = st.current || {};
+  const working = ["running", "scanning", "previews"].includes(phase);
+  const age = st.heartbeat ? now - st.heartbeat : null;
+  const outcome = st.outcome || {};
+  if (age !== null && age > 3600 && !proc)
+    return banner("", t("No backup running"),
+      t("Last news from the add-in: {when}.", { when: st.heartbeat_text || "" }) + " " +
+      (outcome.text || st.message || ""));
+  if (working && !proc)
+    return banner("red", t("Fusion is not running"), t("It crashed or was closed. Start Fusion again: the panel opens with a countdown and the backup continues."));
+  if (working && age > FROZEN_WARN)
+    return banner("red", t("No progress for {time}", { time: duration(age) }),
+      t("Fusion may be frozen. If its CPU stays at 0 %, close it in the Task Manager and start it again."));
+  if (working && age > BUSY_WARN) {
+    let d = t("Normal for big designs: Fusion and its panel freeze until the export is done.");
+    if (proc.cpu > 0)
+      d = t("Fusion is using the processor ({cpu} %): it is working, not dead.", { cpu: proc.cpu }) + " " + d;
+    if (age > 600 && cur.step && cur.step !== "opening")
+      d = t("If it never ends, closing Fusion in the Task Manager is safe: what is written is kept, {step} is given up for this file, and the backup goes on after Fusion restarts.", { step: t(cur.step) });
+    return banner("amber", t("Fusion is busy for {time}", { time: duration(age) }), d);
+  }
+  if (phase === "running")
+    return banner("blue", `${t("Backing up")}  ${st.finished || 0} / ${st.total || 0}`, st.message);
+  if (phase === "previews") {
+    const p = st.previews;
+    return banner("blue", t("Fetching previews"), p ? t("{done} of {total} - small pictures only, no design is opened.", { done: p.saved + p.none, total: p.total }) : "");
+  }
+  if (phase === "scanning")
+    return banner("blue", t("Taking inventory"), st.scan ? t("{folders} folders, {files} files found so far", { folders: st.scan.folders, files: st.scan.files }) : "");
+  if (phase === "countdown") {
+    const left = st.countdown_until ? ": " + duration(st.countdown_until - now) : "";
+    return banner("amber", t("Backup resumes") + left, t("Fusion was restarted during a backup. In the Fusion Lifeboat panel: Resume now, or Don't resume."));
+  }
+  if (phase === "restart") return banner("red", t("Restart Fusion now"), st.message);
+  if (phase === "paused") return banner("amber", t("Paused"), st.message);
+  if (st.outcome)
+    return banner(outcome.ok ? "green" : "amber", t("Done at {time}", { time: outcome.time }), outcome.text);
+  return banner("", t("Idle"), t("Nothing running."));
+}
+
+function showBackup(d) {
+  const st = d.status, proc = d.proc, now = d.now;
+  if (!st) {
+    banner("", t("No backup status here"), t("Nothing is running. The Catalog tab shows what this backup holds."));
+    $("foot").textContent = "Fusion Lifeboat by Zoltan3D (zoltan3d.fr). " + t("Only reads; closing it does not affect the backup.");
+    return;
+  }
+  showBanner(st, proc, now);
+  const working = ["running", "scanning", "previews"].includes(st.phase);
+  const cur = st.current;
+  $("now").textContent = working && cur && cur.file ? t("Now:") + "  " + cur.file : "";
+  $("step").textContent = working && cur && cur.file ? t("Step:") + " " + t(cur.step || "") +
+    (cur.since ? "   (" + duration(now - cur.since) + ")" : "") : "";
+  const total = st.total || 0, finished = st.finished || 0;
+  $("fill").style.width = total ? Math.min(100, 100 * finished / total) + "%" : "0";
+  let p = "";
+  if (total) {
+    p = (100 * finished / total).toFixed(1) + " %  " + t("({done} of {total} file versions)", { done: finished, total: total });
+    if (st.phase === "running" && st.started) p += "   " + t("running for {time}", { time: duration(now - st.started) });
+    if (st.phase === "running" && st.eta_text) p += "   ~ " + st.eta_text;
+  }
+  $("progress").textContent = p;
+  const c = st.counts || {};
+  $("cDone").textContent = t("Saved") + " " + (c.done || 0);
+  $("cTodo").textContent = t("To do") + " " + ((c.todo || 0) + (c.in_progress || 0));
+  $("cFailed").textContent = t("Failed") + " " + (c.failed || 0);
+  $("cQuar").textContent = t("Quarantine") + " " + (c.quarantined || 0);
+  const ed = st.fusion && st.fusion.edition ? ` (${st.fusion.edition})` : "";
+  $("fusion").textContent = proc ? `Fusion${ed}:  CPU ${proc.cpu} %    ${t("memory")} ${t("{n} GB", { n: (proc.rss_kb / 1048576).toFixed(1) })}`
+    : "Fusion: " + t("not running");
+  $("alive").textContent = working && proc && proc.cpu > 0 ? t("Fusion is using the processor: it is working.") : "";
+  const disks = [];
+  if (st.disk_free_gb != null) disks.push(t("backup disk {n} GB free", { n: st.disk_free_gb }));
+  if (st.system_disk_free_gb != null) disks.push(t("Windows disk {n} GB free", { n: st.system_disk_free_gb }));
+  $("disks").textContent = disks.join("    ");
+  $("news").textContent = st.heartbeat ? t("Last news from the add-in: {time} ago", { time: duration(now - st.heartbeat) }) : "";
+  $("foot").textContent = `Fusion Lifeboat${st.addin_version ? " v" + st.addin_version : ""} by Zoltan3D (zoltan3d.fr). ` + t("Only reads; closing it does not affect the backup.");
+  const lines = (st.recent || []).map((r) => `${r.time}  ${String(r.tag).padEnd(10)} ${r.what}  ${r.detail || ""}`).join("\n");
+  if ($("recent").textContent !== lines) $("recent").textContent = lines;
+}
+
+// ------------------------------------------------------------- catalog tab ----
+// A folder is a design when it holds preview.png or a file named like the folder. Same rules
+// as FusionLifeboat-Viewer.ps1.
+const EXT = ["f3d", "f3z", "f2d", "step", "stp", "pdf", "dwg"], CLASH = " (design)";
+let all = [], shown = [], node = "", selected = null;
+
+// text: one "<modified, seconds><tab>./<path in the backup>" line per file. Returns the designs.
+function readList(rootPath, text) {
+  const dirs = new Map();
+  for (const line of text.split("\n")) {
+    const tab = line.indexOf("\t");
+    if (tab < 0) continue;
+    const rel = line.slice(tab + 1).replace(/^\.\//, "");
+    const cut = rel.lastIndexOf("/");
+    if (cut < 0) continue;  // a file at the backup's root
+    const dir = rel.slice(0, cut);
+    if (!dirs.has(dir)) dirs.set(dir, new Map());
+    dirs.get(dir).set(rel.slice(cut + 1), Number(line.slice(0, tab)));
+  }
+  const base = (dir) => {
+    const name = dir.slice(dir.lastIndexOf("/") + 1);
+    return name.endsWith(CLASH) ? name.slice(0, -CLASH.length) : name;
+  };
+  const isDesign = (dir) => {
+    const files = dirs.get(dir);
+    return !!files && (files.has("preview.png") || EXT.some((e) => files.has(base(dir) + "." + e)));
+  };
+  // The outermost design folder on a path is the design; Sketches and Versions are inside it.
+  const owner = (dir) => {
+    for (let i = dir.indexOf("/"); i >= 0; i = dir.indexOf("/", i + 1))
+      if (isDesign(dir.slice(0, i))) return dir.slice(0, i);
+    return isDesign(dir) ? dir : null;
+  };
+  const designs = new Map();
+  for (const [dir, files] of dirs) {
+    const own = owner(dir);
+    if (own === null) continue;
+    if (!designs.has(own)) designs.set(own, { dxf: 0, versions: new Set() });
+    const extra = designs.get(own), inside = dir.slice(own.length + 1);
+    if (inside === "Sketches") extra.dxf = [...files.keys()].filter((f) => /\.dxf$/i.test(f)).length;
+    if (inside.startsWith("Versions/")) extra.versions.add(inside.split("/")[1]);
+  }
+  const prefix = rootPath === "/" ? "/" : rootPath + "/";
+  return [...designs].map(([dir, extra]) => {
+    const files = dirs.get(dir), name = base(dir);
+    const has = EXT.filter((e) => files.has(name + "." + e));
+    const path = (e) => prefix + dir + "/" + name + "." + e;
+    const pick = (...list) => { const e = list.find((x) => has.includes(x)); return e ? path(e) : null; };
+    const formats = has.map((e) => e.toUpperCase());
+    if (extra.dxf) formats.push(t("{n} sketch DXF", { n: extra.dxf }));
+    return { name: name, key: name.normalize("NFC").toLowerCase(), dir: prefix + dir,
+      rel: dir.includes("/") ? dir.slice(0, dir.lastIndexOf("/")) : "",
+      preview: files.has("preview.png") ? prefix + dir + "/preview.png" : null,
+      native: pick("f3d", "f3z"), step: pick("step", "stp"), formats: formats.join(" - "),
+      older: extra.versions.size,
+      date: has.length ? files.get(name + "." + has[0]) : files.get("preview.png") };
+  });
+}
+
+function defaultInfo() {
+  return t("Double-click a design to open its folder; right-click for more. Works without Fusion.") +
+    " Fusion Lifeboat by Zoltan3D (zoltan3d.fr) - " + t("free software (GPL-3.0), not affiliated with Autodesk.");
+}
+function fileUrl(path) { return "file://" + path.split("/").map(encodeURIComponent).join("/"); }
+
+function requestScan() {
+  $("count").textContent = t("Reading the backup...");
+  $("refresh").disabled = true;
+  ask("scan");
+}
+function loadCatalog(d) {
+  $("refresh").disabled = false;
+  scanned = true;
+  all = d.found ? readList(d.root, d.text) : [];
+  node = "";
+  buildTree();
+  applyFilter();
+  if (!d.found) {
+    const where = d.root ? t("{path} not found (moved, renamed, or a disk not plugged in?)", { path: d.root }) : t("no backup folder known");
+    $("count").textContent = t("Backup folder:") + " " + where + ". " + t("Use the 'Fusion Lifeboat Viewer.cmd' inside the backup.");
+  }
+  post();
+}
+
+function buildTree() {
+  const top = { kids: new Map(), n: all.length, key: "" };
+  for (const d of all) {
+    let at = top, key = "";
+    for (const part of d.rel ? d.rel.split("/") : []) {
+      key = key ? key + "/" + part : part;
+      if (!at.kids.has(part)) at.kids.set(part, { kids: new Map(), n: 0, key: key });
+      at = at.kids.get(part);
+      at.n++;
+    }
+  }
+  const html = (name, x, depth) => {
+    const label = `data-key="${esc(x.key)}"`, text = `${esc(name)} (${x.n})`;
+    if (!x.kids.size) return `<div class="node leaf" ${label}>${text}</div>`;
+    const kids = [...x.kids].sort((a, b) => a[0].localeCompare(b[0]));
+    return `<details ${depth < 2 ? "open" : ""}><summary class="node" ${label}>${text}</summary>` +
+      kids.map(([k, v]) => html(k, v, depth + 1)).join("") + "</details>";
+  };
+  $("tree").innerHTML = html(t("All designs"), top, 0);
+  $("tree").querySelector(".node").classList.add("sel");
+}
+
+function applyFilter() {
+  const q = $("q").value.trim().normalize("NFC").toLowerCase();
+  shown = all.filter((d) => (!node || d.rel === node || d.rel.startsWith(node + "/")) &&
+    (!q || d.key.includes(q) || d.rel.normalize("NFC").toLowerCase().includes(q)));
+  shown.sort($("sort").value === "new" ? (a, b) => b.date - a.date : (a, b) => a.key.localeCompare(b.key));
+  $("grid").innerHTML = shown.map((d, i) =>
+    `<div class="tile" tabindex="0" data-i="${i}" title="${esc(d.name + "\n" + d.rel + "\n" + d.formats)}">` +
+    `<div class="pic">${d.preview ? `<img loading="lazy" alt="" src="${esc(fileUrl(d.preview))}">` : "no preview"}</div>` +
+    `<div class="name">${esc(d.name)}</div></div>`).join("");
+  select(null);
+  let text = t("{shown} shown of {total} designs", { shown: shown.length, total: all.length });
+  const without = all.filter((d) => !d.preview).length;
+  if (without) text += " - " + t("{n} without preview (Fusion Lifeboat panel: Tools > Repair missing previews)", { n: without });
+  $("count").textContent = text;
+}
+
+function select(tile) {
+  for (const el of $("grid").querySelectorAll(".sel")) el.classList.remove("sel");
+  selected = tile ? shown[Number(tile.dataset.i)] : null;
+  if (!selected) { $("info").textContent = defaultInfo(); return; }
+  tile.classList.add("sel");
+  const d = selected, when = new Date(d.date * 1000).toLocaleString();
+  $("info").textContent = `${d.name}   ${d.dir}  |  ${d.formats}` +
+    (d.older ? " - " + t("{n} older versions", { n: d.older }) : "") + " - " + when;
+}
+
+function show(tab) {
+  for (const [id, btn] of [["backup", "tabB"], ["catalog", "tabC"]]) {
+    $(id).classList.toggle("on", id === tab);
+    $(btn).setAttribute("aria-selected", id === tab);
+  }
+  ask("top", { on: tab === "backup" && $("onTop").checked });
+  if (tab === "catalog") { ask("grow"); if (!scanned) requestScan(); }
+}
+
+$("grid").addEventListener("load", () => { pictures++; post(); }, true);
+$("tabB").onclick = () => show("backup");
+$("tabC").onclick = () => show("catalog");
+$("onTop").onchange = () => ask("top", { on: $("onTop").checked });
+$("q").oninput = applyFilter;
+$("sort").onchange = applyFilter;
+$("refresh").onclick = requestScan;
+$("openRoot").onclick = () => { if (root) ask("open", { path: root }); };
+$("tree").onclick = (e) => {
+  const el = e.target.closest(".node");
+  if (!el) return;
+  for (const x of $("tree").querySelectorAll(".sel")) x.classList.remove("sel");
+  el.classList.add("sel");
+  node = el.dataset.key;
+  applyFilter();
+};
+const tileOf = (e) => e.target.closest(".tile");
+$("grid").onclick = (e) => select(tileOf(e));
+$("grid").ondblclick = (e) => { if (tileOf(e) && selected) ask("open", { path: selected.dir }); };
+$("grid").onkeydown = (e) => {
+  if (e.key === "Enter" && tileOf(e)) { select(tileOf(e)); ask("open", { path: selected.dir }); }
+};
+document.oncontextmenu = (e) => {
+  if (e.target.tagName === "INPUT") return;
+  e.preventDefault();
+  const tile = tileOf(e);
+  if (!tile) return;
+  select(tile);
+  $("mNative").disabled = !selected.native;
+  $("mStep").disabled = !selected.step;
+  const m = $("menu");
+  m.style.display = "block";
+  m.style.left = Math.min(e.clientX, innerWidth - m.offsetWidth - 4) + "px";
+  m.style.top = Math.min(e.clientY, innerHeight - m.offsetHeight - 4) + "px";
+};
+document.addEventListener("click", () => { $("menu").style.display = "none"; });
+$("mFolder").onclick = () => ask("open", { path: selected.dir });
+$("mNative").onclick = () => ask("open", { path: selected.native });
+$("mStep").onclick = () => ask("open", { path: selected.step });
+$("mCopy").onclick = () => ask("copy", { text: selected.dir });
+
+ask("hello");
+</script>
+</body>
+</html>

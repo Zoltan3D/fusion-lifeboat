@@ -14,6 +14,7 @@ The log file stays in English on purpose: it goes into bug reports.
 
 import json
 import os
+import sys
 
 I18N_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "i18n")
 LANGUAGES = {  # code: name shown in the language menu, in its own language
@@ -32,13 +33,26 @@ FUSION_NAMES = {
     "Japanese": "ja",
 }  # fmt: skip
 
+MAC_FILE = "mac.json"  # {code: {English text: text to show on macOS}}
+
 _catalogs = {}
 _current = "en"
 
 
+def mac_texts(code):
+    """The texts that differ on a Mac (Finder, Force Quit...), English included."""
+    try:
+        with open(os.path.join(I18N_DIR, MAC_FILE), encoding="utf-8") as f:
+            return json.load(f).get(code, {})
+    except (OSError, ValueError):
+        return {}
+
+
 def catalog(code):
-    """The translations of one language ({} for English or a missing file)."""
-    if code not in _catalogs:
+    """The translations of one language ({} for English or a missing file), with this
+    system's own wording on a Mac."""
+    key = (sys.platform == "darwin", code)
+    if key not in _catalogs:
         data = {}
         if code != "en":
             try:
@@ -46,8 +60,10 @@ def catalog(code):
                     data = {k: v for k, v in json.load(f).items() if v and not k.startswith("_")}
             except (OSError, ValueError):
                 data = {}
-        _catalogs[code] = data
-    return _catalogs[code]
+        if key[0]:
+            data = {**data, **mac_texts(code)}
+        _catalogs[key] = data
+    return _catalogs[key]
 
 
 def set_language(code):

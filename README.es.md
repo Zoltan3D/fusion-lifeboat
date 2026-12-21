@@ -24,9 +24,14 @@ marcas de Autodesk, Inc.
 > ♥ **Fusion Lifeboat es gratuito.** Si ha salvado tu trabajo, puedes apoyar su desarrollo en
 > **[Ko-fi](https://ko-fi.com/zoltan3d)** o **[PayPal](https://paypal.me/Zoltan3D)**. ¡Gracias!
 
-> **Estado: beta.** Por ahora solo Windows. Usado de verdad en una cuenta con más de 1.000
+> **Estado: beta.** Windows, y macOS como **beta sin probar** (ver más abajo). Usado de verdad en una cuenta con más de 1.000
 > diseños. Lee una vez [Antes de empezar](#antes-de-empezar): durante una copia Fusion parece
 > congelado, y es normal.
+
+> ⚠️ **macOS: aún sin probar.** La versión para Mac nunca se ha ejecutado en un Fusion real en un
+> Mac: solo se han comprobado su ventana y sus medidas, en un Mac automatizado sin Fusion. Pruébala
+> primero con pocos diseños y [cuéntanos qué pasa](https://github.com/xTremePower/fusion-lifeboat/issues/1):
+> ¡buscamos probadores! Guía: [docs/MACOS.md](docs/MACOS.md).
 
 Las capturas están en inglés; el complemento está en español si Fusion lo está.
 
@@ -77,6 +82,9 @@ trabaja durante horas sin vigilancia:
 2. Descomprímelo. Obtienes una carpeta llamada **`FusionLifeboat`**.
 3. Mueve esa carpeta a la carpeta de complementos de Fusion. Pega esto en la barra de
    direcciones del Explorador: `%APPDATA%\Autodesk\Autodesk Fusion 360\API\AddIns`
+
+   En Mac (beta sin probar): en el Finder, **Ir > Ir a la carpeta...**, pega
+   `~/Library/Application Support/Autodesk/Autodesk Fusion 360/API/AddIns`
 4. En Fusion: **Utilidades > Complementos > Scripts y complementos**, pestaña
    **Complementos**, selecciona **FusionLifeboat** y haz clic en **Ejecutar** (marca *Ejecutar
    al iniciar* para tenerlo siempre).
@@ -87,7 +95,7 @@ El botón **Fusion Lifeboat** está entonces en **Utilidades > Complementos** y 
 mismo. A mano: sustituye la carpeta `FusionLifeboat`, luego detén y vuelve a ejecutar el
 complemento (o reinicia Fusion). Tus ajustes y copias se conservan.
 
-Requisitos: Windows 10 u 11, un Fusion actualizado (estándar o Insider) y suficiente espacio
+Requisitos: Windows 10 u 11 (o macOS, beta sin probar), un Fusion actualizado (estándar o Insider) y suficiente espacio
 libre en el disco de la copia.
 
 **Idiomas:** inglés, francés, alemán, italiano, español, portugués (Brasil) y japonés. El panel y la ventana siguen el idioma
@@ -203,7 +211,8 @@ aparecen los diseños añadidos después o copiados a mano.
 Cada copia guarda un ejemplar de la ventana (`.fusion-lifeboat/viewer/`) con
 **Fusion Lifeboat Viewer.cmd** en su raíz: haz doble clic para explorar la copia en cualquier
 PC con Windows, sin Fusion, sin el complemento ni cuenta de Autodesk, incluso tras mover la
-copia a otro disco.
+copia a otro disco. Una copia hecha en un Mac recibe en su lugar **Fusion Lifeboat Viewer.command**,
+para Mac.
 
 ## Herramientas y ayuda
 

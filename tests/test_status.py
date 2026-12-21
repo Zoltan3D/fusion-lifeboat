@@ -1,5 +1,8 @@
 import json
+import os
+import sys
 
+import pytest
 from lifeboat import status
 
 
@@ -64,9 +67,35 @@ def test_a_pc_full_because_of_other_programs_pauses_and_says_so():
 
 def test_low_disk_space_pauses_on_the_backup_disk_and_on_the_windows_disk():
     assert status.guard(target_free_gb=2.0)[0] == "pause"
-    assert "Windows disk" in status.guard(target_free_gb=200, system_free_gb=1.5)[1]
+    message = status.guard(target_free_gb=200, system_free_gb=1.5)[1]
+    assert "Windows disk" in message or "startup disk" in message  # the second on a Mac
     assert status.guard(target_free_gb=200, system_free_gb=50) is None
 
 
 def test_no_measurements_means_no_guard_rather_than_a_false_alarm():
     assert status.guard() is None
+
+
+def test_a_mac_under_critical_memory_pressure_stops_the_backup():
+    mac = {"total_mb": 16 * GB, "pressure": 4}
+    assert status.guard(fusion={"private_mb": 5 * GB}, system=mac)[0] == "restart"
+    action, message = status.guard(fusion={"private_mb": 1 * GB}, system=mac)
+    assert action == "pause" and "restart the Mac" in message
+    for level in (1, 2, None):
+        calm = {**mac, "pressure": level}
+        assert status.guard(fusion={"private_mb": 5 * GB}, system=calm) is None
+
+
+def test_a_running_process_is_seen_and_a_missing_one_is_not():
+    assert status.pid_alive(os.getpid())
+    assert not status.pid_alive(0) and not status.pid_alive(-1)
+
+
+@pytest.mark.skipif(sys.platform != "darwin", reason="needs a real Mac")
+def test_the_measurements_work_on_a_real_mac():
+    memory = status.process_memory()
+    assert 1 < memory["private_mb"] < 4000 and memory["working_mb"] > 1
+    system = status.system_memory()
+    assert system["total_mb"] > 2000 and system["pressure"] in (1, 2, 4)
+    assert os.path.exists(status.process_exe())
+    assert status.disk_free_gb(status.system_drive()) > 0

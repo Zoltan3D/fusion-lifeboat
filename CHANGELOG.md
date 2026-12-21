@@ -9,6 +9,19 @@ the change) are credited at the end of their line as `(#N, thanks @handle)`.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-22
+
+- **macOS version, as an untested beta.** It has never run in a real Fusion on a Mac: only its
+  window and its memory measurements were checked, on an automated Mac without Fusion. Try it
+  on a few designs first and tell us what happens in issue #1. Guide: docs/MACOS.md.
+- On a Mac: the same window with the Backup and Catalog tabs, using only what macOS already
+  has; Fusion Lifeboat Viewer.command at the root of each backup opens it without Fusion.
+- On a Mac: the memory guard uses the figure Activity Monitor shows and macOS' own memory
+  pressure; texts speak of the Finder, Force Quit and the startup disk, in all 7 languages.
+  Folder icons are for Windows Explorer only.
+- The update dialog shows what is new in your language.
+- Windows: nothing else changes.
+
 ## [0.6.0] - 2026-12-20
 
 First public release of Fusion Lifeboat, a new add-in built from fusion-export 0.1.1.

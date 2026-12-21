@@ -307,7 +307,7 @@
       a backup starts</span></label><br>
     <label><input type="checkbox" id="sPreviews"> <span data-t>Save each design's preview
       (preview.png)</span></label><br>
-    <label><input type="checkbox" id="sIcons"> <span data-t>Show the preview as the folder icon in
+    <label id="rowIcons"><input type="checkbox" id="sIcons"> <span data-t>Show the preview as the folder icon in
       Windows Explorer</span></label>
   </details>
 </section>
@@ -689,6 +689,7 @@ function applySnapshot(d) {
   $("sMonitor").checked = d.settings.open_monitor !== false;
   $("sPreviews").checked = d.settings.previews !== false;
   $("sIcons").checked = d.settings.folder_icons !== false;
+  $("rowIcons").style.display = d.mac ? "none" : "";  // Windows Explorer only
   $("sDisk").value = d.settings.min_free_gb;
 
   buildTree();
@@ -850,7 +851,7 @@ function renderStatus() {
   if (s.disk_free_gb !== undefined && s.disk_free_gb !== null)
     bits.push(t("backup disk free {n} GB", { n: s.disk_free_gb }));
   if (s.system_disk_free_gb !== undefined && s.system_disk_free_gb !== null)
-    bits.push(t("{drive} free {n} GB", { drive: (s.system_drive || "C:").replace(/[\\\/]$/, ""),
+    bits.push(t("{drive} free {n} GB", { drive: (s.system_drive || "C:").replace(/[\\\/]$/, "") || "Mac",
       n: s.system_disk_free_gb }));
   if (f.edition) bits.push(`Fusion ${f.edition}`);
   if (s.heartbeat_text) bits.push(t("updated {time}", { time: s.heartbeat_text.slice(11) }));
@@ -867,7 +868,7 @@ function renderStatus() {
     `</td><td><b>${esc(t("per file"))}</b></td></tr>` +
     rows.map(([k, mb, n]) => `<tr><td>${esc(t(k))}</td><td>${mb >= 0 ? "+" : ""}${(mb / 1024).toFixed(2)} GB</td>` +
       `<td>${mb >= 0 ? "+" : ""}${Math.round(mb / Math.max(1, n))} MB</td></tr>`).join("")
-    : `<tr><td class="muted">${esc(t("No measurement yet (Windows only)."))}</td></tr>`;
+    : `<tr><td class="muted">${esc(t("No measurement yet."))}</td></tr>`;
 
   const probs = s.problems || [];
   const open = probs.filter((p) => p.kind !== "skipped");

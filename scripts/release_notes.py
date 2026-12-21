@@ -9,7 +9,6 @@ notes of an update in the user's language (FusionLifeboat.py: notes_for_language
 
 import os
 import re
-import subprocess
 import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -48,12 +47,19 @@ def build(tag, english):
     return body
 
 
+def changelog_section(version):
+    """The English notes of any published version (scripts/changelog-section.sh, used before a
+    release, only accepts the current one)."""
+    text = open(os.path.join(REPO, "CHANGELOG.md"), encoding="utf-8").read()
+    m = re.search(rf"^## \[?{re.escape(version)}\]?[^\n]*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+    if not m or not m.group(1).strip():
+        sys.exit(f"CHANGELOG.md has no section for {version}")
+    return m.group(1)
+
+
 def main(tag):
     tag = tag if tag.startswith("v") else "v" + tag
-    english = subprocess.run(
-        [os.path.join(REPO, "scripts", "changelog-section.sh"), tag],
-        check=True, capture_output=True, text=True,
-    ).stdout  # fmt: skip
+    english = changelog_section(tag[1:])
     sys.stdout.write(build(tag, english))
 
 

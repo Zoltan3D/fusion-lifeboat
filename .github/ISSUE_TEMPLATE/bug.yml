@@ -24,7 +24,7 @@ body:
     id: versions
     attributes:
       label: Versions
-      description: Fusion Lifeboat, Fusion (standard or Insider), Windows
+      description: Fusion Lifeboat, Fusion (standard or Insider), Windows or macOS
     validations:
       required: true
   - type: textarea

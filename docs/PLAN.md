@@ -17,7 +17,7 @@ always shows where it is.
 | Mode | Fusion add-in only. No standalone cloud client, no APS credentials, no paid cloud API. |
 | Base code | Fork of nofuturekid/fusion-export (independent project, history kept). |
 | License | GPL-3.0-or-later + attribution terms (see NOTICE.md). Free forever. |
-| Platform | Windows first. macOS later, maybe. |
+| Platform | Windows. macOS since 0.7.0, as an untested beta (docs/MACOS.md). |
 | Language | English UI first, translations later. |
 | Versions | Global default + per-project override: latest only / last N / all. |
 | Version layout | One folder per design: `Design/Design.f3d`, `Design/Sketches/`, `Design/Versions/v11/Design v11.f3d` (layout 2, 2026-12-19; layout 1 was flat). |

@@ -92,6 +92,10 @@ VIEWER_NAME = "FusionLifeboat-Viewer.ps1"
 MONITOR_SCRIPT = os.path.join(MONITOR_DIR, VIEWER_NAME)  # the window: backup + catalog tabs
 VIEWER_DIR = "viewer"  # copy of the viewer in <backup>/.fusion-lifeboat/, usable without Fusion
 VIEWER_LAUNCHER = "Fusion Lifeboat Viewer.cmd"  # at the root of the backup
+# macOS: the same window as a script for macOS' own osascript (nothing to install) + its page.
+MAC_VIEWER_NAME = "FusionLifeboat-Viewer.js"
+MAC_VIEWER_PAGE = "FusionLifeboat-Viewer.html"
+MAC_VIEWER_LAUNCHER = "Fusion Lifeboat Viewer.command"
 REPO = "xTremePower/fusion-lifeboat"
 CHECK_INTERVAL = 24 * 3600  # seconds between update checks
 
@@ -115,8 +119,8 @@ DEFAULTS = {
     "min_free_gb": 5.0,  # pause when the backup disk or the Windows disk has less free space
     "update_check": True,
     "hide_start_warning": False,  # "Don't show again" on the warning before a backup starts
-    "open_monitor": True,
-    "panel_size": "normal",  # open the monitor window (outside Fusion) when a backup starts
+    "open_monitor": True,  # open the monitor window (outside Fusion) when a backup starts
+    "panel_size": "normal",
     "previews": True,
     "folder_icons": True,
     "language": "auto",  # "auto" = Fusion's language, or a code of lifeboat.i18n.LANGUAGES
@@ -815,11 +819,8 @@ class Engine:
         )
         url = lbreport.issue_url(REPO, info, issue, os.path.basename(path))
         self.log("REPORT", os.path.basename(path), "names hidden" if hide_names else "")
-        if sys.platform == "win32":
-            import subprocess
-
-            subprocess.Popen(["explorer.exe", "/select,", path])  # noqa: S603, S607
-            os.startfile(url)  # noqa: S606
+        reveal(path)
+        open_in_system(url)
         return {"ok": True, "path": path, "url": url}
 
     # --- previews and the viewer ----------------------------------------------------
@@ -903,7 +904,7 @@ class Engine:
     def install_viewer(self):
         """Copy the viewer into the backup (<root>/.fusion-lifeboat/viewer/) with a launcher at
         the root, so the catalog opens without Fusion, the add-in or an Autodesk account."""
-        if not self.root or sys.platform != "win32":
+        if not self.root or sys.platform not in ("win32", "darwin"):
             return
         try:
             install_viewer(self.root)
@@ -1387,6 +1388,7 @@ class Engine:
             "overrides": {},
             "scanned_at": None,
             "version": installed_version(),
+            "mac": sys.platform == "darwin",
             "missing_root": self.missing_root,
         }
         if self.journal:
@@ -1491,12 +1493,7 @@ class Engine:
             url = LINKS.get(data.get("link"))
             if not url:
                 raise UserError(tr("Unknown link."))
-            if sys.platform == "win32":
-                os.startfile(url)  # noqa: S606
-            else:
-                import webbrowser
-
-                webbrowser.open(url)
+            open_in_system(url)
             return {"ok": True}
         if action == "panel_size":
             self.resize_panel(data.get("size"))
@@ -1505,8 +1502,8 @@ class Engine:
             self.open_monitor(tab=data.get("tab") or "")
             return {"ok": True}
         if action == "open_root":
-            if self.root and sys.platform == "win32":
-                os.startfile(self.root)  # noqa: S606
+            if self.root:
+                open_in_system(self.root)
             return {}
         if action == "previews":
             self.start_previews()
@@ -1630,62 +1627,112 @@ class Previews:
 
         png = base64.b64decode(data.getAsBase64String())
         lbthumbs.save_preview(folder, png)
-        if self.engine.settings()["folder_icons"]:
+        # Folder icons are a Windows Explorer mechanism (desktop.ini): nothing to do on a Mac.
+        if self.engine.settings()["folder_icons"] and sys.platform != "darwin":
             try:
                 lbthumbs.set_folder_icon(folder)
             except (OSError, ValueError):
                 self.engine.log("WARN", folder, "folder icon: " + last_line())
 
 
+def open_in_system(target):
+    """Open a folder or a web page the way a double-click would."""
+    if sys.platform == "win32":
+        os.startfile(target)  # noqa: S606
+    elif sys.platform == "darwin":
+        import subprocess
+
+        subprocess.Popen(["/usr/bin/open", target], env=clean_env())  # noqa: S603
+    elif target.startswith("https://"):
+        import webbrowser
+
+        webbrowser.open(target)
+
+
+def reveal(path):
+    """Show a file, selected, in the Explorer or the Finder."""
+    import subprocess
+
+    if sys.platform == "win32":
+        subprocess.Popen(["explorer.exe", "/select,", path])  # noqa: S603, S607
+    elif sys.platform == "darwin":
+        subprocess.Popen(["/usr/bin/open", "-R", path], env=clean_env())  # noqa: S603
+
+
+def clean_env():
+    """The environment for a program started from Fusion, without the library and Python
+    paths Fusion sets for itself."""
+    return {k: v for k, v in os.environ.items() if not k.startswith(("DYLD_", "PYTHON", "QT"))}
+
+
+def write_if_changed(path, data):
+    """Write bytes unless the file already holds them. Returns True if written."""
+    try:
+        with open(path, "rb") as f:
+            if f.read() == data:
+                return False
+    except OSError:
+        pass
+    with open(path + ".tmp", "wb") as f:
+        f.write(data)
+    os.replace(path + ".tmp", path)
+    return True
+
+
+def viewer_files():
+    """(files of the viewer for this system, its launcher's name, the launcher's bytes)"""
+    if sys.platform == "darwin":
+        text = mac_launcher_text().encode("utf-8")
+        return [MAC_VIEWER_NAME, MAC_VIEWER_PAGE], MAC_VIEWER_LAUNCHER, text
+    return [VIEWER_NAME], VIEWER_LAUNCHER, viewer_launcher_text().encode("ascii")
+
+
 def install_viewer(root):
-    """Copy the viewer script into <root>/.fusion-lifeboat/viewer/ and write the launcher at
-    the root. Written by the add-in itself, so Windows does not see them as downloaded files
+    """Copy the viewer into <root>/.fusion-lifeboat/viewer/ and write the launcher at the
+    root. Written by the add-in itself, so the system does not see them as downloaded files
     and runs them without asking. Only rewritten when the add-in brings a newer viewer."""
-    src = MONITOR_SCRIPT
-    if not os.path.exists(src):
+    names, launcher_name, launcher_data = viewer_files()
+    sources = [os.path.join(MONITOR_DIR, name) for name in names]
+    if not all(os.path.exists(src) for src in sources):
         return
     folder = os.path.join(root, META_DIR, VIEWER_DIR)
     os.makedirs(folder, exist_ok=True)
-    dst = os.path.join(folder, VIEWER_NAME)
-    with open(src, "rb") as f:
-        new = f.read()
-    try:
-        with open(dst, "rb") as f:
-            same = f.read() == new
-    except OSError:
-        same = False
-    if not same:
-        with open(dst + ".tmp", "wb") as f:
-            f.write(new)
-        os.replace(dst + ".tmp", dst)
     # The translations the window reads (same catalogs as the panel).
+    copies = [(src, os.path.join(folder, os.path.basename(src))) for src in sources]
     src_i18n = lifeboat.i18n.I18N_DIR
     if os.path.isdir(src_i18n):
         dst_i18n = os.path.join(folder, "i18n")
         os.makedirs(dst_i18n, exist_ok=True)
-        for name in os.listdir(src_i18n):
-            if name.endswith(".json"):
-                with open(os.path.join(src_i18n, name), "rb") as f:
-                    data = f.read()
-                target = os.path.join(dst_i18n, name)
-                try:
-                    with open(target, "rb") as f:
-                        if f.read() == data:
-                            continue
-                except OSError:
-                    pass
-                with open(target, "wb") as f:
-                    f.write(data)
-    launcher = os.path.join(root, VIEWER_LAUNCHER)
-    text = viewer_launcher_text()
-    try:
-        with open(launcher, encoding="ascii", newline="") as f:
-            if f.read() == text:
-                return
-    except (OSError, UnicodeDecodeError):
-        pass
-    with open(launcher, "w", encoding="ascii", newline="") as f:
-        f.write(text)
+        copies += [
+            (os.path.join(src_i18n, name), os.path.join(dst_i18n, name))
+            for name in sorted(os.listdir(src_i18n))
+            if name.endswith(".json")
+        ]
+    for src, dst in copies:
+        with open(src, "rb") as f:
+            write_if_changed(dst, f.read())
+    launcher = os.path.join(root, launcher_name)
+    write_if_changed(launcher, launcher_data)
+    if sys.platform == "darwin" and not os.access(launcher, os.X_OK):
+        os.chmod(launcher, 0o755)  # noqa: S103  # the Finder runs it on a double-click
+
+
+def mac_launcher_text():
+    """The double-click launcher at the root of a backup made on a Mac. It finds everything
+    from its own place, so it keeps working when the backup is moved."""
+    return (
+        "#!/bin/sh\n"
+        "# Fusion Lifeboat Viewer: browse this backup (works without Fusion or an Autodesk\n"
+        "# account) and follow a running backup. Free software, GPL-3.0. Not affiliated with\n"
+        "# Autodesk.\n"
+        'here=$(cd "$(dirname "$0")" && pwd)\n'
+        f'viewer="$here/{META_DIR}/{VIEWER_DIR}"\n'
+        'log="$HOME/Library/Application Support/FusionLifeboat"\n'
+        'mkdir -p "$log"\n'
+        f'nohup /usr/bin/osascript -l JavaScript "$viewer/{MAC_VIEWER_NAME}" "$viewer" "$here" '
+        'catalog >"$log/window.log" 2>&1 </dev/null &\n'
+        'echo "Fusion Lifeboat Viewer is opening. You can close this Terminal window."\n'
+    )
 
 
 def viewer_launcher_text():
@@ -1713,7 +1760,7 @@ def file_url(path):
 class MemoryTrace:
     """Fusion's committed memory before and after each step of one file (open, archive,
     STEP, sketch DXF, close), to find out what makes Fusion grow. Silent where memory cannot
-    be measured (not Windows)."""
+    be measured."""
 
     def __init__(self):
         self.last = self.measure()
@@ -1746,7 +1793,9 @@ class MemoryTrace:
 
 
 def monitor_running():
-    """A monitor window is open: it writes its process id to %APPDATA%/FusionLifeboat."""
+    """A monitor window is open: it writes its process id next to the settings."""
+    if MAC_WINDOW is not None:
+        MAC_WINDOW.poll()  # a closed child stays in the process table until it is asked for
     pid_file = os.path.join(os.path.dirname(lbstatus.pointer_path()), "monitor.pid")
     try:
         with open(pid_file, encoding="ascii") as f:
@@ -1766,11 +1815,42 @@ def unblock_monitor_files():
             pass  # no mark, or not an NTFS disk
 
 
+MAC_WINDOW = None  # the window's process, when this Fusion started it
+
+
+def mac_window_log():
+    return os.path.join(os.path.dirname(lbstatus.pointer_path()), "window.log")
+
+
+def launch_mac_monitor(root=None, tab=""):
+    """The macOS window: osascript (part of macOS) runs the viewer in its own session, so it
+    outlives Fusion."""
+    script = os.path.join(MONITOR_DIR, MAC_VIEWER_NAME)
+    if not os.path.exists(script):
+        return tr("Monitor script not found: {path}", path=script)
+    import subprocess
+
+    args = [
+        "/usr/bin/osascript", "-l", "JavaScript", script, MONITOR_DIR, root or "",
+        tab or "backup",
+    ]  # fmt: skip
+    global MAC_WINDOW
+    os.makedirs(os.path.dirname(mac_window_log()), exist_ok=True)
+    with open(mac_window_log(), "wb") as log:  # its errors, for problem reports
+        MAC_WINDOW = subprocess.Popen(  # noqa: S603
+            args, env=clean_env(), start_new_session=True, close_fds=True,
+            stdin=subprocess.DEVNULL, stdout=log, stderr=log,
+        )  # fmt: skip
+    return None
+
+
 def launch_monitor(root=None, tab=""):
     """Open the viewer window as its own process, so it keeps running when Fusion freezes or
     crashes. No console window: only its own window appears. Returns an error text, or None."""
+    if sys.platform == "darwin":
+        return launch_mac_monitor(root, tab)
     if sys.platform != "win32":
-        return tr("The monitor window is for Windows.")
+        return tr("The monitor window is for Windows and macOS.")
     if not os.path.exists(MONITOR_SCRIPT):
         return tr("Monitor script not found: {path}", path=MONITOR_SCRIPT)
     import subprocess

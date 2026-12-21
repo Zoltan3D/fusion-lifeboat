@@ -166,7 +166,6 @@
  "updated {time}": "mis à jour à {time}",
  "step": "étape",
  "per file": "par fichier",
- "No measurement yet (Windows only).": "Pas encore de mesure (Windows uniquement).",
  "Undo skip": "Annuler l'exclusion",
  "Retry": "Réessayer",
  "Skip": "Ignorer",
@@ -208,7 +207,6 @@
  "Opening {file}": "Ouverture de {file}",
  "{file}: writing {step}": "{file} : écriture {step}",
  "Backup finished in {took}: {saved} saved, {failed} failed, {quarantined} in quarantine.": "Sauvegarde terminée en {took} : {saved} sauvés, {failed} échecs, {quarantined} en quarantaine.",
- "The monitor window is for Windows.": "La fenêtre de suivi est pour Windows.",
  "Monitor script not found: {path}": "Script de suivi introuvable : {path}",
  "Inventory finished with {errors} errors: {folders} folders, {files} files in {took}. See Recent activity, then run it again.": "Inventaire terminé avec {errors} erreurs : {folders} dossiers, {files} fichiers en {took}. Voir Activité récente, puis relancez-le.",
  "Inventory finished: {folders} folders, {files} files in {took}.": "Inventaire terminé : {folders} dossiers, {files} fichiers en {took}.",
@@ -324,5 +322,9 @@
  "Open the design (.f3d) - in Fusion if installed": "Ouvrir le design (.f3d) - dans Fusion s'il est installé",
  "Open the STEP file": "Ouvrir le fichier STEP",
  "Copy folder path": "Copier le chemin du dossier",
- "Monitor error:": "Erreur de la fenêtre :"
+ "Monitor error:": "Erreur de la fenêtre :",
+ "The monitor window is for Windows and macOS.": "La fenêtre de suivi est pour Windows et macOS.",
+ "No measurement yet.": "Pas encore de mesure.",
+ "The Mac is almost out of memory, but Fusion holds only {fusion:.1f} GB of it. Close other apps or restart the Mac, then Resume.": "Le Mac manque presque de mémoire, mais Fusion n'en occupe que {fusion:.1f} Go. Fermez d'autres apps ou redémarrez le Mac, puis Reprendre.",
+ "The Mac is almost out of memory. Quit Fusion (Cmd+Q) and start it again: the backup continues by itself.": "Le Mac manque presque de mémoire. Quittez Fusion (Cmd+Q) et relancez-le : la sauvegarde continue toute seule."
 }

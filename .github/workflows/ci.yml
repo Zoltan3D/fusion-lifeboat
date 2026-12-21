@@ -24,3 +24,18 @@ jobs:
       - run: .venv/bin/ruff check .
       - run: .venv/bin/pytest -q
       - run: scripts/check-version.sh
+
+  # The macOS parts on a real Mac: memory measurements, and the window with a made-up backup.
+  # Fusion is not installed there, so the export itself is not covered.
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m venv .venv
+          .venv/bin/pip install pytest==9.2.0
+      - run: .venv/bin/pytest -q
+      - run: .venv/bin/python scripts/mac_smoke.py mac-smoke

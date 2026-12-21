@@ -166,7 +166,6 @@
  "updated {time}": "更新 {time}",
  "step": "ステップ",
  "per file": "ファイルあたり",
- "No measurement yet (Windows only).": "まだ測定値がありません（Windows のみ）。",
  "Undo skip": "スキップを取り消す",
  "Retry": "再試行",
  "Skip": "スキップ",
@@ -208,7 +207,6 @@
  "Opening {file}": "{file} を開いています",
  "{file}: writing {step}": "{file}：{step} を書き出し中",
  "Backup finished in {took}: {saved} saved, {failed} failed, {quarantined} in quarantine.": "バックアップ完了（{took}）：保存 {saved}、失敗 {failed}、隔離 {quarantined}。",
- "The monitor window is for Windows.": "モニターウィンドウは Windows 専用です。",
  "Monitor script not found: {path}": "モニタースクリプトが見つかりません：{path}",
  "Inventory finished with {errors} errors: {folders} folders, {files} files in {took}. See Recent activity, then run it again.": "一覧作成は {errors} 件のエラーで終了：{folders} フォルダー、{files} ファイル（{took}）。最近のアクティビティを確認し、もう一度実行してください。",
  "Inventory finished: {folders} folders, {files} files in {took}.": "一覧作成完了：{folders} フォルダー、{files} ファイル（{took}）。",
@@ -324,5 +322,9 @@
  "Open the design (.f3d) - in Fusion if installed": "デザインを開く（.f3d）- Fusion がインストールされていれば Fusion で",
  "Open the STEP file": "STEP ファイルを開く",
  "Copy folder path": "フォルダーのパスをコピー",
- "Monitor error:": "ウィンドウのエラー："
+ "Monitor error:": "ウィンドウのエラー：",
+ "The monitor window is for Windows and macOS.": "モニターウィンドウは Windows と macOS 用です。",
+ "No measurement yet.": "まだ測定値がありません。",
+ "The Mac is almost out of memory, but Fusion holds only {fusion:.1f} GB of it. Close other apps or restart the Mac, then Resume.": "Mac のメモリがほぼ不足していますが、Fusion の使用量は {fusion:.1f} GB だけです。ほかのアプリを閉じるか Mac を再起動してから再開してください。",
+ "The Mac is almost out of memory. Quit Fusion (Cmd+Q) and start it again: the backup continues by itself.": "Mac のメモリがほぼ不足しています。Fusion を終了（Cmd+Q）して再起動してください。バックアップは自動で続行します。"
 }

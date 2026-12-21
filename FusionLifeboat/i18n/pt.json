@@ -166,7 +166,6 @@
  "updated {time}": "atualizado às {time}",
  "step": "etapa",
  "per file": "por arquivo",
- "No measurement yet (Windows only).": "Nenhuma medição ainda (só Windows).",
  "Undo skip": "Desfazer pular",
  "Retry": "Tentar de novo",
  "Skip": "Pular",
@@ -208,7 +207,6 @@
  "Opening {file}": "Abrindo {file}",
  "{file}: writing {step}": "{file}: gravando {step}",
  "Backup finished in {took}: {saved} saved, {failed} failed, {quarantined} in quarantine.": "Backup concluído em {took}: {saved} salvos, {failed} com falha, {quarantined} em quarentena.",
- "The monitor window is for Windows.": "A janela de monitoramento é para Windows.",
  "Monitor script not found: {path}": "Script de monitoramento não encontrado: {path}",
  "Inventory finished with {errors} errors: {folders} folders, {files} files in {took}. See Recent activity, then run it again.": "Inventário concluído com {errors} erros: {folders} pastas, {files} arquivos em {took}. Veja a Atividade recente e rode de novo.",
  "Inventory finished: {folders} folders, {files} files in {took}.": "Inventário concluído: {folders} pastas, {files} arquivos em {took}.",
@@ -324,5 +322,9 @@
  "Open the design (.f3d) - in Fusion if installed": "Abrir o design (.f3d) - no Fusion, se instalado",
  "Open the STEP file": "Abrir o arquivo STEP",
  "Copy folder path": "Copiar o caminho da pasta",
- "Monitor error:": "Erro da janela:"
+ "Monitor error:": "Erro da janela:",
+ "The monitor window is for Windows and macOS.": "A janela de monitoramento é para Windows e macOS.",
+ "No measurement yet.": "Nenhuma medição ainda.",
+ "The Mac is almost out of memory, but Fusion holds only {fusion:.1f} GB of it. Close other apps or restart the Mac, then Resume.": "O Mac está quase sem memória, mas o Fusion ocupa só {fusion:.1f} GB. Feche outros apps ou reinicie o Mac, depois Retomar.",
+ "The Mac is almost out of memory. Quit Fusion (Cmd+Q) and start it again: the backup continues by itself.": "O Mac está quase sem memória. Feche o Fusion (Cmd+Q) e abra-o de novo: o backup continua sozinho."
 }

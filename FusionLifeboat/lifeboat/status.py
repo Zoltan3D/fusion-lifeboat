@@ -8,9 +8,9 @@ Also written: a small pointer file at a fixed place (%APPDATA%/FusionLifeboat/cu
 Windows) that says where the current status.json is, so the supervisor finds it without being
 told the target folder.
 
-Process information comes from the Windows API through ctypes: the executable Fusion runs
-from (the supervisor restarts exactly that one, standard or Insider), and its memory use.
-On other systems these fields are None.
+Process information comes from the system through ctypes: the Windows API, or libproc and
+Mach on macOS. The executable Fusion runs from (the supervisor restarts exactly that one,
+standard or Insider), and its memory use. On other systems these fields are None.
 """
 
 import ctypes
@@ -36,7 +36,10 @@ def write_atomic(path, data):
 
 
 def pointer_path():
-    base = os.environ.get("APPDATA") or os.path.join(os.path.expanduser("~"), ".config")
+    base = os.environ.get("APPDATA")
+    if not base:
+        parts = ("Library", "Application Support") if sys.platform == "darwin" else (".config",)
+        base = os.path.join(os.path.expanduser("~"), *parts)
     return os.path.join(base, "FusionLifeboat", "current.json")
 
 
@@ -95,14 +98,80 @@ def process_exe():
             return buf.value or None
         except Exception:
             return None
+    if sys.platform == "darwin":
+        try:
+            size = ctypes.c_uint32(4096)
+            raw = ctypes.create_string_buffer(size.value)
+            fn = ctypes.CDLL(None)._NSGetExecutablePath
+            fn.argtypes = [ctypes.c_char_p, ctypes.POINTER(ctypes.c_uint32)]
+            if fn(raw, ctypes.byref(size)) == 0:
+                return os.path.realpath(os.fsdecode(raw.value)) or None
+        except Exception:
+            return None
     return None
 
 
+class _RusageInfo(ctypes.Structure):
+    """macOS rusage_info_v0 (sys/resource.h)."""
+
+    _fields_ = [("ri_uuid", ctypes.c_uint8 * 16)] + [
+        (name, ctypes.c_uint64)
+        for name in (
+            "ri_user_time", "ri_system_time", "ri_pkg_idle_wkups", "ri_interrupt_wkups",
+            "ri_pageins", "ri_wired_size", "ri_resident_size", "ri_phys_footprint",
+            "ri_proc_start_abstime", "ri_proc_exit_abstime",
+        )
+    ]  # fmt: skip
+
+
+def _mac_process_memory():
+    """private_mb is the "physical footprint", the figure Activity Monitor shows as Memory."""
+    info = _RusageInfo()
+    fn = ctypes.CDLL("/usr/lib/libproc.dylib").proc_pid_rusage
+    fn.argtypes = [ctypes.c_int, ctypes.c_int, ctypes.c_void_p]
+    if fn(os.getpid(), 0, ctypes.byref(info)) != 0:
+        return None
+    return {
+        "working_mb": round(info.ri_resident_size / 1048576),
+        "private_mb": round(info.ri_phys_footprint / 1048576),
+    }
+
+
+def _mac_sysctl(name, ctype):
+    value = ctype()
+    size = ctypes.c_size_t(ctypes.sizeof(value))
+    fn = ctypes.CDLL(None).sysctlbyname
+    fn.argtypes = [
+        ctypes.c_char_p, ctypes.c_void_p, ctypes.POINTER(ctypes.c_size_t), ctypes.c_void_p,
+        ctypes.c_size_t,
+    ]  # fmt: skip
+    if fn(name.encode("ascii"), ctypes.byref(value), ctypes.byref(size), None, 0) != 0:
+        return None
+    return value.value
+
+
+def _mac_system_memory():
+    """macOS has no commit limit (its swap grows with the disk), but it says itself how short
+    memory is: pressure 1 normal, 2 warning, 4 critical."""
+    total = _mac_sysctl("hw.memsize", ctypes.c_uint64)
+    if not total:
+        return None
+    return {
+        "total_mb": round(total / 1048576),
+        "pressure": _mac_sysctl("kern.memorystatus_vm_pressure_level", ctypes.c_int),
+    }
+
+
 def process_memory():
-    """Memory of this process (Fusion), Windows only: {"working_mb", "private_mb"}.
+    """Memory of this process (Fusion), Windows and macOS: {"working_mb", "private_mb"}.
 
     private_mb is what Fusion has committed (RAM + page file); it is the number that grew
-    without limit during the first real backup (the working set showed only part of it)."""
+    without limit during the first real backup ((the working set showed only part of it)."""
+    if sys.platform == "darwin":
+        try:
+            return _mac_process_memory()
+        except Exception:
+            return None
     if sys.platform != "win32":
         return None
     try:
@@ -146,11 +215,17 @@ def process_memory_mb():
 
 
 def system_memory():
-    """Whole PC, Windows only: physical RAM and commit (RAM + page file) in MB.
+    """The whole computer: on Windows physical RAM and commit (RAM + page file) in MB, on
+    macOS physical RAM and the system's own memory pressure level.
 
     When commit_used reaches commit_limit, Windows can no longer give memory to any program:
     browsers, drivers and Fusion itself start failing. That is what happened on the first
     full backup (112 of 113 GB committed)."""
+    if sys.platform == "darwin":
+        try:
+            return _mac_system_memory()
+        except Exception:
+            return None
     if sys.platform != "win32":
         return None
     try:
@@ -185,7 +260,10 @@ def system_memory():
 
 
 def system_drive():
-    """The Windows drive (C:\\ on most PCs): page file and Fusion's cache live there."""
+    """The Windows drive (C:\\ on most PCs) or the Mac's startup disk: page file or swap and
+    Fusion's cache live there."""
+    if sys.platform == "darwin":
+        return "/"
     drive = os.environ.get("SystemDrive")
     return drive + os.sep if drive else None
 
@@ -323,6 +401,23 @@ def guard(
                     pct=pct,
                 ),
             )
+    if system and (system.get("pressure") or 0) >= 4:  # macOS: critical
+        if private_mb and total_mb and private_mb < 0.25 * total_mb:
+            return (
+                "pause",
+                tr(
+                    "The Mac is almost out of memory, but Fusion holds only {fusion:.1f} GB of "
+                    "it. Close other apps or restart the Mac, then Resume.",
+                    fusion=private_mb / 1024,
+                ),
+            )
+        return (
+            "restart",
+            tr(
+                "The Mac is almost out of memory. Quit Fusion (Cmd+Q) and start it again: the "
+                "backup continues by itself."
+            ),
+        )
     if target_free_gb is not None and target_free_gb < min_free_gb:
         text = tr(
             "Only {free:.1f} GB free on the backup disk. Free some space or choose another "
@@ -341,9 +436,17 @@ def guard(
 
 
 def pid_alive(pid):
-    """Whether a process with this id is still running (Windows; False elsewhere)."""
-    if sys.platform != "win32" or not pid:
+    """Whether a process with this id is still running."""
+    if not pid or int(pid) <= 0:
         return False
+    if sys.platform != "win32":
+        try:
+            os.kill(int(pid), 0)  # signal 0 only asks; never done on Windows, where it kills
+            return True
+        except PermissionError:
+            return True
+        except OSError:
+            return False
     try:
         kernel32 = ctypes.windll.kernel32
         handle = kernel32.OpenProcess(0x1000, False, int(pid))  # QUERY_LIMITED_INFORMATION

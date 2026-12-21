@@ -24,9 +24,14 @@ Fusion は Autodesk, Inc. の商標です。
 > ♥ **Fusion Lifeboat は無料です。** 作業を守れたなら、**[Ko-fi](https://ko-fi.com/zoltan3d)** または
 > **[PayPal](https://paypal.me/Zoltan3D)** で開発を支援していただけます。ありがとうございます！
 
-> **状態：ベータ版。** 現在は Windows のみ。1,000 件以上のデザインがあるアカウントで実際に使われています。
+> **状態：ベータ版。** Windows 対応。macOS は**未検証のベータ版**です（下記参照）。1,000 件以上のデザインがあるアカウントで実際に使われています。
 > [始める前に](#始める前に)を一度お読みください。バックアップ中の Fusion はフリーズしたように見えますが、
 > それは正常です。
+
+> ⚠️ **macOS：まだ検証されていません。** Mac 版は、Mac 上の実際の Fusion で動かしたことがありません。確認済み
+> なのは、Fusion のない自動テスト用 Mac でのウィンドウと測定機能だけです。まず少数のデザインで試し、
+> [結果をお知らせください](https://github.com/xTremePower/fusion-lifeboat/issues/1)。テスター募集中です！
+> ガイド：[docs/MACOS.md](docs/MACOS.md)（英語）
 
 スクリーンショットは英語版ですが、Fusion が日本語ならアドインも日本語で表示されます。
 
@@ -74,6 +79,9 @@ Fusion Lifeboat は使い慣れたフォルダー構成のまま**すべて**を
 2. 展開すると **`FusionLifeboat`** というフォルダーができます。
 3. そのフォルダーを Fusion のアドインフォルダーに移動します。エクスプローラーのアドレスバーに次を
    貼り付けてください：`%APPDATA%\Autodesk\Autodesk Fusion 360\API\AddIns`
+
+   Mac（未検証ベータ）：Finder で **移動 > フォルダへ移動...** を開き、次を貼り付けます：
+   `~/Library/Application Support/Autodesk/Autodesk Fusion 360/API/AddIns`
 4. Fusion で **ユーティリティ > アドイン > スクリプトとアドイン** を開き、**アドイン** タブで
    **FusionLifeboat** を選んで **実行** をクリックします（毎回使うなら *起動時に実行* にチェック）。
 
@@ -83,7 +91,7 @@ Fusion Lifeboat は使い慣れたフォルダー構成のまま**すべて**を
 `FusionLifeboat` フォルダーを置き換え、アドインを停止して再実行（または Fusion を再起動）します。設定と
 バックアップはそのまま残ります。
 
-動作環境：Windows 10 または 11、最新の Fusion（通常版または Insider）、バックアップ先ディスクの十分な
+動作環境：Windows 10 または 11（macOS は未検証ベータ）、最新の Fusion（通常版または Insider）、バックアップ先ディスクの十分な
 空き容量。
 
 **言語：** 英語、フランス語、ドイツ語、イタリア語、スペイン語、ポルトガル語（ブラジル）、日本語。パネルと
@@ -192,7 +200,8 @@ Fusion を再起動してください。約 20 秒後にパネルが 60 秒の�
 
 各バックアップにはウィンドウのコピー（`.fusion-lifeboat/viewer/`）が保存され、ルートに
 **Fusion Lifeboat Viewer.cmd** があります。これをダブルクリックすれば、Fusion もアドインも Autodesk
-アカウントもない Windows PC でも、別のディスクに移動した後でも、バックアップを閲覧できます。
+アカウントもない Windows PC でも、別のディスクに移動した後でも、バックアップを閲覧できます。Mac で作成した
+バックアップには、代わりに Mac 用の **Fusion Lifeboat Viewer.command** が入ります。
 
 ## ツールとヘルプ
 

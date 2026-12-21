@@ -166,7 +166,6 @@
  "updated {time}": "aktualisiert {time}",
  "step": "Schritt",
  "per file": "pro Datei",
- "No measurement yet (Windows only).": "Noch keine Messung (nur Windows).",
  "Undo skip": "Überspringen rückgängig",
  "Retry": "Wiederholen",
  "Skip": "Überspringen",
@@ -208,7 +207,6 @@
  "Opening {file}": "Öffne {file}",
  "{file}: writing {step}": "{file}: schreibe {step}",
  "Backup finished in {took}: {saved} saved, {failed} failed, {quarantined} in quarantine.": "Sicherung fertig in {took}: {saved} gesichert, {failed} fehlgeschlagen, {quarantined} in Quarantäne.",
- "The monitor window is for Windows.": "Das Monitorfenster gibt es nur für Windows.",
  "Monitor script not found: {path}": "Monitor-Skript nicht gefunden: {path}",
  "Inventory finished with {errors} errors: {folders} folders, {files} files in {took}. See Recent activity, then run it again.": "Bestandsaufnahme mit {errors} Fehlern beendet: {folders} Ordner, {files} Dateien in {took}. Siehe Letzte Aktivität, dann erneut ausführen.",
  "Inventory finished: {folders} folders, {files} files in {took}.": "Bestandsaufnahme fertig: {folders} Ordner, {files} Dateien in {took}.",
@@ -324,5 +322,9 @@
  "Open the design (.f3d) - in Fusion if installed": "Design öffnen (.f3d) - in Fusion, falls installiert",
  "Open the STEP file": "STEP-Datei öffnen",
  "Copy folder path": "Ordnerpfad kopieren",
- "Monitor error:": "Fehler im Fenster:"
+ "Monitor error:": "Fehler im Fenster:",
+ "The monitor window is for Windows and macOS.": "Das Monitorfenster gibt es nur für Windows und macOS.",
+ "No measurement yet.": "Noch keine Messung.",
+ "The Mac is almost out of memory, but Fusion holds only {fusion:.1f} GB of it. Close other apps or restart the Mac, then Resume.": "Der Mac hat fast keinen Speicher mehr, aber Fusion belegt davon nur {fusion:.1f} GB. Schließen Sie andere Apps oder starten Sie den Mac neu, dann Fortsetzen.",
+ "The Mac is almost out of memory. Quit Fusion (Cmd+Q) and start it again: the backup continues by itself.": "Der Mac hat fast keinen Speicher mehr. Beenden Sie Fusion (Cmd+Q) und starten Sie es neu: Die Sicherung geht von selbst weiter."
 }

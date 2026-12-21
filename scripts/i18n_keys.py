@@ -7,7 +7,9 @@ The keys are the English texts themselves (see FusionLifeboat/lifeboat/i18n.py):
 - palette.html: elements with data-t (their inner HTML, spaces collapsed), data-t-title and
   data-t-ph attributes, and t("...") / tn(n, "...", "...") calls in the script;
 - Python: tr("...") calls, plus the format, profile and step names shown in the panel;
-- the window (FusionLifeboat-Viewer.ps1): T "..." calls.
+- the window: T "..." calls (FusionLifeboat-Viewer.ps1), data-t and t("...") (its macOS page).
+
+i18n/mac.json holds, for every language and English, the texts that read differently on a Mac.
 """
 
 import ast
@@ -96,6 +98,7 @@ def all_keys():
             if name.endswith(".py"):
                 keys += from_python(os.path.join(root, name))
     keys += from_ps1(os.path.join(ADDIN, "monitor", "FusionLifeboat-Viewer.ps1"))
+    keys += from_html(os.path.join(ADDIN, "monitor", "FusionLifeboat-Viewer.html"))
     seen, out = set(), []
     for k in keys:
         if k and k not in seen:
@@ -112,7 +115,7 @@ def check():
     keys = set(all_keys())
     problems = 0
     for name in sorted(os.listdir(I18N)):
-        if not name.endswith(".json"):
+        if not name.endswith(".json") or name == "mac.json":
             continue
         data = json.load(open(os.path.join(I18N, name), encoding="utf-8"))
         data = {k: v for k, v in data.items() if not k.startswith("_")}
@@ -123,7 +126,24 @@ def check():
             for k in items:
                 print(f"{name}: {label}: {k}")
                 problems += 1
-    return problems
+    return problems + check_mac(keys)
+
+
+def check_mac(keys):
+    mac = json.load(open(os.path.join(I18N, "mac.json"), encoding="utf-8"))
+    codes = {"en"} | {n[:-5] for n in os.listdir(I18N) if n.endswith(".json") and n != "mac.json"}
+    problems = (
+        [f"mac.json: languages differ: {sorted(codes ^ set(mac))}"] if codes ^ set(mac) else []
+    )
+    for code, texts in mac.items():
+        problems += [f"mac.json {code}: missing: {k}" for k in set(mac["en"]) - set(texts)]
+        for k, v in texts.items():
+            if k not in keys:
+                problems.append(f"mac.json {code}: unused: {k}")
+            if placeholders(k) != placeholders(v):
+                problems.append(f"mac.json {code}: placeholders: {k}")
+    print("\n".join(problems), end="\n" if problems else "")
+    return len(problems)
 
 
 if __name__ == "__main__":

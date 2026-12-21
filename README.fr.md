@@ -24,9 +24,14 @@ marques d'Autodesk, Inc.
 > ♥ **Fusion Lifeboat est gratuit.** S'il a sauvé votre travail, vous pouvez soutenir son
 > développement sur **[Ko-fi](https://ko-fi.com/zoltan3d)** ou **[PayPal](https://paypal.me/Zoltan3D)**. Merci !
 
-> **Statut : bêta.** Windows uniquement pour l'instant. Utilisé pour de vrai sur un compte de
+> **Statut : bêta.** Windows, et macOS en **bêta non testée** (voir plus bas). Utilisé pour de vrai sur un compte de
 > plus de 1 000 designs. Lisez une fois [Avant de commencer](#avant-de-commencer) : pendant une
 > sauvegarde, Fusion paraît figé, et c'est normal.
+
+> ⚠️ **macOS : pas encore testé.** La version Mac n'a jamais tourné dans un vrai Fusion sur Mac :
+> seules sa fenêtre et ses mesures ont été vérifiées, sur un Mac automatisé sans Fusion. Essayez-la
+> d'abord sur quelques designs et [dites-nous ce que ça donne](https://github.com/xTremePower/fusion-lifeboat/issues/1) :
+> testeurs recherchés ! Guide : [docs/MACOS.md](docs/MACOS.md#français).
 
 Les captures d'écran sont en anglais ; l'add-on est en français si Fusion l'est.
 
@@ -78,6 +83,9 @@ que vous connaissez, et tourne pendant des heures sans surveillance :
 2. Décompressez-le. Vous obtenez un dossier nommé **`FusionLifeboat`**.
 3. Déplacez ce dossier dans le dossier des add-ons de Fusion. Collez ceci dans la barre
    d'adresse de l'Explorateur : `%APPDATA%\Autodesk\Autodesk Fusion 360\API\AddIns`
+
+   Sur Mac (bêta non testée) : dans le Finder, **Aller > Aller au dossier...**, collez
+   `~/Library/Application Support/Autodesk/Autodesk Fusion 360/API/AddIns`
 4. Dans Fusion : **Utilitaires > Compléments > Scripts et compléments**, onglet
    **Compléments**, sélectionnez **FusionLifeboat**, cliquez sur **Exécuter** (cochez
    *Exécuter au démarrage* pour l'avoir à chaque fois).
@@ -89,7 +97,7 @@ panneau.
 lui-même. À la main : remplacez le dossier `FusionLifeboat`, puis arrêtez et relancez l'add-on
 (ou redémarrez Fusion). Vos réglages et vos sauvegardes sont conservés.
 
-Configuration requise : Windows 10 ou 11, un Fusion à jour (standard ou Insider), et assez
+Configuration requise : Windows 10 ou 11 (ou macOS, bêta non testée), un Fusion à jour (standard ou Insider), et assez
 d'espace libre sur le disque de sauvegarde.
 
 **Langues :** anglais, français, allemand, italien, espagnol, portugais (Brésil) et japonais. Le panneau et la fenêtre suivent
@@ -210,7 +218,8 @@ copiés à la main apparaissent aussi.
 Une copie de la fenêtre est gardée dans chaque sauvegarde (`.fusion-lifeboat/viewer/`) avec
 **Fusion Lifeboat Viewer.cmd** à sa racine : double-cliquez dessus pour parcourir la sauvegarde
 sur n'importe quel PC Windows, sans Fusion, sans l'add-on ni compte Autodesk, même après avoir
-déplacé la sauvegarde sur un autre disque.
+déplacé la sauvegarde sur un autre disque. Une sauvegarde faite sur Mac reçoit à la place
+**Fusion Lifeboat Viewer.command**, pour les Mac.
 
 ## Outils et aide
 

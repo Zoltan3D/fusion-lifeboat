@@ -4,6 +4,7 @@ files, so these tests check the orchestration, not Fusion."""
 
 import json
 import os
+import sys
 
 import pytest
 
@@ -155,6 +156,7 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setattr(fe, "OLD_SETTINGS", str(tmp_path / "addin" / "settings.json"))
     monkeypatch.setenv("APPDATA", str(tmp_path / "appdata"))
     monkeypatch.setattr(fe, "fire_later", lambda delay, event_id: None)
+    monkeypatch.setattr(fe, "reveal", lambda path: None)  # no Explorer or Finder windows
 
     def fake_export(doc, folder, name, keys, status=lambda s: None):
         os.makedirs(folder, exist_ok=True)
@@ -170,6 +172,9 @@ def env(tmp_path, monkeypatch):
     target = tmp_path / "backup"
     target.mkdir()
     return app, str(target)
+
+
+not_on_mac = pytest.mark.skipif(sys.platform == "darwin", reason="Windows files")
 
 
 def drive(engine, limit=500):
@@ -633,9 +638,10 @@ def test_unblocking_the_monitor_files_never_fails(tmp_path, monkeypatch):
     assert (tmp_path / "x.ps1").exists()
 
 
-def test_report_from_the_panel_makes_a_zip_next_to_the_journal(env):
+def test_report_from_the_panel_makes_a_zip_next_to_the_journal(env, monkeypatch):
     app, root = env
     engine = scanned(root)
+    monkeypatch.setattr(fe, "open_in_system", lambda target: None)
     result = engine.handle("report", {"hide_names": True})
     assert result["path"].endswith(".zip") and os.path.exists(result["path"])
     assert ".fusion-lifeboat" in result["path"] and "github.com" in result["url"]
@@ -705,6 +711,7 @@ def drive_previews(engine, limit=200):
     raise AssertionError("previews did not finish")
 
 
+@not_on_mac
 def test_a_backup_saves_the_preview_and_folder_icon_of_each_design(env):
     app, root = env
     give_thumbnails(app)
@@ -761,6 +768,7 @@ def test_stop_ends_fetching_previews(env):
     assert engine.outcome["text"].startswith("Stopped.")
 
 
+@not_on_mac
 def test_the_viewer_is_copied_into_the_backup_with_a_launcher(env, monkeypatch):
     app, root = env
     fe.install_viewer(root)
@@ -885,5 +893,70 @@ def test_the_viewer_copy_carries_the_translations(env):
         "fr.json",
         "it.json",
         "ja.json",
+        "mac.json",
         "pt.json",
     ]
+
+
+# --- macOS (run on Linux with the platform faked; scripts/mac_smoke.py runs on a real Mac) ---
+
+
+@pytest.fixture
+def mac(monkeypatch):
+    calls = []
+
+    class Popen:
+        def __init__(self, args, **kwargs):
+            calls.append((args, kwargs))
+
+        def poll(self):
+            return 0
+
+    monkeypatch.setattr(fe.sys, "platform", "darwin")
+    monkeypatch.setattr("subprocess.Popen", Popen)
+    return calls
+
+
+def test_on_a_mac_the_backup_gets_the_mac_viewer_and_an_executable_launcher(env, mac):
+    app, root = env
+    fe.install_viewer(root)
+    folder = os.path.join(root, ".fusion-lifeboat", "viewer")
+    assert sorted(os.listdir(folder)) == [fe.MAC_VIEWER_PAGE, fe.MAC_VIEWER_NAME, "i18n"]
+    launcher = os.path.join(root, "Fusion Lifeboat Viewer.command")
+    text = open(launcher, encoding="utf-8", newline="").read()
+    assert text.startswith("#!/bin/sh\n") and "\r" not in text
+    assert os.access(launcher, os.X_OK)
+    assert not os.path.exists(os.path.join(root, fe.VIEWER_LAUNCHER))
+
+
+def test_on_a_mac_the_window_starts_with_osascript_in_its_own_session(env, mac, monkeypatch):
+    app, root = env
+    monkeypatch.setenv("DYLD_LIBRARY_PATH", "/Fusion/libs")
+    assert fe.launch_monitor(root, "catalog") is None
+    args, kwargs = mac[0]
+    assert args[:3] == ["/usr/bin/osascript", "-l", "JavaScript"]
+    assert args[-2:] == [root, "catalog"] and os.path.exists(args[3])
+    assert kwargs["start_new_session"] and "DYLD_LIBRARY_PATH" not in kwargs["env"]
+
+
+def test_on_a_mac_links_and_folders_open_with_open(env, mac):
+    app, root = env
+    engine = scanned(root)
+    engine.handle("open_link", {"link": "kofi"})
+    engine.handle("open_root", {})
+    assert [c[0] for c in mac] == [
+        ["/usr/bin/open", "https://ko-fi.com/zoltan3d"],
+        ["/usr/bin/open", root],
+    ]
+
+
+def test_on_a_mac_no_windows_folder_icon_is_written_and_the_texts_are_for_mac(env, mac):
+    from test_thumbs import png
+
+    app, root = env
+    engine = scanned(root)
+    folder = os.path.join(root, "Design")
+    engine.previews.save(folder, Blob(png()))
+    assert os.listdir(folder) == ["preview.png"]
+    snap = engine.snapshot()
+    assert snap["mac"] and any("Option+Cmd+Esc" in v for v in snap["strings"].values())

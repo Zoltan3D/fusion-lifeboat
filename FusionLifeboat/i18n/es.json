@@ -166,7 +166,6 @@
  "updated {time}": "actualizado a las {time}",
  "step": "paso",
  "per file": "por archivo",
- "No measurement yet (Windows only).": "Todavía no hay medidas (solo Windows).",
  "Undo skip": "Deshacer omisión",
  "Retry": "Reintentar",
  "Skip": "Omitir",
@@ -208,7 +207,6 @@
  "Opening {file}": "Abriendo {file}",
  "{file}: writing {step}": "{file}: escribiendo {step}",
  "Backup finished in {took}: {saved} saved, {failed} failed, {quarantined} in quarantine.": "Copia terminada en {took}: {saved} guardados, {failed} fallidos, {quarantined} en cuarentena.",
- "The monitor window is for Windows.": "La ventana de seguimiento es para Windows.",
  "Monitor script not found: {path}": "Script de seguimiento no encontrado: {path}",
  "Inventory finished with {errors} errors: {folders} folders, {files} files in {took}. See Recent activity, then run it again.": "Inventario terminado con {errors} errores: {folders} carpetas, {files} archivos en {took}. Mira Actividad reciente y vuelve a ejecutarlo.",
  "Inventory finished: {folders} folders, {files} files in {took}.": "Inventario terminado: {folders} carpetas, {files} archivos en {took}.",
@@ -324,5 +322,9 @@
  "Open the design (.f3d) - in Fusion if installed": "Abrir el diseño (.f3d) - en Fusion si está instalado",
  "Open the STEP file": "Abrir el archivo STEP",
  "Copy folder path": "Copiar la ruta de la carpeta",
- "Monitor error:": "Error de la ventana:"
+ "Monitor error:": "Error de la ventana:",
+ "The monitor window is for Windows and macOS.": "La ventana de seguimiento es para Windows y macOS.",
+ "No measurement yet.": "Todavía no hay medidas.",
+ "The Mac is almost out of memory, but Fusion holds only {fusion:.1f} GB of it. Close other apps or restart the Mac, then Resume.": "Al Mac casi no le queda memoria, pero Fusion solo ocupa {fusion:.1f} GB. Cierra otras apps o reinicia el Mac y luego Reanudar.",
+ "The Mac is almost out of memory. Quit Fusion (Cmd+Q) and start it again: the backup continues by itself.": "Al Mac casi no le queda memoria. Cierra Fusion (Cmd+Q) y vuelve a abrirlo: la copia continúa sola."
 }
