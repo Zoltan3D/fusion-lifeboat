@@ -76,6 +76,7 @@ Fusion Lifeboat は使い慣れたフォルダー構成のまま**すべて**を
 1. [最新リリース](https://github.com/xTremePower/fusion-lifeboat/releases/latest)から
    **`FusionLifeboat-x.y.z.zip`** をダウンロードします（緑の「Code > Download ZIP」ボタンは使わないで
    ください。フォルダーが 1 階層余分にできます）。
+   **zip は Windows と macOS 共通です。**
 2. 展開すると **`FusionLifeboat`** というフォルダーができます。
 3. そのフォルダーを Fusion のアドインフォルダーに移動します。エクスプローラーのアドレスバーに次を
    貼り付けてください：`%APPDATA%\Autodesk\Autodesk Fusion 360\API\AddIns`

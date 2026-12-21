@@ -81,6 +81,7 @@ die Sie kennen, und läuft stundenlang ohne Aufsicht:
    [neuesten Version](https://github.com/xTremePower/fusion-lifeboat/releases/latest) herunter
    (nicht über die grüne Schaltfläche „Code > Download ZIP“: Sie fügt eine zusätzliche
    Ordnerebene hinzu).
+   **Dieselbe ZIP-Datei gilt für Windows und macOS.**
 2. Entpacken Sie sie. Sie erhalten einen Ordner namens **`FusionLifeboat`**.
 3. Verschieben Sie diesen Ordner in den Add-in-Ordner von Fusion. Fügen Sie dies in die
    Adressleiste des Explorers ein: `%APPDATA%\Autodesk\Autodesk Fusion 360\API\AddIns`

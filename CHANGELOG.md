@@ -14,6 +14,7 @@ the change) are credited at the end of their line as `(#N, thanks @handle)`.
 - **macOS version, as an untested beta.** It has never run in a real Fusion on a Mac: only its
   window and its memory measurements were checked, on an automated Mac without Fusion. Try it
   on a few designs first and tell us what happens in issue #1. Guide: docs/MACOS.md.
+- One zip for both: the same `FusionLifeboat-0.7.0.zip` is for Windows and macOS.
 - On a Mac: the same window with the Backup and Catalog tabs, using only what macOS already
   has; Fusion Lifeboat Viewer.command at the root of each backup opens it without Fusion.
 - On a Mac: the memory guard uses the figure Activity Monitor shows and macOS' own memory

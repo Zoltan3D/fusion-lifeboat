@@ -13,6 +13,7 @@ Your designs in the cloud are only opened and closed without saving, never chang
 
 1. Download `FusionLifeboat-x.y.z.zip` (0.7.0 or later) from the
    [latest release](https://github.com/xTremePower/fusion-lifeboat/releases/latest) and unzip it.
+   It is the same zip as for Windows.
 2. In the Finder: **Go > Go to Folder...**, paste
    `~/Library/Application Support/Autodesk/Autodesk Fusion 360/API/AddIns`
    and move the `FusionLifeboat` folder there.
@@ -67,7 +68,7 @@ Vos designs dans le cloud sont seulement ouverts puis fermés sans enregistrer, 
 
 1. Téléchargez `FusionLifeboat-x.y.z.zip` (0.7.0 ou plus) depuis la
    [dernière version](https://github.com/xTremePower/fusion-lifeboat/releases/latest) et
-   décompressez-le.
+   décompressez-le. C'est le même zip que pour Windows.
 2. Dans le Finder : **Aller > Aller au dossier...**, collez
    `~/Library/Application Support/Autodesk/Autodesk Fusion 360/API/AddIns`
    et déplacez-y le dossier `FusionLifeboat`.

@@ -80,6 +80,7 @@ que vous connaissez, et tourne pendant des heures sans surveillance :
 1. Téléchargez **`FusionLifeboat-x.y.z.zip`** depuis la
    [dernière version](https://github.com/xTremePower/fusion-lifeboat/releases/latest) (pas le
    bouton vert « Code > Download ZIP » : il ajoute un niveau de dossier en trop).
+   **Le même zip sert pour Windows et macOS.**
 2. Décompressez-le. Vous obtenez un dossier nommé **`FusionLifeboat`**.
 3. Déplacez ce dossier dans le dossier des add-ons de Fusion. Collez ceci dans la barre
    d'adresse de l'Explorateur : `%APPDATA%\Autodesk\Autodesk Fusion 360\API\AddIns`

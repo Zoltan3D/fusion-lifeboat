@@ -79,6 +79,7 @@ horas sem supervisão:
 1. Baixe **`FusionLifeboat-x.y.z.zip`** da
    [versão mais recente](https://github.com/xTremePower/fusion-lifeboat/releases/latest) (não
    pelo botão verde "Code > Download ZIP": ele adiciona um nível de pasta a mais).
+   **O mesmo zip serve para Windows e macOS.**
 2. Descompacte. Você terá uma pasta chamada **`FusionLifeboat`**.
 3. Mova essa pasta para a pasta de add-ins do Fusion. Cole isto na barra de endereço do
    Explorador: `%APPDATA%\Autodesk\Autodesk Fusion 360\API\AddIns`

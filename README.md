@@ -74,6 +74,7 @@ without you watching:
 1. Download **`FusionLifeboat-x.y.z.zip`** from the
    [latest release](https://github.com/xTremePower/fusion-lifeboat/releases/latest) (not the
    green "Code > Download ZIP" button: that one adds an extra folder level).
+   **The same zip is for Windows and macOS.**
 2. Unzip it. You get a folder named **`FusionLifeboat`**.
 3. Move that folder into Fusion's add-in folder. Paste this in the Explorer address bar:
    `%APPDATA%\Autodesk\Autodesk Fusion 360\API\AddIns`
