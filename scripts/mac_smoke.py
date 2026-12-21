@@ -62,11 +62,14 @@ def show(start, root, out, name):
     report = os.path.join(out, name + ".json")
     os.environ.update(LIFEBOAT_TEST_FILE=report, LIFEBOAT_TEST_SECONDS=str(SECONDS))
     start()
-    time.sleep(SECONDS - 5)
-    running = fe.monitor_running()
-    subprocess.run(["screencapture", "-x", os.path.join(out, name + ".png")], check=False)
-    for _ in range(20):
+    running = False
+    for second in range(120):  # the first start on a fresh machine can be slow
+        status(root)  # the add-in's news keep coming, as in a real backup
         time.sleep(1)
+        if not running and fe.monitor_running():
+            running, shot = True, second + SECONDS - 5
+        if running and second == shot:
+            subprocess.run(["screencapture", "-x", os.path.join(out, name + ".png")], check=False)
         if os.path.exists(report):
             break
     with open(fe.mac_window_log(), encoding="utf-8", errors="replace") as f:
@@ -76,7 +79,7 @@ def show(start, root, out, name):
         data = json.load(f)
     data["page"] = json.loads(data["page"])
     print(name, json.dumps(data, ensure_ascii=False, indent=1))
-    time.sleep(1)
+    time.sleep(2)
     assert not fe.monitor_running(), "the window did not close"
     return data
 
