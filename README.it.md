@@ -32,8 +32,9 @@ marchi di Autodesk, Inc.
 > **usa altri design** (parti collegate, attrezzatura, macchina), Autodesk prepara un `.f3z` nel suo cloud e
 > **ti invia un'email**: circa 50 su un account di 1.100 file, forse centinaia se lavori soprattutto con
 > assiemi o conservi le vecchie versioni. Fusion Lifeboat non può disattivare queste email: salva quindi
-> prima tutto il resto, mostra il numero e inizia solo quando premi **Scarica i file .f3z**. Puoi ignorare le
-> email: i file arrivano da soli. Consiglio: crea prima un filtro per
+> prima tutto il resto, mostra il numero e inizia solo quando premi **Scarica i file .f3z**. I file
+> arrivano da soli nel backup: lascia arrivare le email ed **eliminale tutte insieme alla fine** (Gmail,
+> per esempio, le raggruppa in un'unica conversazione). Preferisci non vederle affatto? Filtra
 > `from:noreply@autodesk.com "is ready to be downloaded"` (sintassi Gmail).
 
 > ⚠️ **macOS: non ancora testato.** La versione Mac non è mai stata eseguita in un vero Fusion su

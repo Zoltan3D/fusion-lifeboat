@@ -33,8 +33,9 @@ trademarks of Autodesk, Inc.
 > **sends you an email**: about 50 on an account of 1,100 files, possibly hundreds if you work mostly
 > with assemblies or keep old versions. Fusion Lifeboat cannot turn these emails off, so it saves
 > everything else first, shows you the number, and starts only when you press **Get the .f3z files**.
-> You can ignore the emails: the files arrive in your backup by themselves. Tip: first create a filter for
-> `from:noreply@autodesk.com "is ready to be downloaded"` (Gmail syntax).
+> The files arrive in your backup by themselves: let the emails come and **delete them all at once at the
+> end** (Gmail, for example, groups them into one conversation). Would you rather not see them at all?
+> Filter `from:noreply@autodesk.com "is ready to be downloaded"` (Gmail syntax).
 
 > ⚠️ **macOS: not tested yet.** The Mac version has never run in a real Fusion on a Mac: only
 > its window and measurements were checked, on an automated Mac without Fusion. Try it on a few

@@ -33,9 +33,10 @@ Fusion sind Marken von Autodesk, Inc.
 > `.f3z` in seiner Cloud und **sendet Ihnen eine E-Mail**: rund 50 bei einem Konto mit 1.100 Dateien,
 > möglicherweise Hunderte, wenn Sie viel mit Baugruppen arbeiten oder alte Versionen behalten. Fusion
 > Lifeboat kann diese E-Mails nicht abschalten. Es sichert daher zuerst alles andere, zeigt die Anzahl und
-> beginnt erst, wenn Sie auf **Die .f3z-Dateien holen** klicken. Sie können die E-Mails ignorieren: Die
-> Dateien kommen von selbst. Tipp: Legen Sie vorher einen Filter an für
-> `from:noreply@autodesk.com "is ready to be downloaded"` (Gmail-Syntax).
+> beginnt erst, wenn Sie auf **Die .f3z-Dateien holen** klicken. Die Dateien
+> kommen von selbst in Ihre Sicherung: Lassen Sie die E-Mails kommen und **löschen Sie am Ende alle auf
+> einmal** (Gmail zum Beispiel fasst sie zu einer Konversation zusammen). Sie möchten sie gar nicht sehen?
+> Filtern Sie `from:noreply@autodesk.com "is ready to be downloaded"` (Gmail-Syntax).
 
 > ⚠️ **macOS: noch nicht getestet.** Die Mac-Version lief noch nie in einem echten Fusion auf einem
 > Mac: Nur ihr Fenster und ihre Messungen wurden auf einem automatisierten Mac ohne Fusion geprüft.

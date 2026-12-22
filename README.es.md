@@ -33,7 +33,8 @@ marcas de Autodesk, Inc.
 > **te envía un correo**: unos 50 en una cuenta de 1100 archivos, quizá cientos si trabajas sobre todo con
 > ensamblajes o conservas versiones antiguas. Fusion Lifeboat no puede desactivar estos correos: guarda
 > primero todo lo demás, muestra el número y solo empieza cuando pulsas **Obtener los archivos .f3z**.
-> Puedes ignorarlos: los archivos llegan solos. Consejo: crea antes un filtro para
+> Los archivos llegan solos a tu copia: deja que lleguen los correos y **bórralos todos de una vez al
+> final** (Gmail, por ejemplo, los agrupa en una sola conversación). ¿Prefieres no verlos? Filtra
 > `from:noreply@autodesk.com "is ready to be downloaded"` (sintaxis de Gmail).
 
 > ⚠️ **macOS: aún sin probar.** La versión para Mac nunca se ha ejecutado en un Fusion real en un
