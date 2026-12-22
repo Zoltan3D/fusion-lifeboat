@@ -9,6 +9,16 @@ the change) are credited at the end of their line as `(#N, thanks @handle)`.
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-23
+
+- Fixed on macOS: with many designs, the Catalog cut off the previews and hid the names. Thanks to
+  DangerousBroccoli679 for the photo.
+- **Slow or stuck?** The Fusion Lifeboat window and the panel now say when the last file was saved,
+  and the window how many were saved in the last hour. After 15 minutes without news it names the
+  design Fusion is probably stuck on, and what to do. Thanks to charlie-x for the idea.
+- A calmer panel: shorter texts with the rest under "More details", and during a backup only the
+  progress is shown. Thanks again to charlie-x.
+
 ## [0.8.0] - 2026-12-22
 
 - **Important fix: designs that use other designs** (linked parts, but also a fixture or a

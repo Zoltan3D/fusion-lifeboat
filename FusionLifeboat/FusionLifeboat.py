@@ -1693,6 +1693,8 @@ class Engine:
             addin_version=installed_version(),
         )
         status["language"] = lifeboat.i18n.current()  # for the window outside Fusion
+        pace = self.journal.pace(self.run_started) if self.mode == "running" else (None, 0)
+        status["last_saved"], status["saved_hour"] = pace
         status["held"] = self.journal.held() if self.journal else 0
         if self.mode == "previews":
             p = self.previews

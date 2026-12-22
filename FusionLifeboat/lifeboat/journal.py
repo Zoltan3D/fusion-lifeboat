@@ -633,6 +633,16 @@ class Journal:
             result[row["state"]] = row["n"]
         return result
 
+    def pace(self, since):
+        """(when the last file was saved, how many in the last hour), in the run started at
+        `since`: tells slow from stuck."""
+        row = self.db.execute(
+            "SELECT MAX(finished) AS last, SUM(finished > ?) AS n FROM tasks"
+            " WHERE state = 'done' AND finished >= ?",
+            (time.time() - 3600, since or 0),
+        ).fetchone()
+        return row["last"], row["n"] or 0
+
     def seconds_per_task(self, plan, since=None):
         """Average duration of finished tasks of a plan, for the time-left estimate."""
         sql = "SELECT AVG(seconds) AS s FROM tasks WHERE plan = ? AND state = 'done'"

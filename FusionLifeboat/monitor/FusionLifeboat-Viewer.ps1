@@ -384,6 +384,8 @@ function Update-Window {
     $finished = 0; if ($st.finished) { $finished = [int]$st.finished }
 
     # --- banner ---
+    $stuck = T "Fusion may be frozen. If its CPU stays at 0 %, close it in the Task Manager and start it again."
+    if ($file) { $stuck = T "Probably stuck on {file}. If nothing changes within the hour, close Fusion in the Task Manager and start it again: what is saved stays saved, and the backup continues." @{ file = ($file -split '[\\/]')[-1] } }
     $stale = ($null -ne $age -and $age -gt 3600 -and $null -eq $proc)
     if ($stale) {
         $when = ""
@@ -394,7 +396,7 @@ function Update-Window {
     } elseif ($working -and $null -eq $proc) {
         Set-Banner $red (T "Fusion is not running") (T "It crashed or was closed. Start Fusion again: the panel opens with a countdown and the backup continues.")
     } elseif ($working -and $null -ne $age -and $age -gt $FrozenWarnSeconds) {
-        Set-Banner $red (T "No progress for {time}" @{ time = (Format-Duration $age) }) (T "Fusion may be frozen. If its CPU stays at 0 %, close it in the Task Manager and start it again.")
+        Set-Banner $red (T "No progress for {time}" @{ time = (Format-Duration $age) }) $stuck
     } elseif ($working -and $null -ne $age -and $age -gt $BusyWarnSeconds) {
         $d = T "Normal for big designs: Fusion and its panel freeze until the export is done."
         if ($null -ne $cpu -and $cpu -gt 0) { $d = (T "Fusion is using the processor ({cpu} %): it is working, not dead." @{ cpu = $cpu }) + " " + $d }
@@ -484,7 +486,12 @@ function Update-Window {
     if ($null -ne $st.disk_free_gb) { $dl += T "backup disk {n} GB free" @{ n = $st.disk_free_gb } }
     if ($null -ne $st.system_disk_free_gb) { $dl += T "Windows disk {n} GB free" @{ n = $st.system_disk_free_gb } }
     $diskLabel.Text = ($dl -join "    ")
-    if ($null -ne $age) { $newsLabel.Text = T "Last news from the add-in: {time} ago" @{ time = (Format-Duration $age) } }
+    if ($phase -eq "running" -and $st.last_saved) {
+        $idle = $now - [double]$st.last_saved
+        $pace = T "Last file saved {time} ago" @{ time = (Format-Duration $idle) }
+        if ($idle -lt 3600) { $pace += " - " + (T "{n} saved in the last hour" @{ n = [int]$st.saved_hour }) }
+        $newsLabel.Text = $pace
+    } elseif ($null -ne $age) { $newsLabel.Text = T "Last news from the add-in: {time} ago" @{ time = (Format-Duration $age) } }
     $ver = ""
     if ($st.addin_version) { $ver = " v" + $st.addin_version }
     $footer.Text = "Fusion Lifeboat$ver by Zoltan3D (zoltan3d.fr). " + (T "Only reads; closing it does not affect the backup.")

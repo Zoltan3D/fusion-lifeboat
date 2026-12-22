@@ -60,10 +60,11 @@
   #tree .node { padding: 3px 6px; border-radius: 4px; }
   #tree .leaf { margin-left: 13px; }
   #tree .sel { background: var(--blue); font-weight: 600; }
+  /* max-content: Safari squeezed the rows of a long list to fit them all in the window. */
   #grid { flex: 1; overflow: auto; padding: 10px; display: grid; gap: 8px; align-content: start;
+    grid-auto-rows: max-content;
     grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
-  .tile { padding: 6px; border-radius: 6px; text-align: center; content-visibility: auto;
-    contain-intrinsic-size: 140px 176px; border: 1px solid transparent; }
+  .tile { padding: 6px; border-radius: 6px; text-align: center; border: 1px solid transparent; }
   .tile.sel { background: var(--blue); border-color: var(--accent); }
   .pic { width: 120px; height: 120px; margin: 0 auto 4px; background: var(--tile); display: flex;
     align-items: center; justify-content: center; font-size: 11px; color: var(--muted); }
@@ -186,6 +187,8 @@ function banner(color, title, detail) {
   post();
 }
 
+const baseName = (path) => String(path).split(/[\\/]/).pop();
+
 function showBanner(st, proc, now) {
   const phase = st.phase, cur = st.current || {};
   const working = ["running", "scanning", "previews"].includes(phase);
@@ -199,7 +202,8 @@ function showBanner(st, proc, now) {
     return banner("red", t("Fusion is not running"), t("It crashed or was closed. Start Fusion again: the panel opens with a countdown and the backup continues."));
   if (working && age > FROZEN_WARN)
     return banner("red", t("No progress for {time}", { time: duration(age) }),
-      t("Fusion may be frozen. If its CPU stays at 0 %, close it in the Task Manager and start it again."));
+      cur.file ? t("Probably stuck on {file}. If nothing changes within the hour, close Fusion in the Task Manager and start it again: what is saved stays saved, and the backup continues.", { file: baseName(cur.file) })
+        : t("Fusion may be frozen. If its CPU stays at 0 %, close it in the Task Manager and start it again."));
   if (working && age > BUSY_WARN) {
     let d = t("Normal for big designs: Fusion and its panel freeze until the export is done.");
     if (proc.cpu > 0)
@@ -262,7 +266,11 @@ function showBackup(d) {
   if (st.disk_free_gb != null) disks.push(t("backup disk {n} GB free", { n: st.disk_free_gb }));
   if (st.system_disk_free_gb != null) disks.push(t("Windows disk {n} GB free", { n: st.system_disk_free_gb }));
   $("disks").textContent = disks.join("    ");
-  $("news").textContent = st.heartbeat ? t("Last news from the add-in: {time} ago", { time: duration(now - st.heartbeat) }) : "";
+  const idle = st.last_saved ? now - st.last_saved : 0;
+  $("news").textContent = st.phase === "running" && st.last_saved
+    ? t("Last file saved {time} ago", { time: duration(idle) }) +
+      (idle < 3600 ? " · " + t("{n} saved in the last hour", { n: st.saved_hour || 0 }) : "")
+    : st.heartbeat ? t("Last news from the add-in: {time} ago", { time: duration(now - st.heartbeat) }) : "";
   $("foot").textContent = `Fusion Lifeboat${st.addin_version ? " v" + st.addin_version : ""} by Zoltan3D (zoltan3d.fr). ` + t("Only reads; closing it does not affect the backup.");
   const lines = (st.recent || []).map((r) => `${r.time}  ${String(r.label || r.tag).padEnd(12)} ${r.what}  ${r.detail || ""}`).join("\n");
   if ($("recent").textContent !== lines) $("recent").textContent = lines;

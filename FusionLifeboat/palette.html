@@ -56,8 +56,6 @@
   .pol { flex: none; margin-left: 6px; }
   .node select { font-size: 11px; padding: 1px; }
   .node input[type=number] { width: 44px; font-size: 11px; padding: 1px; }
-  .bar { height: 10px; background: #e9ecef; border-radius: 5px; overflow: hidden; margin: 6px 0; }
-  .bar > div { height: 100%; background: var(--accent); width: 0; transition: width .3s; }
   .chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0; }
   .chip { padding: 1px 8px; border-radius: 10px; background: #eef1f4; font-size: 11px; }
   .chip.ok { background: #e6f4ea; color: var(--ok); }
@@ -108,12 +106,6 @@
   .spinner { width: 18px; height: 18px; border: 3px solid #c9dafc; border-top-color: var(--accent);
              border-radius: 50%; animation: spin .8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  .bar.busy > div { background-image: linear-gradient(45deg, rgba(255,255,255,.25) 25%,
-      transparent 25%, transparent 50%, rgba(255,255,255,.25) 50%, rgba(255,255,255,.25) 75%,
-      transparent 75%, transparent); background-size: 16px 16px; animation: stripes .8s linear infinite; }
-  .bar.indeterminate > div { width: 30% !important; animation: slide 1.4s ease-in-out infinite; }
-  @keyframes stripes { to { background-position: 16px 0; } }
-  @keyframes slide { 0% { margin-left: -30%; } 100% { margin-left: 100%; } }
   .stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 8px 0; }
   .stat { border: 1px solid var(--line); border-radius: 5px; padding: 4px 6px; text-align: center; }
   .stat b { display: block; font-size: 17px; }
@@ -149,7 +141,7 @@
     <button class="size" data-size="large" data-t-title="Large panel">L</button>
     <button class="size" data-size="tall" data-t-title="Wide and as tall as the screen">XL</button>
   </div>
-  <div class="sub" data-t>Back up your Fusion projects to your own disk. Not affiliated with Autodesk.</div>
+  <div class="sub" data-t>Back up your Fusion projects to your own disk.</div>
 </header>
 
 <div id="banner">
@@ -179,13 +171,15 @@
 <div id="page">
 <section id="heldBox" style="display:none">
   <h2 id="heldTitle"></h2>
-  <p id="heldNormal" data-t>This is normal: not a bug, not spam. Autodesk does this for every design with linked designs, and it cannot be avoided. It happens only once: later, only for the designs you have edited since the last backup.</p>
-  <div id="heldText"></div>
+  <p id="heldNormal" data-t>This is normal, not a bug and not spam: Autodesk sends one for each design that uses other designs, and it cannot be avoided. It only happens once, then for designs you edit.</p>
+  <div data-t>Let them come and delete them all at the end. The files arrive in your backup by themselves.</div>
   <div class="row" style="margin-top:8px"><button class="primary" id="heldGo" data-t>Get the .f3z files</button></div>
+  <details style="margin-top:8px"><summary data-t>More details</summary>
+    <div id="heldText" class="small"></div></details>
 </section>
 <div id="error"></div>
 
-<section>
+<section class="setup">
   <h2 data-t>1 · Target folder</h2>
   <div class="row">
     <div class="grow path" id="root"></div>
@@ -194,7 +188,7 @@
   </div>
 </section>
 
-<section>
+<section class="setup">
   <h2 data-t>2 · Inventory and selection</h2>
   <div class="row">
     <button id="btnScan" class="primary" disabled data-t>Take inventory</button>
@@ -221,7 +215,7 @@
   <div class="muted small" id="selSummary" style="margin-top:2px"></div>
 </section>
 
-<section>
+<section class="setup">
   <h2 data-t>3 · What to write</h2>
   <select id="profile" style="width:100%"></select>
   <div class="formats" id="custom" style="display:none;margin-top:6px"></div>
@@ -229,11 +223,8 @@
 
 <section>
   <h2 data-t>4 · Backup</h2>
-  <div class="small muted" data-t>The buttons are in the bar at the top, always visible.</div>
-  <div class="bar" id="barBox"><div id="bar"></div></div>
   <div class="row small">
     <span id="progressText" class="grow"></span>
-    <span id="eta" class="muted"></span>
   </div>
   <div class="stats">
     <div class="stat ok"><b id="nDone">0</b><span data-t>saved</span></div>
@@ -271,16 +262,12 @@
     <summary data-t>Tools</summary>
     <div class="row" style="margin-top:8px">
       <span class="grow small"><b data-t>Repair missing previews</b><br>
-        <span class="muted" data-t>Each design's folder gets <b>preview.png</b>, also shown as
-        its folder icon in Windows Explorer and in the <b>Catalog</b>. This fetches the missing
-        ones (deleted, or a backup made before previews existed): pictures only, no design is
-        opened, nothing is exported again.</span></span>
+        <span class="muted" data-t>Fetches the missing pictures of your designs. Nothing is exported again.</span></span>
       <button id="btnPreviews" disabled data-t>Repair</button>
     </div>
     <div class="row" style="margin-top:8px">
       <span class="grow small"><b data-t>Browse the backup without Fusion</b><br>
-        <span class="muted" data-t>Double-click <b>Fusion Lifeboat Viewer.cmd</b> in the backup
-        folder: works on any Windows PC, without Fusion or an Autodesk account.</span></span>
+        <span class="muted" data-t>Double-click <b>Fusion Lifeboat Viewer.cmd</b> in the backup folder.</span></span>
     </div>
     <div class="row" style="margin-top:8px">
       <span class="grow small"><b data-t>Something went wrong or looks odd?</b></span>
@@ -339,19 +326,14 @@
 <div id="warnOverlay">
   <div id="warnBox">
     <h3 data-t>⚠ Before the backup starts</h3>
-    <div class="small" data-t>Please read this once: it will look like Fusion has crashed. It has
-      not.</div>
-    <ul class="small">
-      <li data-t><b>Fusion will look frozen</b> for seconds or minutes at a time, every time it
-        opens and exports a design. Its window, menus and this panel (spinner, progress bar) stop
-        moving and Windows may say "Not responding". That is normal: an add-in can only work in
-        Fusion's own thread, and a big design is one long operation.</li>
-      <li data-t><b>Don't use Fusion for anything else</b> during the backup: designs are opened
-        and closed all the time. Your other programs stay usable.</li>
-      <li class="alert" data-t><b>Emails from Autodesk:</b> a design that uses other designs needs a .f3z, and
-        Autodesk sends an email for each one it prepares. That can be dozens or hundreds of
-        emails. The backup leaves these for the end, tells you how many there are, and asks
-        Autodesk for nothing until you agree. These emails are normal, not a bug.</li>
+    <ul>
+      <li data-t><b>Fusion will look frozen</b>, sometimes for several minutes. That is normal: let it work.</li>
+      <li data-t><b>Don't use Fusion</b> during the backup. Your other programs stay usable.</li>
+      <li class="alert" data-t><b>Autodesk sends an email</b> for each design that uses other designs. That is normal; the first time, you are asked before.</li>
+      <li data-t><b>What is saved stays saved</b>, even if you stop or Fusion crashes: the backup continues later.</li>
+    </ul>
+    <details class="small"><summary data-t>More details</summary>
+    <ul>
       <li data-t>Between two files Fusion comes back for a moment: that is when <b>Pause</b> and
         <b>Stop</b> work. What is saved stays saved.</li>
       <li data-t>The <b>Fusion Lifeboat window</b> opens next to Fusion. It is part of this add-in
@@ -366,7 +348,8 @@
       <li data-t>A design that crashes Fusion twice goes to quarantine; the others are not held
         up.</li>
     </ul>
-    <label class="small"><input type="checkbox" id="warnHide"> <span data-t>Don't show this
+    </details>
+    <label class="small" style="display:block;margin-top:10px"><input type="checkbox" id="warnHide"> <span data-t>Don't show this
       again</span></label>
     <div class="row" style="margin-top:10px;justify-content:flex-end">
       <button id="warnCancel" data-t>Cancel</button>
@@ -390,11 +373,12 @@
     <label class="small" style="display:block;margin-top:10px">
       <input type="checkbox" id="reportHide" checked> <span data-t><b>Hide the names</b> of hubs,
       projects, folders and files (recommended)</span></label>
-    <div class="small muted" style="margin:4px 0 0 22px" data-t>Names are the only personal thing
+    <details class="small" style="margin:4px 0 0 22px"><summary data-t>More details</summary>
+    <div class="muted" data-t>Names are the only personal thing
       a report can show: with this option, "Bracket.f3d" becomes "File_7f3a12" and your target
       folder and Windows user name are hidden too. The same name always gets the same code, so a
       problem with one file can still be followed. Without it, names are visible; the content
-      stays out either way.</div>
+      stays out either way.</div></details>
     <div class="row" style="margin-top:12px;justify-content:flex-end">
       <button id="reportCancel" data-t>Cancel</button>
       <button class="primary" id="reportGo" data-t>Create report</button>
@@ -826,10 +810,12 @@ function renderBanner() {
   $("bActions").style.display = b.actions ? "" : "none";
   const phase = s.phase || "idle";
   const bits = [];
-  if ((phase === "running" || phase === "scanning") && s.heartbeat) {
+  if (phase === "running" && s.last_saved) {
+    bits.push(t("Last file saved {time} ago", { time: fmtAge(Date.now() / 1000 - s.last_saved) }));
+  } else if ((phase === "running" || phase === "scanning") && s.heartbeat) {
     bits.push(t("last sign of life {age} ago", { age: fmtAge(Date.now() / 1000 - s.heartbeat) }));
   }
-  if ((phase === "running" || phase === "scanning") && s.started) {
+  if (phase === "scanning" && s.started) {
     bits.push(t("running for {time}", { time: fmtAge(Date.now() / 1000 - s.started) }));
   }
   if (phase === "running" && s.eta_text) bits.push(t("about {time} left", { time: s.eta_text }));
@@ -857,9 +843,8 @@ function renderStatus() {
 
   const c = s.counts || {};
   const total = s.total || 0, finished = s.finished || 0;
-  const bar = $("barBox");
-  bar.className = "bar" + (phase === "scanning" ? " indeterminate busy" : phase === "running" ? " busy" : "");
-  $("bar").style.width = phase === "scanning" ? "30%" : total ? (100 * finished / total).toFixed(1) + "%" : "0";
+  // While files are written, only the progress matters.
+  for (const el of document.querySelectorAll(".setup")) el.style.display = phase === "running" ? "none" : "";
   $("miniBar").style.width = total ? (100 * finished / total).toFixed(1) + "%" : "0";
   if (phase === "scanning") {
     const sc = s.scan || { folders: 0, files: 0 };
@@ -873,7 +858,6 @@ function renderStatus() {
   } else {
     $("progressText").textContent = t("No backup started yet.");
   }
-  $("eta").textContent = phase === "running" && s.eta_text ? t("about {time} left", { time: s.eta_text }) : "";
   $("nDone").textContent = c.done || 0;
   $("nTodo").textContent = (c.todo || 0) + (c.in_progress || 0);
   $("nFailed").textContent = c.failed || 0;

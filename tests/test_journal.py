@@ -2,6 +2,7 @@
 quarantine, resume and the planning rules."""
 
 import json
+import time
 
 import pytest
 from lifeboat.journal import Journal
@@ -291,3 +292,16 @@ def test_old_journals_get_the_new_columns(tmp_path):
     row = j.db.execute("SELECT step, dropped, user_skip FROM tasks").fetchone()
     assert (row["step"], row["dropped"], row["user_skip"]) == (None, "[]", 0)
     j.close()
+
+
+def test_pace_tells_slow_from_stuck(j):
+    j.set_checked(["f1"], True)
+    plan = j.plan(wanted)
+    start = time.time()
+    assert j.pace(start) == (None, 0)
+    run_all(j, plan)
+    last, hour = j.pace(start)
+    assert last >= start and hour == 2
+    j.db.execute("UPDATE tasks SET finished = finished - 4000")
+    assert j.pace(start - 9000)[1] == 0  # nothing in the last hour
+    assert j.pace(start) == (None, 0)  # an earlier run does not count
