@@ -171,6 +171,10 @@ Every design and drawing gets a folder of its own, in the same tree as the Data 
 A `.f3d`/`.f3z` keeps everything but only opens in Fusion (any license, including the free
 personal one). A STEP opens everywhere but has no history. Keep both.
 
+**Opening a `.f3z`:** not with *Open from my computer*. In Fusion's Data Panel, open a project, click
+**Upload** and choose the `.f3z`: the design and those it uses appear there. Autodesk packs these
+files in its cloud, so they take longer, and it sends you an email for each one (ignore it).
+
 ## Outside Fusion: the Fusion Lifeboat window
 
 ### Backup tab

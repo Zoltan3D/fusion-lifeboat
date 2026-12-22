@@ -75,11 +75,3 @@ def test_design_without_a_ticked_format_gets_nothing():
     only_uploads = {"orig": True}
     assert fe.applicable("f3d", only_uploads) == []
     assert fe.applicable("dxf", only_uploads) == ["orig"]
-
-
-def test_assembly_archive_written_as_f3z_f3d_is_renamed(tmp_path):
-    # Fusion appends .f3d to every archive path; without the rename the journal would never
-    # find Name.f3z and export it again on every run.
-    (tmp_path / "Assembly.f3z.f3d").write_bytes(b"x")
-    fe.fix_archive_name(str(tmp_path / "Assembly.f3z"))
-    assert (tmp_path / "Assembly.f3z").exists()

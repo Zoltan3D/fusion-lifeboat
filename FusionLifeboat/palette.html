@@ -772,7 +772,8 @@ function bannerState(s) {
            layout: t("Backup folder reorganized"), root: t("Backup folder opened"),
            previews: t("Previews fetched") }[o.kind] || t("Done"))
       : ({ scan: t("Inventory finished with errors"), run: t("Backup finished with problems"),
-           previews: t("Previews not available") }[o.kind] || t("Done"));
+           previews: t("Previews not available"),
+           archives: t("Some archives must be written again") }[o.kind] || t("Done"));
     return { cls: o.ok ? "ok" : "warn", icon: o.ok ? "✓" : "⚠",
       title: t("{what} at {time}", { what: title, time: o.time }), detail: o.text };
   }

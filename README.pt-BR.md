@@ -179,6 +179,11 @@ Cada design e cada desenho ganha sua própria pasta, na mesma estrutura do paine
 Um `.f3d`/`.f3z` guarda tudo, mas só abre no Fusion (qualquer licença, inclusive a pessoal
 gratuita). Um STEP abre em qualquer lugar, mas não tem histórico. Mantenha os dois.
 
+**Abrir um `.f3z`:** não com *Abrir do meu computador*. No painel de dados do Fusion, abra um projeto,
+clique em **Carregar (Upload)** e escolha o `.f3z`: o design e os que ele usa aparecem ali. A
+Autodesk prepara esses arquivos na nuvem: eles demoram mais, e você recebe um e-mail para cada um
+(ignore).
+
 ## Fora do Fusion: a janela do Fusion Lifeboat
 
 ### Aba Backup

@@ -9,8 +9,20 @@ the change) are credited at the end of their line as `(#N, thanks @handle)`.
 
 ## [Unreleased]
 
-## [0.7.2] - 2026-12-22
+## [0.8.0] - 2026-12-22
 
+- **Important fix: designs that use other designs** (linked parts, but also a fixture or a
+  machine in Manufacture). Their Fusion archive held only links, and Fusion refused to open it:
+  "New design cannot be created from a local file containing external references". They now get
+  a real .f3z with everything inside. Thanks to Atran Machining for the report.
+- **Existing backups repair themselves:** the archives already written are checked once, and the
+  next Start backup writes only the bad ones again. Their STEP, DXF and PDF were fine.
+- Every Fusion archive is checked after it is written: Fusion sometimes leaves an almost empty
+  file and says it worked. Such a file is now listed as a problem.
+- Autodesk packs each .f3z in its cloud: it takes longer, and it sends you an email for each
+  (you can ignore it). To open a .f3z, use Upload in Fusion's Data Panel (see the README).
+- The .f3z export uses a command of Fusion that is not documented, learned from Norbert Rovira's
+  fusion-local-backup (MIT).
 - Fixed on macOS: the L and XL panel sizes gave an error, and the panel could end up above or
   below the screen with no way to grab it. It now stays on the screen; the button in Fusion's
   toolbar brings a lost panel back (issue #2, thanks to charlie-x).

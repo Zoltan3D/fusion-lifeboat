@@ -186,6 +186,11 @@ Datenpanel:
 Eine `.f3d`/`.f3z` enthält alles, öffnet sich aber nur in Fusion (jede Lizenz, auch die
 kostenlose private). Ein STEP öffnet sich überall, hat aber keine Historie. Behalten Sie beides.
 
+**Eine `.f3z` öffnen:** nicht über *Vom Computer öffnen*. Öffnen Sie in der Datengruppe von Fusion ein
+Projekt, klicken Sie auf **Hochladen (Upload)** und wählen Sie die `.f3z`: Das Design und die
+verwendeten Designs erscheinen dort. Autodesk packt diese Dateien in seiner Cloud: Sie dauern
+länger, und Sie erhalten dazu je eine E-Mail (ignorieren).
+
 ## Außerhalb von Fusion: das Fusion-Lifeboat-Fenster
 
 ### Registerkarte Sicherung

@@ -392,5 +392,17 @@
  "{n} file versions to export": "{n} versões de arquivos a exportar",
  "{n} file(s)": "{n} arquivo(s)",
  "{n} versions already saved": "{n} versões já salvas",
- "responding": "respondendo"
+ "responding": "respondendo",
+ "(.f3z with its linked designs: requested)": "(.f3z com os designs vinculados: solicitado)",
+ "(linked designs missing in the cloud: see the STEP file)": "(designs vinculados ausentes na nuvem: veja o arquivo STEP)",
+ ".f3z with its linked designs": ".f3z com os designs vinculados",
+ "Autodesk did not deliver the .f3z of this design with linked designs: open it in Fusion, update its links, save it, then Retry": "A Autodesk não entregou o .f3z deste design com designs vinculados: abra-o no Fusion, atualize os vínculos, salve e depois Tentar de novo",
+ "Fusion did not show the document": "O Fusion não exibiu o documento",
+ "Fusion wrote an incomplete archive": "O Fusion gravou um arquivo incompleto",
+ "Waiting": "Aguardando",
+ "Waiting for {n} designs with linked designs: Autodesk packs them in its cloud (and sends you an email for each, which you can ignore)": "Aguardando {n} designs com designs vinculados: a Autodesk os prepara na nuvem (e envia um e-mail para cada um, que você pode ignorar)",
+ "archives": "arquivos do Fusion",
+ "linked designs": "designs vinculados",
+ "{n} Fusion archives of this backup cannot be opened again: they lack the designs they use, or are incomplete. Press Start backup: only these are written again. Their other formats are fine.": "{n} arquivos do Fusion deste backup não podem ser reabertos: faltam os designs que eles usam, ou estão incompletos. Inicie o backup: só esses serão gravados de novo. Os outros formatos estão bons.",
+ "Some archives must be written again": "Alguns arquivos precisam ser refeitos"
 }

@@ -24,7 +24,7 @@ I18N = os.path.join(ADDIN, "i18n")
 # Shown through tr(variable) / t(variable): step names, memory steps.
 EXTRA = [
     "opening", "download", "Fusion archive", "STEP", "sketch DXF", "PDF", "DWG",
-    "open", "export", "close",
+    "open", "export", "close", "linked designs",
     "the DXF export of sketch '{sketch}' failed", "version {version} not found in the cloud",
 ]  # fmt: skip
 

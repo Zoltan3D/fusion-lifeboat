@@ -62,6 +62,7 @@ MIGRATIONS = (
     ("dropped", "TEXT DEFAULT '[]'"),
     ("user_skip", "INTEGER DEFAULT 0"),
 )
+CLOUD_STEP = "cloud"  # waiting for the .f3z Autodesk packs, the document is closed already
 FORMAT_NAMES = {"f3d": "Fusion archive", "step": "STEP", "dxf": "sketch DXF", "pdf": "PDF",
                 "dwg": "DWG", "orig": "download"}  # fmt: skip
 
@@ -367,6 +368,15 @@ class Journal:
             crashes = row["crashes"] + 1
             done = json.loads(row["done"] or "[]")
             step = row["step"]
+            if step == CLOUD_STEP:
+                # Closed by the exporter already, only waiting for Autodesk's package: not
+                # this file's fault. Asked for again.
+                self.db.execute(
+                    "UPDATE tasks SET state = 'todo', step = NULL WHERE file_id = ?"
+                    " AND version = ?",
+                    (row["file_id"], row["version"]),
+                )
+                continue
             if done and step and step != "open":
                 # Fusion stopped (or was closed) while writing one format, after others were
                 # written: keep those, give up the rest, go on with the next file. Opening
@@ -444,6 +454,41 @@ class Journal:
             "UPDATE tasks SET state = 'done', done = ?, finished = ?, seconds = ?, error = NULL,"
             " step = NULL WHERE file_id = ? AND version = ?",
             (json.dumps(done), now, now - started, task["file_id"], task["version"]),
+        )
+        self.db.commit()
+
+    def release(self, task):
+        """Back to todo, without counting a failure or a crash (Stop while waiting)."""
+        self.db.execute(
+            "UPDATE tasks SET state = 'todo', step = NULL WHERE file_id = ? AND version = ?"
+            " AND state = 'in_progress'",
+            (task["file_id"], task["version"]),
+        )
+        self.db.commit()
+
+    def forget(self, task, key):
+        """A format recorded as written turned out to be unusable."""
+        done = [k for k in self._done(task, ()) if k != key]
+        self.db.execute(
+            "UPDATE tasks SET done = ? WHERE file_id = ? AND version = ?",
+            (json.dumps(done), task["file_id"], task["version"]),
+        )
+        self.db.commit()
+
+    def archives(self):
+        """[{file_id, version, rel_folder, export_name}] of every Fusion archive written."""
+        rows = self.db.execute(
+            "SELECT file_id, version, rel_folder, export_name, done FROM tasks"
+            " WHERE state = 'done' AND user_skip = 0 ORDER BY ord"
+        )
+        return [dict(r) for r in rows if "f3d" in json.loads(r["done"] or "[]")]
+
+    def redo_archive(self, task):
+        """The next Start writes this Fusion archive again; the other formats are kept."""
+        self.forget(task, "f3d")
+        self.db.execute(
+            "UPDATE tasks SET state = 'todo', crashes = 0 WHERE file_id = ? AND version = ?",
+            (task["file_id"], task["version"]),
         )
         self.db.commit()
 

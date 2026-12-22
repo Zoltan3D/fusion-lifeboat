@@ -48,6 +48,7 @@ ADDIN_DIR = os.path.dirname(os.path.abspath(__file__))
 if ADDIN_DIR not in sys.path:
     sys.path.insert(0, ADDIN_DIR)
 
+import lifeboat.archive  # noqa: E402
 import lifeboat.i18n  # noqa: E402
 import lifeboat.journal  # noqa: E402
 import lifeboat.layout  # noqa: E402
@@ -63,11 +64,12 @@ for _module in (
 ):  # fmt: skip
     importlib.reload(_module)
 
+from lifeboat import archive as lbarchive  # noqa: E402
 from lifeboat import report as lbreport  # noqa: E402
 from lifeboat import status as lbstatus  # noqa: E402
 from lifeboat import thumbs as lbthumbs  # noqa: E402
 from lifeboat.i18n import join, tr  # noqa: E402
-from lifeboat.journal import JOURNAL_FILE, Journal  # noqa: E402
+from lifeboat.journal import CLOUD_STEP, JOURNAL_FILE, Journal  # noqa: E402
 
 CMD_ID = "xtremepowerFusionLifeboat"
 TICK_EVENT_ID = "xtremepowerFusionLifeboatTick"
@@ -86,6 +88,9 @@ LINKS = {
 # Panel sizes (S, M, L, XL buttons in its header): the frame's border is thin to grab.
 PANEL_SIZES = {"small": (440, 620), "normal": (520, 760), "large": (680, 940), "tall": (760, 0)}
 MONITOR_DIR = os.path.join(ADDIN_DIR, "monitor")
+INCOMING_DIR = "incoming"  # in <backup>/.fusion-lifeboat/: where Fusion puts the .f3z
+CLOUD_PARALLEL = 3  # .f3z asked for at the same time
+CLOUD_TIMEOUT = 600  # seconds before a .f3z is given up
 STEP_KEYS = {"Fusion archive": "f3d", "STEP": "step", "sketch DXF": "dxf", "PDF": "pdf",
              "DWG": "dwg"}  # fmt: skip  # export step shown -> format key in the journal
 VIEWER_NAME = "FusionLifeboat-Viewer.ps1"
@@ -218,12 +223,27 @@ def output_exists(folder, name, fmt_key):
     return os.path.exists(f"{base}.{fmt_key}")
 
 
-def fix_archive_name(path):
-    """Fusion appends .f3d to every archive path, so Name.f3z arrives as Name.f3z.f3d; give it
-    the name output_exists() looks for, or the design is exported again on every run."""
-    written = path + ".f3d"
-    if path.endswith(".f3z") and os.path.exists(written):
-        os.replace(written, path)
+def arrived_f3z(folder, design_name=""):
+    """The finished .f3z in a request's folder, or None while it is on its way."""
+    try:
+        names = [n for n in os.listdir(folder) if n.lower().endswith(".f3z")]
+    except OSError:
+        return None
+    for name in names:
+        path = os.path.join(folder, name)
+        if lbarchive.check(path) == lbarchive.OK:
+            return path
+    if os.name == "nt" and ":" in design_name and not names:
+        # Fusion names the file after the design; on Windows "gear 1:6" becomes an empty
+        # "gear 1" with the archive in its hidden stream "6.f3z".
+        stream, copy = os.path.join(folder, design_name + ".f3z"), os.path.join(folder, "copy.tmp")
+        try:
+            shutil.copyfile(stream, copy)
+            if lbarchive.check(copy) == lbarchive.OK:
+                return copy
+        except OSError:
+            return None
+    return None
 
 
 def upload_path(item):
@@ -319,6 +339,37 @@ def has_references(design):
     return any(occs.item(i).isReferencedComponent for i in range(occs.count))
 
 
+class NeedsWindow(RuntimeError):
+    """The document must be open in a window (Fusion packs only the active document)."""
+
+
+def cloud_links(data_file):
+    """The cloud says this file uses other designs: (it does, they can be found)."""
+    try:
+        if not data_file.hasChildReferences:
+            return False, False
+        return True, data_file.childReferences.count > 0
+    except Exception:
+        return False, False
+
+
+def uses_other_designs(doc, data_file):
+    """Linked parts, but also a fixture or a machine in Manufacture: a single .f3d of such a
+    design cannot be opened again (see lifeboat/archive.py)."""
+    try:
+        if doc.documentReferences.count > 0:
+            return True
+    except Exception:  # noqa: S110  # then the other signs
+        pass
+    try:
+        design = adsk.fusion.Design.cast(doc.products.itemByProductType("DesignProductType"))
+        if design and has_references(design):
+            return True
+    except Exception:  # noqa: S110
+        pass
+    return all(cloud_links(data_file))
+
+
 def export_sketches(design, folder, name):
     """All sketches of all components as DXF into the design's 'Sketches' folder, replacing
     an older export. Returns the count. (Each design has its own folder: see policy.py.)"""
@@ -348,18 +399,18 @@ def export_design(design, folder, name, keys, status):
     written, notes = [], []
     if "f3d" in keys:
         status("Fusion archive")
-        ext = ".f3z" if has_references(design) else ".f3d"
-        opts = em.createFusionArchiveExportOptions(
-            os.path.join(folder, name + ext), design.rootComponent
-        )
+        path = os.path.join(folder, name + ".f3d")
+        opts = em.createFusionArchiveExportOptions(path, design.rootComponent)
         if not em.execute(opts):
             raise RuntimeError(lifeboat.i18n.english(tr("the Fusion archive export failed")))
-        fix_archive_name(os.path.join(folder, name + ext))
-        other = os.path.join(folder, name + (".f3d" if ext == ".f3z" else ".f3z"))
-        if os.path.exists(other):  # references were added or removed since the last export
+        # Fusion can say it worked and leave an empty file (seen 4 times in 1108 designs).
+        if lbarchive.check(path) == lbarchive.BROKEN:
+            raise RuntimeError(lifeboat.i18n.english(tr("Fusion wrote an incomplete archive")))
+        other = os.path.join(folder, name + ".f3z")
+        if os.path.exists(other):  # the design used others when it was exported before
             os.remove(other)
         written.append("f3d")
-        notes.append(ext)
+        notes.append(".f3d")
     if "step" in keys:
         status("STEP")
         opts = em.createSTEPExportOptions(
@@ -438,7 +489,7 @@ TAG_LABELS = {
     "OK": "Saved", "FAIL": "Failed", "QUARANTINE": "Quarantine", "PARTIAL": "Partial",
     "WARN": "Warning", "ERROR": "Error", "SCAN": "Inventory", "SCANFAIL": "Not readable",
     "RUN": "Backup", "PREVIEW": "Previews", "REPORT": "Report", "LAYOUT": "Folders",
-    "MEMORY": "Memory", "ROOT": "Folder",
+    "MEMORY": "Memory", "ROOT": "Folder", "WAIT": "Waiting",
 }  # fmt: skip
 
 
@@ -459,6 +510,9 @@ class Engine:
         self.mode = "idle"  # idle, scanning, running, paused
         self.plan = None
         self.message = ""
+        self.cloud, self.asked, self.audit = [], None, None  # see request_f3z()
+        self.cloud_count = self.cloud_lost = self.cloud_received = 0
+        self.cloud_broken = ""
         self.timer = None
         self.busy = False
         self.ready = False  # the panel's page has loaded
@@ -618,6 +672,13 @@ class Engine:
                 self.countdown_step()
             elif self.mode == "previews":
                 self.previews_step()
+            elif self.cloud:  # paused: what was asked for still arrives
+                self.poll_cloud()
+                self.publish()
+                if self.cloud:
+                    self.schedule(1.0)
+            elif self.audit is not None and self.mode == "idle":
+                self.archive_check_step()
             elif self.previews.pending:  # thumbnails asked for at the end of a backup
                 self.previews.poll()
                 if self.previews.pending:
@@ -782,6 +843,10 @@ class Engine:
         if not any(fmt.values()):
             raise UserError(tr("No format is ticked."))
         root = self.root
+        self.start_archive_check()
+        while self.audit is not None:
+            self.archive_check_step()
+            adsk.doEvents()
 
         def exists(rel_folder, name, key):
             return output_exists(os.path.join(root, rel_folder), name, key)
@@ -947,6 +1012,9 @@ class Engine:
     def begin_running(self):
         self.mode = "running"
         self.outcome = None
+        self.cloud_broken, self.cloud_lost, self.cloud_received = "", 0, 0
+        if not self.cloud:
+            shutil.rmtree(meta_path_only(self.root, INCOMING_DIR), ignore_errors=True)
         self.memory_by_step = {}
         self.run_started = time.time()
         self.open_monitor(automatic=True)
@@ -966,6 +1034,8 @@ class Engine:
         self.message = reason
         self.log("RUN", tr("paused"), reason)
         self.publish()
+        if self.cloud:
+            self.schedule(1.0)
 
     def resume(self):
         self.need_root()
@@ -986,6 +1056,7 @@ class Engine:
             self.timer.cancel()
         self.mode = "idle"
         if self.journal:
+            self.drop_cloud()
             self.journal.set("run", {**(self.journal.get("run") or {}), "state": "stopped"})
         self.save(active_root=None)
         self.message = tr("Stopped. Start backup continues where it stopped.")
@@ -1132,7 +1203,7 @@ class Engine:
                 self.step(label, step)
 
             self.trace.current = "export"
-            result = export_document(doc, folder, task["export_name"], keys, status)
+            result = self.export_open(doc, data_file, folder, task, keys, status, visible)
             self.trace.segment(self.trace.current)
             self.trace.current = None
             return result
@@ -1146,6 +1217,139 @@ class Engine:
                     )
             doc = None
 
+    def export_open(self, doc, data_file, folder, task, keys, status, visible):
+        """Write the formats of an open document. A design that uses others gets a .f3z,
+        requested here and collected by poll_cloud()."""
+        name, keys = task["export_name"], list(keys)
+        linked = "f3d" in keys and uses_other_designs(doc, data_file)
+        if linked:
+            if not visible:
+                raise NeedsWindow
+            keys.remove("f3d")
+        written, notes = export_document(doc, folder, name, keys, status) if keys else ([], [])
+        path = os.path.join(folder, name + ".f3d")
+        if "f3d" in written and lbarchive.check(path) == lbarchive.LINKS:
+            says_linked, found = cloud_links(data_file)
+            if says_linked and not found:
+                notes.append(tr("(linked designs missing in the cloud: see the STEP file)"))
+            else:  # a link the API did not tell about
+                written.remove("f3d")
+                self.journal.forget(task, "f3d")
+                if not visible:
+                    raise NeedsWindow
+                linked = True
+        if linked:
+            status("linked designs")
+            self.asked = self.request_f3z(doc, folder, name)
+        return written, notes
+
+    # --- .f3z: a design with the designs it uses ------------------------------------
+
+    def request_f3z(self, doc, folder, name):
+        """Ask Fusion for a real .f3z, as File > Export does. The API has no call for it: this
+        text command exports the active document. Autodesk packs it in its cloud and Fusion
+        downloads it some seconds or minutes later, the document can be closed meanwhile.
+        (Approach learned from github.com/norbertut/fusion-local-backup, MIT.)"""
+        if self.cloud_broken:
+            raise RuntimeError(self.cloud_broken)
+        doc.activate()
+        adsk.doEvents()
+        active = self.app.activeDocument
+        if active.dataFile.id != doc.dataFile.id:
+            raise RuntimeError(lifeboat.i18n.english(tr("Fusion did not show the document")))
+        self.cloud_count += 1
+        target = os.path.join(
+            meta_path_only(self.root, INCOMING_DIR), f"{int(time.time())}-{self.cloud_count}"
+        )
+        os.makedirs(target, exist_ok=True)
+        self.app.executeTextCommand(f'data.fileExport f3z "{target}"')
+        return {"dir": target, "folder": folder, "name": name, "since": time.time(),
+                "design": doc.dataFile.name}  # fmt: skip
+
+    def poll_cloud(self):
+        """Put the .f3z that arrived in place; give up those that never come."""
+        for job in list(self.cloud):
+            task, label = job["task"], job["label"]
+            arrived = arrived_f3z(job["dir"], job["design"])
+            if arrived:
+                base = os.path.join(job["folder"], job["name"])
+                try:
+                    os.makedirs(job["folder"], exist_ok=True)
+                    os.replace(arrived, base + ".f3z")
+                except OSError:
+                    continue  # still being written: next time
+                if os.path.exists(base + ".f3d"):  # held only links
+                    os.remove(base + ".f3d")
+                self.journal.finish(task, ["f3d"])
+                self.cloud_received += 1
+                self.log("OK", label, tr(".f3z with its linked designs"))
+            elif time.time() - job["since"] > CLOUD_TIMEOUT:
+                error = lifeboat.i18n.english(
+                    tr(
+                        "Autodesk did not deliver the .f3z of this design with linked designs: "
+                        "open it in Fusion, update its links, save it, then Retry"
+                    )
+                )
+                self.journal.fail(task, error)
+                self.log("FAIL", label, lifeboat.i18n.again(error))
+                self.cloud_lost += 1
+                if self.cloud_lost >= CLOUD_PARALLEL and not self.cloud_received:
+                    self.cloud_broken = error  # do not wait 10 minutes for each of the others
+            else:
+                continue
+            self.cloud.remove(job)
+            shutil.rmtree(job["dir"], ignore_errors=True)
+
+    def wait_for_cloud(self):
+        self.message = tr(
+            "Waiting for {n} designs with linked designs: Autodesk packs them in its cloud (and "
+            "sends you an email for each, which you can ignore)",
+            n=len(self.cloud),
+        )
+        self.publish()
+        self.schedule(1.0)
+
+    def drop_cloud(self):
+        for job in self.cloud:
+            self.journal.release(job["task"])
+        self.cloud = []
+
+    # --- archives written by 0.7.2 and older ----------------------------------------
+
+    def start_archive_check(self):
+        """Once per backup: find the Fusion archives that cannot be opened again."""
+        if self.journal.get("archives_checked") or self.audit is not None:
+            return
+        self.audit = {"todo": self.journal.archives(), "bad": 0}
+        self.schedule(0.5)
+
+    def archive_check_step(self, limit=60):
+        audit = self.audit
+        for _ in range(min(limit, len(audit["todo"]))):
+            task = audit["todo"].pop()
+            base = os.path.join(self.root, task["rel_folder"], task["export_name"])
+            path = next((base + e for e in (".f3z", ".f3d") if os.path.exists(base + e)), None)
+            if path and lbarchive.check(path) != lbarchive.OK:
+                self.journal.redo_archive(task)
+                audit["bad"] += 1
+        if audit["todo"]:
+            return self.schedule(0.1)
+        self.audit = None
+        self.journal.set("archives_checked", 1)
+        if audit["bad"]:
+            text = tr(
+                "{n} Fusion archives of this backup cannot be opened again: they lack the "
+                "designs they use, or are incomplete. Press Start backup: only these are "
+                "written again. Their other formats are fine.",
+                n=audit["bad"],
+            )
+            self.outcome = {"kind": "archives", "ok": False, "text": text,
+                            "time": time.strftime("%H:%M")}  # fmt: skip
+            self.journal.set("outcome", self.outcome)
+            self.message = text
+            self.log("WARN", tr("archives"), text)
+        self.publish()
+
     def add_memory_stats(self, trace):
         """Sum of memory growth per step over the run: shows which step makes Fusion grow."""
         for name, delta in trace.deltas:
@@ -1155,9 +1359,12 @@ class Engine:
 
     def export_step(self):
         self.previews.poll()
+        self.poll_cloud()
         if self.check_guard():
             return
         task = self.journal.next_task(self.plan)
+        if self.cloud and (task is None or len(self.cloud) >= CLOUD_PARALLEL):
+            return self.wait_for_cloud()
         if task is None:
             return self.finish_run()
         what = os.path.join(task["rel_folder"], task["export_name"])
@@ -1204,15 +1411,22 @@ class Engine:
                                 )
                             )
                         )
-                    written, notes = export_document(
-                        user_doc, folder, task["export_name"], keys, lambda s: self.step(label, s)
+                    written, notes = self.export_open(
+                        user_doc, data_file, folder, task, keys, lambda s: self.step(label, s), True
                     )
                     user_doc = None
                 else:
                     hidden = bool(self.settings()["open_hidden"]) and kind(task["ext"]) == "design"
+                    if hidden and "f3d" in keys and all(cloud_links(data_file)):
+                        hidden = False  # see NeedsWindow
                     try:
                         written, notes = self.open_and_export(
                             data_file, folder, task, keys, label, visible=not hidden
+                        )
+                    except NeedsWindow:
+                        self.step_written, self.step_key = [], None
+                        written, notes = self.open_and_export(
+                            data_file, folder, task, keys, label, visible=True
                         )
                     except Exception:
                         if not hidden or self.trace.growth_mb() > RETRY_MAX_GROWTH_MB:
@@ -1227,7 +1441,11 @@ class Engine:
                             data_file, folder, task, keys, label, visible=True
                         )
                         notes.append(tr("(with window)"))
-            self.journal.finish(task, written)
+            if self.asked:  # its .f3z arrives later: poll_cloud() finishes the task
+                self.journal.progress(task, written, CLOUD_STEP)
+                self.cloud.append({**self.asked, "task": task, "label": label, "notes": notes})
+            else:
+                self.journal.finish(task, written)
             self.failures_in_a_row = 0
             ok = True
             if (
@@ -1237,6 +1455,7 @@ class Engine:
             ):
                 self.previews.request(data_file, folder, label)
         except Exception:
+            self.asked = None
             self.journal.fail(task, last_line(), written)
             self.failures_in_a_row += 1
             ok, error = False, last_line()
@@ -1244,6 +1463,7 @@ class Engine:
             data_file = None
             self.current = None
             self.current_task = None
+            waiting, self.asked = self.asked, None
             gc.collect()  # drop Python's references to the closed document now
             adsk.doEvents()
             self.trace.segment("close")
@@ -1257,7 +1477,9 @@ class Engine:
         detail = lifeboat.i18n.join(*notes) if ok else lifeboat.i18n.again(error)
         if memory:  # for the log only
             detail = lifeboat.i18n.both(detail, f"{lifeboat.i18n.english(detail)}  [{memory}]")
-        self.log("OK" if ok else "FAIL", label, detail)
+        if waiting:
+            detail = lifeboat.i18n.join(detail, tr("(.f3z with its linked designs: requested)"))
+        self.log("WAIT" if waiting else "OK" if ok else "FAIL", label, detail)
 
         limit = self.settings()["max_failures_in_a_row"]
         if self.failures_in_a_row >= limit:
@@ -1574,6 +1796,8 @@ class Engine:
                     self.open_root(root)
                 elif root:
                     self.missing_root = root  # moved, renamed, or a disk not plugged in
+            if self.journal and self.mode == "idle":
+                self.start_archive_check()
             return self.snapshot()
         if action == "choose_root":
             dlg = self.app.userInterface.createFolderDialog()

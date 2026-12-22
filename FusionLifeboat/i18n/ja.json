@@ -392,5 +392,17 @@
  "{n} file versions to export": "書き出すファイルバージョン {n} 件",
  "{n} file(s)": "{n} ファイル",
  "{n} versions already saved": "{n} バージョンが保存済み",
- "responding": "応答あり"
+ "responding": "応答あり",
+ "(.f3z with its linked designs: requested)": "（リンクされたデザインを含む .f3z：要求済み）",
+ "(linked designs missing in the cloud: see the STEP file)": "（リンクされたデザインがクラウドにありません：STEP ファイルを参照）",
+ ".f3z with its linked designs": "リンクされたデザインを含む .f3z",
+ "Autodesk did not deliver the .f3z of this design with linked designs: open it in Fusion, update its links, save it, then Retry": "リンクされたデザインを含むこのデザインの .f3z が Autodesk から届きませんでした：Fusion で開き、リンクを更新して保存してから再試行してください",
+ "Fusion did not show the document": "Fusion がドキュメントを表示しませんでした",
+ "Fusion wrote an incomplete archive": "Fusion が不完全なアーカイブを書き出しました",
+ "Waiting": "待機中",
+ "Waiting for {n} designs with linked designs: Autodesk packs them in its cloud (and sends you an email for each, which you can ignore)": "リンクされたデザインを含む {n} 件を待っています：Autodesk がクラウドで準備中です（1 件ごとにメールが届きますが、無視して構いません）",
+ "archives": "アーカイブ",
+ "linked designs": "リンクされたデザイン",
+ "{n} Fusion archives of this backup cannot be opened again: they lack the designs they use, or are incomplete. Press Start backup: only these are written again. Their other formats are fine.": "このバックアップの Fusion アーカイブ {n} 件は再度開けません：使用しているデザインが含まれていないか、不完全です。バックアップを開始すると、これらだけが書き直されます。ほかの形式に問題はありません。",
+ "Some archives must be written again": "書き直しが必要なアーカイブがあります"
 }
