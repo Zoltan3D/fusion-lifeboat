@@ -93,7 +93,7 @@ def test_the_github_form_is_prefilled(setup):
     j, plan, meta, root, status, info = setup
     path, issue = report.build(meta_dir=meta, journal=j, plan=plan, info=info, settings={},
                                status=status, hide_names=True, user="alex")  # fmt: skip
-    url = report.issue_url("xTremePower/fusion-lifeboat", info, issue, "r.zip")
+    url = report.issue_url("Zoltan3D/fusion-lifeboat", info, issue, "r.zip")
     q = parse_qs(urlparse(url).query)
     assert q["template"] == ["bug.yml"] and "2707.1.38" in q["versions"][0]
     assert "r.zip" in q["details"][0] and "Load Cell" not in q["details"][0]

@@ -10,7 +10,7 @@ Made by **[Zoltan3D](https://zoltan3d.fr)**, free and open source (GPL-3.0).
 **Not affiliated with, endorsed by or supported by Autodesk.** Autodesk and Fusion are
 trademarks of Autodesk, Inc.
 
-[![Download](https://img.shields.io/github/v/release/xTremePower/fusion-lifeboat?label=Download&logo=github)](https://github.com/xTremePower/fusion-lifeboat/releases/latest)
+[![Download](https://img.shields.io/github/v/release/Zoltan3D/fusion-lifeboat?label=Download&logo=github)](https://github.com/Zoltan3D/fusion-lifeboat/releases/latest)
 [![Support on Ko-fi](https://img.shields.io/badge/Support-Ko--fi-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/zoltan3d)
 [![PayPal](https://img.shields.io/badge/Donate-PayPal-0070BA?logo=paypal&logoColor=white)](https://paypal.me/Zoltan3D)
 [![Zoltan3D](https://img.shields.io/badge/Zoltan3D-zoltan3d.fr-222222)](https://zoltan3d.fr)
@@ -30,7 +30,7 @@ trademarks of Autodesk, Inc.
 
 > ⚠️ **macOS: not tested yet.** The Mac version has never run in a real Fusion on a Mac: only
 > its window and measurements were checked, on an automated Mac without Fusion. Try it on a few
-> designs first, and [tell us what happens](https://github.com/xTremePower/fusion-lifeboat/issues/1): testers wanted! Guide: [docs/MACOS.md](docs/MACOS.md).
+> designs first, and [tell us what happens](https://github.com/Zoltan3D/fusion-lifeboat/issues/1): testers wanted! Guide: [docs/MACOS.md](docs/MACOS.md).
 
 ## Why another backup add-in?
 
@@ -72,7 +72,7 @@ without you watching:
 ## Install
 
 1. Download **`FusionLifeboat-x.y.z.zip`** from the
-   [latest release](https://github.com/xTremePower/fusion-lifeboat/releases/latest) (not the
+   [latest release](https://github.com/Zoltan3D/fusion-lifeboat/releases/latest) (not the
    green "Code > Download ZIP" button: that one adds an extra folder level).
    **The same zip is for Windows and macOS.**
 2. Unzip it. You get a folder named **`FusionLifeboat`**.
@@ -250,7 +250,7 @@ simulated Fusion account, `scripts/screenshots/shoot.py` renders `palette.html`;
 Playwright and Chrome; it also writes `panel-backup.png` and `panel-tools.png`). The others are
 captures of a real backup with project and file names replaced.
 
-Bugs and ideas: [open an issue](https://github.com/xTremePower/fusion-lifeboat/issues) (the
+Bugs and ideas: [open an issue](https://github.com/Zoltan3D/fusion-lifeboat/issues) (the
 panel's *Tools > Report a problem* fills in the versions for you). See
 [CONTRIBUTING.md](CONTRIBUTING.md).
 

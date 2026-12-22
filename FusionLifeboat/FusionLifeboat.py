@@ -81,7 +81,7 @@ LINKS = {
     "paypal": "https://paypal.me/Zoltan3D",
     "site": "https://zoltan3d.fr",
     "facebook": "https://www.facebook.com/Zoltan3D/",
-    "github": "https://github.com/xTremePower/fusion-lifeboat",
+    "github": "https://github.com/Zoltan3D/fusion-lifeboat",
 }
 # Panel sizes (S, M, L, XL buttons in its header): the frame's border is thin to grab.
 PANEL_SIZES = {"small": (440, 620), "normal": (520, 760), "large": (680, 940), "tall": (760, 0)}
@@ -96,7 +96,7 @@ VIEWER_LAUNCHER = "Fusion Lifeboat Viewer.cmd"  # at the root of the backup
 MAC_VIEWER_NAME = "FusionLifeboat-Viewer.js"
 MAC_VIEWER_PAGE = "FusionLifeboat-Viewer.html"
 MAC_VIEWER_LAUNCHER = "Fusion Lifeboat Viewer.command"
-REPO = "xTremePower/fusion-lifeboat"
+REPO = "Zoltan3D/fusion-lifeboat"
 CHECK_INTERVAL = 24 * 3600  # seconds between update checks
 
 MAX_NAME = 80  # keep Windows paths below 260 characters
@@ -1473,6 +1473,34 @@ class Engine:
             palette.incomingFromHTML.add(handler)
             handlers.append(handler)
         palette.isVisible = True
+        self.keep_on_screen(palette)  # the button in Fusion's toolbar brings a lost panel back
+
+    def screen_area(self):
+        """(left, top, width, height) a window can use, told by the panel's page. Mac only: on
+        Windows the page and Fusion do not count in the same pixels, and the size presets fit."""
+        area = self.settings().get("screen") if sys.platform == "darwin" else None
+        if not isinstance(area, dict):
+            return None
+        try:
+            left, top, width, height = (int(area[k]) for k in ("left", "top", "width", "height"))
+        except (KeyError, TypeError, ValueError):
+            return None
+        return (left, top, width, height) if width > 300 and height > 300 else None
+
+    def keep_on_screen(self, palette):
+        """Move the panel back when its title bar is above the screen (macOS then gives no way
+        to grab it) or its bottom below it."""
+        area = self.screen_area()
+        if not area:
+            return
+        left, top, width, height = area
+        try:
+            x = min(max(palette.left, left), max(left, left + width - palette.width))
+            y = min(max(palette.top, top), max(top, top + height - palette.height))
+            if (x, y) != (palette.left, palette.top):
+                palette.setPosition(int(x), int(y))
+        except Exception:
+            self.log("WARN", tr("panel"), last_line())
 
     def panel_size(self, name):
         """(width, height) of a size preset; height 0 = nearly the height of Fusion's window."""
@@ -1482,6 +1510,9 @@ class Engine:
                 height = max(600, int(self.app.activeViewport.height) + 60)
             except Exception:
                 height = 1000
+        area = self.screen_area()
+        if area:
+            width, height = min(width, area[2] - 40), min(height, area[3] - 60)
         return width, height
 
     def resize_panel(self, name):
@@ -1489,12 +1520,30 @@ class Engine:
             raise UserError(tr("Unknown panel size."))
         palette = self.app.userInterface.palettes.itemById(PALETTE_ID)
         if palette:
-            width, height = self.panel_size(name)
-            try:
-                palette.setSize(width, height)
-            except AttributeError:
-                palette.width, palette.height = width, height
+            self.set_panel_size(palette, *self.panel_size(name))
+            self.keep_on_screen(palette)
         self.save(panel_size=name)
+
+    def set_panel_size(self, palette, width, height):
+        """Ask Fusion for this size. Its own limits can be narrower than ours (seen on macOS:
+        "The width cannot be less than minimum width or greater than maximum width"): lift
+        them, else take the largest size it accepts."""
+        if not hasattr(palette, "setSize"):
+            palette.width, palette.height = width, height
+            return
+        for limit in ("setMinimumSize", "setMaximumSize"):
+            try:
+                getattr(palette, limit)(0, 0)  # 0 = no limit
+            except Exception:  # noqa: S110  # then the attempts below find what fits
+                pass
+        for w in (width, 640, 600, 560, 520, 480, 440, 400):
+            for h in (height, 760, 620):
+                if w <= width and h <= height:
+                    try:
+                        palette.setSize(w, h)
+                        return
+                    except RuntimeError:
+                        continue
 
     def send(self, action, data):
         if not self.ready:
@@ -1508,8 +1557,17 @@ class Engine:
 
     def handle(self, action, data):
         """Requests from the panel. Returns what the page gets back."""
+        if sys.platform == "darwin" and isinstance(data.get("screen"), dict):
+            if data["screen"] != self.settings().get("screen"):
+                self.save(screen=data["screen"])
         if action == "ready":
             self.ready = True
+            palette = self.app.userInterface.palettes.itemById(PALETTE_ID)
+            if palette and self.screen_area():  # it may have opened taller than the screen
+                name = self.settings().get("panel_size", "normal")
+                if palette.height > self.screen_area()[3]:
+                    self.set_panel_size(palette, *self.panel_size(name))
+                self.keep_on_screen(palette)
             if not self.journal:
                 root = self.settings().get("root")
                 if root and os.path.isdir(root):

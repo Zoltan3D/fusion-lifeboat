@@ -964,3 +964,62 @@ def test_on_a_mac_no_windows_folder_icon_is_written_and_the_texts_are_for_mac(en
     assert os.listdir(folder) == ["preview.png"]
     snap = engine.snapshot()
     assert snap["mac"] and any("Option+Cmd+Esc" in v for v in snap["strings"].values())
+
+
+class MacPalette(Palette):
+    """A palette as reported from macOS: a maximum width of its own, places on a screen."""
+
+    left, top, width, height = 900, -300, 520, 760
+
+    def __init__(self, widest=600):
+        super().__init__()
+        self.widest, self.asked = widest, []
+
+    def setMaximumSize(self, width, height):  # noqa: N802
+        raise RuntimeError("3 : not allowed")
+
+    def setSize(self, width, height):  # noqa: N802
+        self.asked.append((width, height))
+        if width > self.widest:
+            raise RuntimeError("3 : The width cannot be less that miminum width or greater ...")
+        self.width, self.height = width, height
+
+    def setPosition(self, left, top):  # noqa: N802
+        self.left, self.top = left, top
+
+
+SCREEN = {"left": 0, "top": 38, "width": 1512, "height": 880}
+
+
+def test_on_a_mac_a_size_fusion_refuses_gives_the_largest_it_accepts(env, mac):
+    app, root = env
+    engine = new_engine(root)
+    app.userInterface.palettes.palette = palette = MacPalette()
+    engine.handle("panel_size", {"size": "large", "screen": SCREEN})
+    assert (palette.width, palette.height) == (600, 820)
+    assert engine.settings()["panel_size"] == "large"
+    # taller than the screen and above it: brought back below the menu bar
+    assert palette.top == 38 and palette.top + palette.height <= 38 + 880
+    app.activeViewport = type("V", (), {"height": 2400})()  # physical pixels
+    engine.handle("panel_size", {"size": "tall", "screen": SCREEN})
+    assert palette.height == 820
+
+
+def test_on_a_mac_the_toolbar_button_brings_a_lost_panel_back(env, mac):
+    app, root = env
+    engine = new_engine(root)
+    app.userInterface.palettes.palette = palette = MacPalette()
+    engine.show_palette()
+    assert palette.top == -300  # the screen is not known yet
+    engine.save(screen=SCREEN)
+    engine.show_palette()
+    assert (palette.left, palette.top) == (900, 38)
+
+
+def test_the_screen_is_ignored_on_windows(env, monkeypatch):
+    app, root = env
+    monkeypatch.setattr(fe.sys, "platform", "win32")
+    engine = fe.Engine.__new__(fe.Engine)
+    engine.app = app
+    fe.save_settings({"screen": SCREEN})
+    assert engine.screen_area() is None

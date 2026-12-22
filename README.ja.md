@@ -10,7 +10,7 @@
 **Autodesk とは無関係であり、Autodesk の承認やサポートを受けたものではありません。** Autodesk および
 Fusion は Autodesk, Inc. の商標です。
 
-[![ダウンロード](https://img.shields.io/github/v/release/xTremePower/fusion-lifeboat?label=Download&logo=github)](https://github.com/xTremePower/fusion-lifeboat/releases/latest)
+[![ダウンロード](https://img.shields.io/github/v/release/Zoltan3D/fusion-lifeboat?label=Download&logo=github)](https://github.com/Zoltan3D/fusion-lifeboat/releases/latest)
 [![Ko-fi で支援](https://img.shields.io/badge/Support-Ko--fi-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/zoltan3d)
 [![PayPal](https://img.shields.io/badge/Donate-PayPal-0070BA?logo=paypal&logoColor=white)](https://paypal.me/Zoltan3D)
 [![Zoltan3D](https://img.shields.io/badge/Zoltan3D-zoltan3d.fr-222222)](https://zoltan3d.fr)
@@ -30,7 +30,7 @@ Fusion は Autodesk, Inc. の商標です。
 
 > ⚠️ **macOS：まだ検証されていません。** Mac 版は、Mac 上の実際の Fusion で動かしたことがありません。確認済み
 > なのは、Fusion のない自動テスト用 Mac でのウィンドウと測定機能だけです。まず少数のデザインで試し、
-> [結果をお知らせください](https://github.com/xTremePower/fusion-lifeboat/issues/1)。テスター募集中です！
+> [結果をお知らせください](https://github.com/Zoltan3D/fusion-lifeboat/issues/1)。テスター募集中です！
 > ガイド：[docs/MACOS.md](docs/MACOS.md)（英語）
 
 スクリーンショットは英語版ですが、Fusion が日本語ならアドインも日本語で表示されます。
@@ -73,7 +73,7 @@ Fusion Lifeboat は使い慣れたフォルダー構成のまま**すべて**を
 
 ## インストール
 
-1. [最新リリース](https://github.com/xTremePower/fusion-lifeboat/releases/latest)から
+1. [最新リリース](https://github.com/Zoltan3D/fusion-lifeboat/releases/latest)から
    **`FusionLifeboat-x.y.z.zip`** をダウンロードします（緑の「Code > Download ZIP」ボタンは使わないで
    ください。フォルダーが 1 階層余分にできます）。
    **zip は Windows と macOS 共通です。**

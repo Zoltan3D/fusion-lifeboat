@@ -12,7 +12,7 @@ Your designs in the cloud are only opened and closed without saving, never chang
 ## Install
 
 1. Download `FusionLifeboat-x.y.z.zip` (0.7.0 or later) from the
-   [latest release](https://github.com/xTremePower/fusion-lifeboat/releases/latest) and unzip it.
+   [latest release](https://github.com/Zoltan3D/fusion-lifeboat/releases/latest) and unzip it.
    It is the same zip as for Windows.
 2. In the Finder: **Go > Go to Folder...**, paste
    `~/Library/Application Support/Autodesk/Autodesk Fusion 360/API/AddIns`
@@ -41,7 +41,7 @@ nothing can be written or read there.
 
 ## What to send back
 
-In [issue #1](https://github.com/xTremePower/fusion-lifeboat/issues/1): which steps worked, your
+In [issue #1](https://github.com/Zoltan3D/fusion-lifeboat/issues/1): which steps worked, your
 macOS version, Mac type (Apple Silicon or Intel) and Fusion version. If something failed:
 
 - a screenshot, or the message in the panel;
@@ -67,7 +67,7 @@ Vos designs dans le cloud sont seulement ouverts puis fermés sans enregistrer, 
 **Installation**
 
 1. Téléchargez `FusionLifeboat-x.y.z.zip` (0.7.0 ou plus) depuis la
-   [dernière version](https://github.com/xTremePower/fusion-lifeboat/releases/latest) et
+   [dernière version](https://github.com/Zoltan3D/fusion-lifeboat/releases/latest) et
    décompressez-le. C'est le même zip que pour Windows.
 2. Dans le Finder : **Aller > Aller au dossier...**, collez
    `~/Library/Application Support/Autodesk/Autodesk Fusion 360/API/AddIns`
@@ -88,7 +88,7 @@ Si macOS demande l'autorisation d'accéder à un dossier ou à un disque externe
 7. Fusion fermé, double-cliquez sur **Fusion Lifeboat Viewer.command** : le catalogue s'ouvre.
 8. En option : forcez Fusion à quitter pendant une sauvegarde, relancez-le ; elle doit reprendre.
 
-**À renvoyer** dans l'[issue #1](https://github.com/xTremePower/fusion-lifeboat/issues/1) : ce qui a
+**À renvoyer** dans l'[issue #1](https://github.com/Zoltan3D/fusion-lifeboat/issues/1) : ce qui a
 marché ou non, version de macOS, type de Mac (Apple Silicon ou Intel), version de Fusion, et en cas
 de souci une capture, le zip de **Signaler un problème…**, ou le fichier
 `~/Library/Application Support/FusionLifeboat/window.log` si la fenêtre ne s'ouvre pas.

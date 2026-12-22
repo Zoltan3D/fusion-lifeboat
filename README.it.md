@@ -10,7 +10,7 @@ Realizzato da **[Zoltan3D](https://zoltan3d.fr)**, gratuito e open source (GPL-3
 **Non affiliato ad Autodesk, né approvato o supportato da Autodesk.** Autodesk e Fusion sono
 marchi di Autodesk, Inc.
 
-[![Scarica](https://img.shields.io/github/v/release/xTremePower/fusion-lifeboat?label=Scarica&logo=github)](https://github.com/xTremePower/fusion-lifeboat/releases/latest)
+[![Scarica](https://img.shields.io/github/v/release/Zoltan3D/fusion-lifeboat?label=Scarica&logo=github)](https://github.com/Zoltan3D/fusion-lifeboat/releases/latest)
 [![Sostieni su Ko-fi](https://img.shields.io/badge/Sostieni-Ko--fi-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/zoltan3d)
 [![PayPal](https://img.shields.io/badge/Dona-PayPal-0070BA?logo=paypal&logoColor=white)](https://paypal.me/Zoltan3D)
 [![Zoltan3D](https://img.shields.io/badge/Zoltan3D-zoltan3d.fr-222222)](https://zoltan3d.fr)
@@ -30,7 +30,7 @@ marchi di Autodesk, Inc.
 
 > ⚠️ **macOS: non ancora testato.** La versione Mac non è mai stata eseguita in un vero Fusion su
 > Mac: solo la finestra e le misure sono state verificate, su un Mac automatizzato senza Fusion.
-> Provala prima su pochi design e [raccontaci com'è andata](https://github.com/xTremePower/fusion-lifeboat/issues/1):
+> Provala prima su pochi design e [raccontaci com'è andata](https://github.com/Zoltan3D/fusion-lifeboat/issues/1):
 > cerchiamo tester! Guida: [docs/MACOS.md](docs/MACOS.md).
 
 Le schermate sono in inglese; l'add-in è in italiano se lo è Fusion.
@@ -78,7 +78,7 @@ lavora per ore senza sorveglianza:
 ## Installazione
 
 1. Scarica **`FusionLifeboat-x.y.z.zip`** dall'[ultima
-   versione](https://github.com/xTremePower/fusion-lifeboat/releases/latest) (non dal pulsante
+   versione](https://github.com/Zoltan3D/fusion-lifeboat/releases/latest) (non dal pulsante
    verde "Code > Download ZIP": aggiunge un livello di cartelle in più).
    **Lo stesso zip vale per Windows e macOS.**
 2. Estrailo. Ottieni una cartella chiamata **`FusionLifeboat`**.

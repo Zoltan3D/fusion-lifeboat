@@ -162,7 +162,6 @@ const host = {
     }
     $("info").textContent = defaultInfo();
     showBackup({ status: null, proc: null, now: Date.now() / 1000 });
-    $("onTop").checked = firstTab !== "catalog";
     show(firstTab === "catalog" ? "catalog" : "backup");
   },
   tick(d) { showBackup(d); },

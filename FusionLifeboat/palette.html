@@ -12,9 +12,14 @@
     --accent: #1f6feb; --ok: #1a7f37; --warn: #b26b00; --bad: #c62828; --sel: #eaf2ff;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font: 13px/1.4 "Segoe UI", system-ui, -apple-system, sans-serif;
+  /* Only #page scrolls: the page is always exactly as tall as the panel, so new rows never
+     move the title and the buttons, nor the panel itself. */
+  body { margin: 0; height: 100vh; overflow: hidden; display: flex; flex-direction: column;
+         font: 13px/1.4 "Segoe UI", system-ui, -apple-system, sans-serif;
          background: var(--bg); color: var(--text); }
-  header { padding: 10px 12px 8px; border-bottom: 1px solid var(--line); background: var(--card); }
+  #page { flex: 1; min-height: 0; overflow: auto; overflow-anchor: auto; }
+  @media (max-height: 380px) { body { height: auto; overflow: auto; } #page { overflow: visible; } }
+  header { flex: none; padding: 10px 12px 8px; border-bottom: 1px solid var(--line); background: var(--card); }
   header h1 { margin: 0; font-size: 15px; }
   header select.lang { padding: 1px 2px; font-size: 11px; max-width: 150px; }
   header button.size { padding: 1px 7px; min-width: 0; font-size: 11px; }
@@ -73,7 +78,7 @@
   details summary { cursor: pointer; color: var(--muted); }
   .formats label { display: block; margin: 2px 0; }
   /* status banner: always visible, says what is happening and whether it is alive */
-  #banner { position: sticky; top: 0; z-index: 5; margin: 0; padding: 10px 12px;
+  #banner { flex: none; margin: 0; padding: 10px 12px;
             border-bottom: 1px solid var(--line); display: flex; gap: 10px; align-items: center;
             background: #eef1f4; }
   #banner.busy { background: #e8f0fe; }
@@ -85,6 +90,12 @@
   #banner .title { font-weight: 600; font-size: 14px; }
   #banner .detail { font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
   #banner .alive { font-size: 11px; color: var(--muted); }
+  /* while working, the texts change all the time: same height whatever they say */
+  #banner.busy .title, #banner.busy .alive { white-space: nowrap; overflow: hidden;
+                                             text-overflow: ellipsis; }
+  #banner.busy .detail { height: 2.8em; line-height: 1.4; overflow-wrap: anywhere;
+                         display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  #banner.busy .alive { height: 1.5em; }
   #banner .controls { margin-top: 8px; gap: 5px; }
   #banner .controls button { padding: 3px 9px; }
   .minibar { height: 4px; background: rgba(0,0,0,.08); border-radius: 2px; margin-top: 7px;
@@ -161,6 +172,7 @@
   </div>
 </div>
 
+<div id="page">
 <div id="error"></div>
 
 <section>
@@ -384,6 +396,7 @@
     <a href="#" data-link="paypal">PayPal</a></div>
   <div data-t>Autodesk and Fusion are trademarks of Autodesk, Inc. Not affiliated with Autodesk.</div>
 </footer>
+</div>
 
 <script>
 "use strict";
@@ -440,6 +453,12 @@ function saveExpanded() {
 function showError(text) {
   $("error").textContent = text || "";
   if (text) setTimeout(() => { if ($("error").textContent === text) $("error").textContent = ""; }, 8000);
+}
+
+// The part of the screen a window can use (on a Mac: without the menu bar and the Dock).
+function screenArea() {
+  return { left: screen.availLeft || 0, top: screen.availTop || 0,
+    width: screen.availWidth, height: screen.availHeight };
 }
 
 function send(action, data) {
@@ -944,7 +963,7 @@ for (const a of document.querySelectorAll("a[data-link]")) {
   a.onclick = (e) => { e.preventDefault(); send("open_link", { link: a.dataset.link }); };
 }
 for (const b of document.querySelectorAll("button.size")) {
-  b.onclick = () => send("panel_size", { size: b.dataset.size });
+  b.onclick = () => send("panel_size", { size: b.dataset.size, screen: screenArea() });
 }
 $("btnReport").onclick = () => {
   $("reportHide").checked = true;
@@ -1004,7 +1023,7 @@ for (const id of ["sPause", "sCrashes", "sFailures", "sResume", "sMem", "sDisk",
 // Fusion injects window.adsk a moment after the page loads.
 (function hello(tries) {
   if (window.adsk && adsk.fusionSendData) {
-    send("ready").then((d) => { if (d && d.settings) applySnapshot(d); });
+    send("ready", { screen: screenArea() }).then((d) => { if (d && d.settings) applySnapshot(d); });
   } else if (tries > 0) {
     setTimeout(() => hello(tries - 1), 200);
   } else {

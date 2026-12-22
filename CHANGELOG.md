@@ -9,6 +9,17 @@ the change) are credited at the end of their line as `(#N, thanks @handle)`.
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-22
+
+- Fixed on macOS: the L and XL panel sizes gave an error, and the panel could end up above or
+  below the screen with no way to grab it. It now stays on the screen; the button in Fusion's
+  toolbar brings a lost panel back (issue #2, thanks to charlie-x).
+- Fixed: the panel's title and buttons really are always visible, and nothing moves any more
+  while a backup works. Only the part below them scrolls (issue #2).
+- On macOS, the Fusion Lifeboat window no longer stays above the others unless you tick
+  "Always on top" (issue #3, thanks to charlie-x).
+- The GitHub account is now Zoltan3D: links and update check follow.
+
 ## [0.7.1] - 2026-12-22
 
 - Fixed: on Windows, the Fusion Lifeboat window (Backup and Catalog tabs) stayed in English

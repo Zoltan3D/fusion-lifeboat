@@ -10,7 +10,7 @@ Réalisé par **[Zoltan3D](https://zoltan3d.fr)**, gratuit et open source (GPL-3
 **Non affilié à Autodesk, ni approuvé ni soutenu par Autodesk.** Autodesk et Fusion sont des
 marques d'Autodesk, Inc.
 
-[![Télécharger](https://img.shields.io/github/v/release/xTremePower/fusion-lifeboat?label=T%C3%A9l%C3%A9charger&logo=github)](https://github.com/xTremePower/fusion-lifeboat/releases/latest)
+[![Télécharger](https://img.shields.io/github/v/release/Zoltan3D/fusion-lifeboat?label=T%C3%A9l%C3%A9charger&logo=github)](https://github.com/Zoltan3D/fusion-lifeboat/releases/latest)
 [![Soutenir sur Ko-fi](https://img.shields.io/badge/Soutenir-Ko--fi-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/zoltan3d)
 [![PayPal](https://img.shields.io/badge/Don-PayPal-0070BA?logo=paypal&logoColor=white)](https://paypal.me/Zoltan3D)
 [![Zoltan3D](https://img.shields.io/badge/Zoltan3D-zoltan3d.fr-222222)](https://zoltan3d.fr)
@@ -30,7 +30,7 @@ marques d'Autodesk, Inc.
 
 > ⚠️ **macOS : pas encore testé.** La version Mac n'a jamais tourné dans un vrai Fusion sur Mac :
 > seules sa fenêtre et ses mesures ont été vérifiées, sur un Mac automatisé sans Fusion. Essayez-la
-> d'abord sur quelques designs et [dites-nous ce que ça donne](https://github.com/xTremePower/fusion-lifeboat/issues/1) :
+> d'abord sur quelques designs et [dites-nous ce que ça donne](https://github.com/Zoltan3D/fusion-lifeboat/issues/1) :
 > testeurs recherchés ! Guide : [docs/MACOS.md](docs/MACOS.md#français).
 
 Les captures d'écran sont en anglais ; l'add-on est en français si Fusion l'est.
@@ -78,7 +78,7 @@ que vous connaissez, et tourne pendant des heures sans surveillance :
 ## Installation
 
 1. Téléchargez **`FusionLifeboat-x.y.z.zip`** depuis la
-   [dernière version](https://github.com/xTremePower/fusion-lifeboat/releases/latest) (pas le
+   [dernière version](https://github.com/Zoltan3D/fusion-lifeboat/releases/latest) (pas le
    bouton vert « Code > Download ZIP » : il ajoute un niveau de dossier en trop).
    **Le même zip sert pour Windows et macOS.**
 2. Décompressez-le. Vous obtenez un dossier nommé **`FusionLifeboat`**.

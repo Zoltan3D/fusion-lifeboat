@@ -10,7 +10,7 @@ Entwickelt von **[Zoltan3D](https://zoltan3d.fr)**, kostenlos und Open Source (G
 **Nicht mit Autodesk verbunden, nicht von Autodesk unterstützt oder empfohlen.** Autodesk und
 Fusion sind Marken von Autodesk, Inc.
 
-[![Download](https://img.shields.io/github/v/release/xTremePower/fusion-lifeboat?label=Download&logo=github)](https://github.com/xTremePower/fusion-lifeboat/releases/latest)
+[![Download](https://img.shields.io/github/v/release/Zoltan3D/fusion-lifeboat?label=Download&logo=github)](https://github.com/Zoltan3D/fusion-lifeboat/releases/latest)
 [![Auf Ko-fi unterstützen](https://img.shields.io/badge/Unterst%C3%BCtzen-Ko--fi-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/zoltan3d)
 [![PayPal](https://img.shields.io/badge/Spenden-PayPal-0070BA?logo=paypal&logoColor=white)](https://paypal.me/Zoltan3D)
 [![Zoltan3D](https://img.shields.io/badge/Zoltan3D-zoltan3d.fr-222222)](https://zoltan3d.fr)
@@ -30,7 +30,7 @@ Fusion sind Marken von Autodesk, Inc.
 
 > ⚠️ **macOS: noch nicht getestet.** Die Mac-Version lief noch nie in einem echten Fusion auf einem
 > Mac: Nur ihr Fenster und ihre Messungen wurden auf einem automatisierten Mac ohne Fusion geprüft.
-> Probieren Sie sie zuerst mit wenigen Designs und [berichten Sie uns](https://github.com/xTremePower/fusion-lifeboat/issues/1):
+> Probieren Sie sie zuerst mit wenigen Designs und [berichten Sie uns](https://github.com/Zoltan3D/fusion-lifeboat/issues/1):
 > Tester gesucht! Anleitung: [docs/MACOS.md](docs/MACOS.md).
 
 Die Bildschirmfotos sind auf Englisch; das Add-in ist auf Deutsch, wenn Fusion es ist.
@@ -78,7 +78,7 @@ die Sie kennen, und läuft stundenlang ohne Aufsicht:
 ## Installation
 
 1. Laden Sie **`FusionLifeboat-x.y.z.zip`** aus der
-   [neuesten Version](https://github.com/xTremePower/fusion-lifeboat/releases/latest) herunter
+   [neuesten Version](https://github.com/Zoltan3D/fusion-lifeboat/releases/latest) herunter
    (nicht über die grüne Schaltfläche „Code > Download ZIP“: Sie fügt eine zusätzliche
    Ordnerebene hinzu).
    **Dieselbe ZIP-Datei gilt für Windows und macOS.**
