@@ -36,6 +36,9 @@ marcas de Autodesk, Inc.
 > Los archivos llegan solos a tu copia: deja que lleguen los correos y **bórralos todos de una vez al
 > final** (Gmail, por ejemplo, los agrupa en una sola conversación). ¿Prefieres no verlos? Filtra
 > `from:noreply@autodesk.com "is ready to be downloaded"` (sintaxis de Gmail).
+>
+> **Fusion también abre su propia ventana "Job Status"** mientras Autodesk prepara estos archivos. Fusion
+> Lifeboat tampoco puede evitarlo. Puedes cerrarla: la copia continúa.
 
 > ⚠️ **macOS: aún sin probar.** La versión para Mac nunca se ha ejecutado en un Fusion real en un
 > Mac: solo se han comprobado su ventana y sus medidas, en un Mac automatizado sin Fusion. Pruébala

@@ -37,6 +37,9 @@ marques d'Autodesk, Inc.
 > arrivent tout seuls dans votre sauvegarde : laissez venir les emails et **supprimez-les d'un coup à la
 > fin** (Gmail, par exemple, les regroupe en une seule conversation). Vous préférez ne pas les voir du
 > tout ? Filtrez `from:noreply@autodesk.com "is ready to be downloaded"` (syntaxe Gmail).
+>
+> **Fusion ouvre aussi sa propre fenêtre « Job Status »** pendant qu'Autodesk prépare ces fichiers. Fusion
+> Lifeboat ne peut pas l'empêcher non plus. Vous pouvez la fermer : la sauvegarde continue.
 
 > ⚠️ **macOS : pas encore testé.** La version Mac n'a jamais tourné dans un vrai Fusion sur Mac :
 > seules sa fenêtre et ses mesures ont été vérifiées, sur un Mac automatisé sans Fusion. Essayez-la

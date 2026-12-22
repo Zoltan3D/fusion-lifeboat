@@ -36,6 +36,9 @@ marcas da Autodesk, Inc.
 > .f3z**. Os arquivos chegam sozinhos ao seu backup: deixe os e-mails chegarem e **apague
 > todos de uma vez no final** (o Gmail, por exemplo, os agrupa em uma única conversa). Prefere nem vê-los?
 > Filtre `from:noreply@autodesk.com "is ready to be downloaded"` (sintaxe do Gmail).
+>
+> **O Fusion também abre sua própria janela "Job Status"** enquanto a Autodesk prepara esses arquivos. O
+> Fusion Lifeboat também não pode impedir isso. Você pode fechá-la: o backup continua.
 
 > ⚠️ **macOS: ainda não testado.** A versão para Mac nunca rodou em um Fusion de verdade em um Mac:
 > só a janela e as medições foram verificadas, em um Mac automatizado sem o Fusion. Experimente

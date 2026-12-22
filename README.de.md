@@ -37,6 +37,9 @@ Fusion sind Marken von Autodesk, Inc.
 > kommen von selbst in Ihre Sicherung: Lassen Sie die E-Mails kommen und **löschen Sie am Ende alle auf
 > einmal** (Gmail zum Beispiel fasst sie zu einer Konversation zusammen). Sie möchten sie gar nicht sehen?
 > Filtern Sie `from:noreply@autodesk.com "is ready to be downloaded"` (Gmail-Syntax).
+>
+> **Fusion öffnet außerdem sein eigenes Fenster „Job Status“**, während Autodesk diese Dateien erstellt.
+> Auch das kann Fusion Lifeboat nicht verhindern. Sie können es schließen: Die Sicherung läuft weiter.
 
 > ⚠️ **macOS: noch nicht getestet.** Die Mac-Version lief noch nie in einem echten Fusion auf einem
 > Mac: Nur ihr Fenster und ihre Messungen wurden auf einem automatisierten Mac ohne Fusion geprüft.

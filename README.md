@@ -36,6 +36,9 @@ trademarks of Autodesk, Inc.
 > The files arrive in your backup by themselves: let the emails come and **delete them all at once at the
 > end** (Gmail, for example, groups them into one conversation). Would you rather not see them at all?
 > Filter `from:noreply@autodesk.com "is ready to be downloaded"` (Gmail syntax).
+>
+> **Fusion also opens its own "Job Status" window** while Autodesk prepares these files. Fusion Lifeboat
+> cannot prevent that either. You can close it: the backup continues.
 
 > ⚠️ **macOS: not tested yet.** The Mac version has never run in a real Fusion on a Mac: only
 > its window and measurements were checked, on an automated Mac without Fusion. Try it on a few
