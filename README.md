@@ -41,6 +41,9 @@ trademarks of Autodesk, Inc.
 > end** (Gmail, for example, groups them into one conversation). Would you rather not see them at all?
 > Filter `from:noreply@autodesk.com "is ready to be downloaded"` (Gmail syntax).
 >
+> **Only the first backup sends many emails.** Later ones send an email only for designs with linked
+> designs that you have edited since.
+>
 > **Fusion also opens its own "Job Status" window** while Autodesk prepares these files. Fusion Lifeboat
 > cannot prevent that either. You can close it: the backup continues.
 

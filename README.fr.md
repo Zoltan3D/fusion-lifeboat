@@ -42,6 +42,9 @@ marques d'Autodesk, Inc.
 > fin** (Gmail, par exemple, les regroupe en une seule conversation). Vous préférez ne pas les voir du
 > tout ? Filtrez `from:noreply@autodesk.com "is ready to be downloaded"` (syntaxe Gmail).
 >
+> **Seule la première sauvegarde envoie beaucoup d'emails.** Les suivantes n'en envoient que pour les designs
+> avec designs liés que vous avez modifiés entre-temps.
+>
 > **Fusion ouvre aussi sa propre fenêtre « Job Status »** pendant qu'Autodesk prépare ces fichiers. Fusion
 > Lifeboat ne peut pas l'empêcher non plus. Vous pouvez la fermer : la sauvegarde continue.
 

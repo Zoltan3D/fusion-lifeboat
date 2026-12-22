@@ -41,6 +41,9 @@ Fusion は Autodesk, Inc. の商標です。
 > （たとえば Gmail では 1 つのスレッドにまとまります）。まったく表示したくない場合は、次の条件でフィルターを
 > 作成してください：`from:noreply@autodesk.com "is ready to be downloaded"`（Gmail の構文）。
 >
+> **大量のメールが届くのは最初のバックアップだけです。** その後は、リンクされたデザインを含むデザインのうち、
+> 編集したものの分だけ届きます。
+>
 > **Autodesk がファイルを準備している間、Fusion 自身の「Job Status」ウィンドウも開きます。** これも Fusion
 > Lifeboat から防ぐことはできません。閉じても構いません。バックアップは続きます。
 
