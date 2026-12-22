@@ -28,7 +28,11 @@ marchi di Autodesk, Inc.
 > Leggi una volta [Prima di iniziare](#prima-di-iniziare): durante un backup Fusion sembra
 > bloccato, ed è normale.
 
-> 📧 **Autodesk può riempire la tua casella.** I design semplici non inviano email. Ma per ogni design che
+> [!CAUTION]
+> **📧 Autodesk ti invierà email per i design con design collegati. È normale: non è un bug, non è spam, ed è
+> inevitabile.**
+>
+> I design semplici non inviano email. Ma per ogni design che
 > **usa altri design** (parti collegate, attrezzatura, macchina), Autodesk prepara un `.f3z` nel suo cloud e
 > **ti invia un'email**: circa 50 su un account di 1.100 file, forse centinaia se lavori soprattutto con
 > assiemi o conservi le vecchie versioni. Fusion Lifeboat non può disattivare queste email: salva quindi

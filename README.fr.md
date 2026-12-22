@@ -28,7 +28,11 @@ marques d'Autodesk, Inc.
 > plus de 1 000 designs. Lisez une fois [Avant de commencer](#avant-de-commencer) : pendant une
 > sauvegarde, Fusion paraît figé, et c'est normal.
 
-> 📧 **Autodesk peut remplir votre boîte mail.** Les designs simples n'envoient aucun email. Mais pour
+> [!CAUTION]
+> **📧 Autodesk va vous envoyer des emails pour les designs avec designs liés. C'est normal : ce n'est ni un
+> bug, ni du spam, et c'est inévitable.**
+>
+> Les designs simples n'envoient aucun email. Mais pour
 > chaque design qui **utilise d'autres designs** (pièces liées, montage, machine), Autodesk prépare un
 > `.f3z` dans son cloud et **vous envoie un email** : une cinquantaine sur un compte de 1 100 fichiers,
 > peut-être des centaines si vous travaillez surtout en assemblages ou gardez les anciennes versions.

@@ -28,7 +28,11 @@ Fusion sind Marken von Autodesk, Inc.
 > Designs. Lesen Sie einmal [Bevor Sie beginnen](#bevor-sie-beginnen): Während einer Sicherung
 > wirkt Fusion eingefroren, und das ist normal.
 
-> 📧 **Autodesk kann Ihr Postfach füllen.** Einfache Designs lösen keine E-Mail aus. Für jedes Design,
+> [!CAUTION]
+> **📧 Autodesk sendet Ihnen E-Mails für Designs mit verknüpften Designs. Das ist normal: kein Fehler, kein
+> Spam, und es lässt sich nicht vermeiden.**
+>
+> Einfache Designs lösen keine E-Mail aus. Für jedes Design,
 > das **andere Designs verwendet** (verknüpfte Teile, Spannmittel, Maschine), erstellt Autodesk aber eine
 > `.f3z` in seiner Cloud und **sendet Ihnen eine E-Mail**: rund 50 bei einem Konto mit 1.100 Dateien,
 > möglicherweise Hunderte, wenn Sie viel mit Baugruppen arbeiten oder alte Versionen behalten. Fusion

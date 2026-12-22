@@ -28,7 +28,11 @@ trademarks of Autodesk, Inc.
 > designs. Read [Before you start](#before-you-start) once: during a backup Fusion looks frozen,
 > and that is normal.
 
-> 📧 **Autodesk can fill your mailbox.** Simple designs send no email. But for every design that
+> [!CAUTION]
+> **📧 Autodesk will send you emails for designs with linked designs. This is normal: not a bug, not spam,
+> and it cannot be avoided.**
+>
+> Simple designs send no email. But for every design that
 > **uses other designs** (linked parts, fixture, machine), Autodesk prepares a `.f3z` in its cloud and
 > **sends you an email**: about 50 on an account of 1,100 files, possibly hundreds if you work mostly
 > with assemblies or keep old versions. Fusion Lifeboat cannot turn these emails off, so it saves

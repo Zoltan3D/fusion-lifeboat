@@ -28,7 +28,11 @@ marcas de Autodesk, Inc.
 > diseños. Lee una vez [Antes de empezar](#antes-de-empezar): durante una copia Fusion parece
 > congelado, y es normal.
 
-> 📧 **Autodesk puede llenar tu buzón.** Los diseños simples no envían ningún correo. Pero por cada diseño
+> [!CAUTION]
+> **📧 Autodesk te enviará correos por los diseños con diseños vinculados. Es normal: no es un error ni spam,
+> y es inevitable.**
+>
+> Los diseños simples no envían ningún correo. Pero por cada diseño
 > que **usa otros diseños** (piezas vinculadas, utillaje, máquina), Autodesk prepara un `.f3z` en su nube y
 > **te envía un correo**: unos 50 en una cuenta de 1100 archivos, quizá cientos si trabajas sobre todo con
 > ensamblajes o conservas versiones antiguas. Fusion Lifeboat no puede desactivar estos correos: guarda
