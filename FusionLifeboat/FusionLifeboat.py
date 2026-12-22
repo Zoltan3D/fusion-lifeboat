@@ -48,6 +48,14 @@ ADDIN_DIR = os.path.dirname(os.path.abspath(__file__))
 if ADDIN_DIR not in sys.path:
     sys.path.insert(0, ADDIN_DIR)
 
+# Stop + Run in Scripts and Add-Ins, or a new version copied while Fusion runs: the modules of
+# before are still in memory. Load each one again BEFORE those that use it, or the new journal
+# asks the old i18n for a function it does not have, and the add-in does not start.
+for _name in ("i18n", "archive", "policy", "layout", "journal", "status", "report", "thumbs"):
+    _name = "lifeboat." + _name
+    if _name in sys.modules:
+        importlib.reload(sys.modules[_name])
+
 import lifeboat.archive  # noqa: E402
 import lifeboat.i18n  # noqa: E402
 import lifeboat.journal  # noqa: E402
@@ -56,14 +64,6 @@ import lifeboat.policy  # noqa: E402
 import lifeboat.report  # noqa: E402
 import lifeboat.status  # noqa: E402
 import lifeboat.thumbs  # noqa: E402
-
-# Stop + Run in Scripts and Add-Ins must load edited modules, not the cached ones.
-for _module in (
-    lifeboat.policy, lifeboat.layout, lifeboat.journal, lifeboat.status, lifeboat.report,
-    lifeboat.thumbs, lifeboat.i18n,
-):  # fmt: skip
-    importlib.reload(_module)
-
 from lifeboat import archive as lbarchive  # noqa: E402
 from lifeboat import report as lbreport  # noqa: E402
 from lifeboat import status as lbstatus  # noqa: E402
@@ -2322,7 +2322,7 @@ def run(context):
             cmd_def = ui.commandDefinitions.addButtonDefinition(
                 CMD_ID,
                 "Fusion Lifeboat",
-                tooltip(),
+                str(tooltip()),
                 os.path.join(ADDIN_DIR, "resources"),
             )
         on_created = ShowPaletteHandler()

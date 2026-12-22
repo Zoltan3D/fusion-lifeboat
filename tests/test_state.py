@@ -75,3 +75,22 @@ def test_design_without_a_ticked_format_gets_nothing():
     only_uploads = {"orig": True}
     assert fe.applicable("f3d", only_uploads) == []
     assert fe.applicable("dxf", only_uploads) == ["orig"]
+
+
+def test_modules_are_reloaded_before_those_that_use_them():
+    # A new version copied while Fusion runs: the old modules are still in memory. A module
+    # reloaded before the one it imports from gets the old one, and the add-in does not start.
+    import re
+
+    here = os.path.dirname(os.path.abspath(fe.__file__))
+    source = open(os.path.join(here, "FusionLifeboat.py"), encoding="utf-8").read()
+    order = re.findall(r'"(\w+)"', re.search(r"for _name in \((.*?)\):", source, re.S).group(1))
+    package = os.path.join(here, "lifeboat")
+    assert sorted(order) == sorted(
+        f[:-3] for f in os.listdir(package) if f.endswith(".py") and f != "__init__.py"
+    )
+    for name in order:
+        text = open(os.path.join(package, name + ".py"), encoding="utf-8").read()
+        used = re.findall(r"^from \.(\w+) import", text, re.M)
+        used += re.findall(r"^from \. import (\w+)", text, re.M)
+        assert all(order.index(u) < order.index(name) for u in used), name
