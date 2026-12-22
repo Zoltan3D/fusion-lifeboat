@@ -28,6 +28,14 @@ trademarks of Autodesk, Inc.
 > designs. Read [Before you start](#before-you-start) once: during a backup Fusion looks frozen,
 > and that is normal.
 
+> 📧 **Autodesk can fill your mailbox.** Simple designs send no email. But for every design that
+> **uses other designs** (linked parts, fixture, machine), Autodesk prepares a `.f3z` in its cloud and
+> **sends you an email**: about 50 on an account of 1,100 files, possibly hundreds if you work mostly
+> with assemblies or keep old versions. Fusion Lifeboat cannot turn these emails off, so it saves
+> everything else first, shows you the number, and starts only when you press **Get the .f3z files**.
+> You can ignore the emails: the files arrive in your backup by themselves. Tip: first create a filter for
+> `from:noreply@autodesk.com "is ready to be downloaded"` (Gmail syntax).
+
 > ⚠️ **macOS: not tested yet.** The Mac version has never run in a real Fusion on a Mac: only
 > its window and measurements were checked, on an automated Mac without Fusion. Try it on a few
 > designs first, and [tell us what happens](https://github.com/Zoltan3D/fusion-lifeboat/issues/1): testers wanted! Guide: [docs/MACOS.md](docs/MACOS.md).

@@ -28,6 +28,15 @@ Fusion sind Marken von Autodesk, Inc.
 > Designs. Lesen Sie einmal [Bevor Sie beginnen](#bevor-sie-beginnen): Während einer Sicherung
 > wirkt Fusion eingefroren, und das ist normal.
 
+> 📧 **Autodesk kann Ihr Postfach füllen.** Einfache Designs lösen keine E-Mail aus. Für jedes Design,
+> das **andere Designs verwendet** (verknüpfte Teile, Spannmittel, Maschine), erstellt Autodesk aber eine
+> `.f3z` in seiner Cloud und **sendet Ihnen eine E-Mail**: rund 50 bei einem Konto mit 1.100 Dateien,
+> möglicherweise Hunderte, wenn Sie viel mit Baugruppen arbeiten oder alte Versionen behalten. Fusion
+> Lifeboat kann diese E-Mails nicht abschalten. Es sichert daher zuerst alles andere, zeigt die Anzahl und
+> beginnt erst, wenn Sie auf **Die .f3z-Dateien holen** klicken. Sie können die E-Mails ignorieren: Die
+> Dateien kommen von selbst. Tipp: Legen Sie vorher einen Filter an für
+> `from:noreply@autodesk.com "is ready to be downloaded"` (Gmail-Syntax).
+
 > ⚠️ **macOS: noch nicht getestet.** Die Mac-Version lief noch nie in einem echten Fusion auf einem
 > Mac: Nur ihr Fenster und ihre Messungen wurden auf einem automatisierten Mac ohne Fusion geprüft.
 > Probieren Sie sie zuerst mit wenigen Designs und [berichten Sie uns](https://github.com/Zoltan3D/fusion-lifeboat/issues/1):

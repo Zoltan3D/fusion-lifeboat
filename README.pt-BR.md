@@ -28,6 +28,14 @@ marcas da Autodesk, Inc.
 > designs. Leia uma vez [Antes de começar](#antes-de-começar): durante um backup o Fusion parece
 > congelado, e isso é normal.
 
+> 📧 **A Autodesk pode encher sua caixa de e-mail.** Designs simples não geram e-mail. Mas, para cada design
+> que **usa outros designs** (peças vinculadas, dispositivo, máquina), a Autodesk prepara um `.f3z` na nuvem
+> e **envia um e-mail**: cerca de 50 em uma conta de 1.100 arquivos, talvez centenas se você trabalha
+> sobretudo com montagens ou mantém versões antigas. O Fusion Lifeboat não pode desativar esses e-mails:
+> ele salva primeiro todo o resto, mostra o número e só começa quando você clica em **Obter os arquivos
+> .f3z**. Pode ignorá-los: os arquivos chegam sozinhos. Dica: crie antes um filtro para
+> `from:noreply@autodesk.com "is ready to be downloaded"` (sintaxe do Gmail).
+
 > ⚠️ **macOS: ainda não testado.** A versão para Mac nunca rodou em um Fusion de verdade em um Mac:
 > só a janela e as medições foram verificadas, em um Mac automatizado sem o Fusion. Experimente
 > primeiro com poucos designs e [conte o que aconteceu](https://github.com/Zoltan3D/fusion-lifeboat/issues/1):

@@ -28,6 +28,15 @@ marques d'Autodesk, Inc.
 > plus de 1 000 designs. Lisez une fois [Avant de commencer](#avant-de-commencer) : pendant une
 > sauvegarde, Fusion paraît figé, et c'est normal.
 
+> 📧 **Autodesk peut remplir votre boîte mail.** Les designs simples n'envoient aucun email. Mais pour
+> chaque design qui **utilise d'autres designs** (pièces liées, montage, machine), Autodesk prépare un
+> `.f3z` dans son cloud et **vous envoie un email** : une cinquantaine sur un compte de 1 100 fichiers,
+> peut-être des centaines si vous travaillez surtout en assemblages ou gardez les anciennes versions.
+> Fusion Lifeboat ne peut pas désactiver ces emails : il sauvegarde donc d'abord tout le reste, affiche
+> le nombre, et ne commence que si vous cliquez sur **Récupérer les fichiers .f3z**. Vous pouvez ignorer
+> ces emails : les fichiers arrivent tout seuls. Conseil : créez d'abord un filtre pour
+> `from:noreply@autodesk.com "is ready to be downloaded"` (syntaxe Gmail).
+
 > ⚠️ **macOS : pas encore testé.** La version Mac n'a jamais tourné dans un vrai Fusion sur Mac :
 > seules sa fenêtre et ses mesures ont été vérifiées, sur un Mac automatisé sans Fusion. Essayez-la
 > d'abord sur quelques designs et [dites-nous ce que ça donne](https://github.com/Zoltan3D/fusion-lifeboat/issues/1) :
