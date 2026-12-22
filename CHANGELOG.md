@@ -9,6 +9,15 @@ the change) are credited at the end of their line as `(#N, thanks @handle)`.
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-22
+
+- Fixed: on Windows, the Fusion Lifeboat window (Backup and Catalog tabs) stayed in English
+  whatever the language chosen. It now follows it in all 7 languages.
+- Now translated too: the Recent list, the add-in's own error messages in the list of
+  problems, and the tooltip of the button in Fusion. Fusion's own error messages and the log
+  file stay in English.
+- The Recent list no longer shows the technical memory figures; they are still in the log.
+
 ## [0.7.0] - 2026-12-22
 
 - **macOS version, as an untested beta.** It has never run in a real Fusion on a Mac: only its

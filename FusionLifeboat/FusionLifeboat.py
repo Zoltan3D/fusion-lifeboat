@@ -337,7 +337,9 @@ def export_sketches(design, folder, name):
     for fname, (_, sketch) in zip(names, sketches, strict=True):
         os.makedirs(target, exist_ok=True)
         if not sketch.saveAsDXF(os.path.join(target, fname + ".dxf")):
-            raise RuntimeError(f"DXF export of sketch '{sketch.name}' returned False")
+            raise RuntimeError(
+                lifeboat.i18n.fmt("the DXF export of sketch '{sketch}' failed", sketch=sketch.name)
+            )
     return len(sketches)
 
 
@@ -351,7 +353,7 @@ def export_design(design, folder, name, keys, status):
             os.path.join(folder, name + ext), design.rootComponent
         )
         if not em.execute(opts):
-            raise RuntimeError("archive export returned False")
+            raise RuntimeError(lifeboat.i18n.english(tr("the Fusion archive export failed")))
         fix_archive_name(os.path.join(folder, name + ext))
         other = os.path.join(folder, name + (".f3d" if ext == ".f3z" else ".f3z"))
         if os.path.exists(other):  # references were added or removed since the last export
@@ -364,12 +366,12 @@ def export_design(design, folder, name, keys, status):
             os.path.join(folder, name + ".step"), design.rootComponent
         )
         if not em.execute(opts):
-            raise RuntimeError("STEP export returned False")
+            raise RuntimeError(lifeboat.i18n.english(tr("the STEP export failed")))
         written.append("step")
         notes.append(".step")
     if "dxf" in keys:
         status("sketch DXF")
-        notes.append(f"{export_sketches(design, folder, name)} sketch DXF")
+        notes.append(tr("{n} sketch DXF", n=export_sketches(design, folder, name)))
         written.append("dxf")
     return written, notes
 
@@ -382,16 +384,16 @@ def export_drawing(drawing, folder, name, keys, status):
         opts = em.createPDFExportOptions(os.path.join(folder, name + ".pdf"))
         opts.openPDF = False
         if not em.execute(opts):
-            raise RuntimeError("PDF export returned False")
+            raise RuntimeError(lifeboat.i18n.english(tr("the PDF export failed")))
         written.append("pdf")
         notes.append(".pdf")
     if "dwg" in keys:
         status("DWG")
         if not hasattr(em, "createDWGExportOptions"):
-            raise RuntimeError("this Fusion version has no DWG export in its API")
+            raise RuntimeError(lifeboat.i18n.english(tr("this Fusion version cannot export DWG")))
         opts = em.createDWGExportOptions(os.path.join(folder, name + ".dwg"))
         if not em.execute(opts):
-            raise RuntimeError("DWG export returned False")
+            raise RuntimeError(lifeboat.i18n.english(tr("the DWG export failed")))
         written.append("dwg")
         notes.append(".dwg")
     return written, notes
@@ -406,7 +408,7 @@ def export_document(doc, folder, name, keys, status=lambda step: None):
     design = adsk.fusion.Design.cast(doc.products.itemByProductType("DesignProductType"))
     if design:
         return export_design(design, folder, name, keys, status)
-    raise RuntimeError("neither a design nor a drawing")
+    raise RuntimeError(lifeboat.i18n.english(tr("neither a design nor a drawing")))
 
 
 # --- what to write for a file -----------------------------------------------------
@@ -430,6 +432,19 @@ def fire_later(delay, event_id):
     timer.daemon = True
     timer.start()
     return timer
+
+
+TAG_LABELS = {
+    "OK": "Saved", "FAIL": "Failed", "QUARANTINE": "Quarantine", "PARTIAL": "Partial",
+    "WARN": "Warning", "ERROR": "Error", "SCAN": "Inventory", "SCANFAIL": "Not readable",
+    "RUN": "Backup", "PREVIEW": "Previews", "REPORT": "Report", "LAYOUT": "Folders",
+    "MEMORY": "Memory", "ROOT": "Folder",
+}  # fmt: skip
+
+
+def tag_label(tag):
+    """What the Recent list shows for an event's code in the log."""
+    return tr(TAG_LABELS.get(tag, tag))
 
 
 class Engine:
@@ -478,10 +493,13 @@ class Engine:
         save_settings(settings)
 
     def log(self, tag, what, detail=""):
-        en = lifeboat.i18n.english(detail)
-        line = f"{time.strftime('%Y-%m-%d %H:%M:%S')}\t{tag}\t{what}\t{en}"
-        self.recent = ([{"time": time.strftime("%H:%M:%S"), "tag": tag, "what": what,
-                         "detail": detail}] + self.recent)[:30]  # fmt: skip
+        """One event: in English in the log file, in the user's language in the panel's and
+        the window's Recent list."""
+        en = lifeboat.i18n.english
+        line = f"{time.strftime('%Y-%m-%d %H:%M:%S')}\t{tag}\t{en(what)}\t{en(detail)}"
+        entry = {"time": time.strftime("%H:%M:%S"), "tag": tag, "label": tag_label(tag),
+                 "what": what, "detail": detail}  # fmt: skip
+        self.recent = ([entry] + self.recent)[:30]
         if self.root:
             try:
                 append_log(self.root, line)
@@ -504,7 +522,7 @@ class Engine:
                 self.log("PARTIAL", what, f"v{q['version']}: {q['partial']}")
             else:
                 self.log(
-                    "QUARANTINE", what, f"v{q['version']}: Fusion stopped {q['crashes']}x here"
+                    "QUARANTINE", what, tr("Fusion stopped during this file ({n}x)", n=q["crashes"])
                 )
         run = self.journal.get("run") or {}
         self.plan = run.get("plan")
@@ -559,14 +577,14 @@ class Engine:
         removed = lifeboat.layout.remove_empty_legacy_dirs(self.root)
         self.journal.set("layout", lifeboat.policy.LAYOUT)
         for note in notes:
-            self.log("LAYOUT", "note", note)
+            self.log("LAYOUT", tr("note"), note)
         text = tr(
             "Backup folder reorganized: {n} exported versions moved, {removed} old folders "
             "removed. Nothing was exported again.",
             n=len(moves),
             removed=removed,
         )
-        self.log("LAYOUT", "reorganized", text)
+        self.log("LAYOUT", tr("reorganized"), text)
         if not automatic:
             self.message = text
             self.outcome = {"kind": "layout", "ok": not notes, "text": self.message,
@@ -608,7 +626,7 @@ class Engine:
             self.mode = "paused" if self.mode == "running" else "idle"
             self.previews.reset()
             self.message = tr("Stopped by an error, see the log: {error}", error=last_line())
-            self.log("ERROR", "engine", traceback.format_exc().replace("\n", " | "))
+            self.log("ERROR", tr("engine"), traceback.format_exc().replace("\n", " | "))
             self.publish()
         finally:
             self.busy = False
@@ -629,7 +647,7 @@ class Engine:
         self.scan_counts = {"folders": 0, "files": 0}
         self.queue = [("hubs",)]
         self.message = tr("Inventory started")
-        self.log("SCAN", "start")
+        self.log("SCAN", tr("started"))
         self.publish()
         self.schedule(0.05)
 
@@ -738,7 +756,12 @@ class Engine:
         }
         self.journal.set("outcome", self.outcome)
         self.message = text
-        self.log("SCAN", "done", f"{c['folders']} folders, {c['files']} files in {took}")
+        self.log(
+            "SCAN",
+            tr("finished"),
+            tr("{folders} folders, {files} files in {time}", folders=c["folders"],
+               files=c["files"], time=took),
+        )  # fmt: skip
         self.mode = "idle"
         self.scan_started = None
         self.publish()
@@ -771,7 +794,7 @@ class Engine:
             return
         self.journal.set("run", {"plan": self.plan, "state": "running", "started": time.time()})
         self.save(active_root=root)
-        self.log("RUN", "start", f"{counts['todo']} file versions to export")
+        self.log("RUN", tr("started"), tr("{n} file versions to export", n=counts["todo"]))
         self.begin_running()
 
     def open_monitor(self, automatic=False, tab=""):
@@ -789,7 +812,7 @@ class Engine:
         if error and not automatic:
             raise UserError(error)
         if error:
-            self.log("WARN", "monitor window", error)
+            self.log("WARN", tr("monitor window"), error)
 
     def make_report(self, hide_names=True):
         """Problem report: a zip next to the journal and the GitHub bug form, pre-filled.
@@ -818,7 +841,7 @@ class Engine:
             user=os.environ.get("USERNAME") or os.environ.get("USER"),
         )
         url = lbreport.issue_url(REPO, info, issue, os.path.basename(path))
-        self.log("REPORT", os.path.basename(path), "names hidden" if hide_names else "")
+        self.log("REPORT", os.path.basename(path), tr("names hidden") if hide_names else "")
         reveal(path)
         open_in_system(url)
         return {"ok": True, "path": path, "url": url}
@@ -844,7 +867,7 @@ class Engine:
         self.mode = "previews"
         self.outcome = None
         self.message = tr("Fetching {n} previews", n=len(todo))
-        self.log("PREVIEW", "start", f"{len(todo)} design folders without preview")
+        self.log("PREVIEW", tr("started"), tr("{n} design folders without preview", n=len(todo)))
         self.publish()
         self.schedule(0.2)
 
@@ -858,11 +881,17 @@ class Engine:
             try:
                 data_file = self.app.data.findFileById(row["file_id"])
                 if not data_file:
-                    raise RuntimeError("not found in the cloud (deleted or moved?)")
+                    raise RuntimeError(
+                        lifeboat.i18n.english(tr("not found in the cloud (deleted or moved?)"))
+                    )
                 p.request(data_file, folder, label)
             except Exception:
                 p.counts["none"] += 1
-                self.log("PREVIEW", label, "none: " + last_line())
+                self.log(
+                    "PREVIEW",
+                    label,
+                    lifeboat.i18n.join(tr("no preview:"), lifeboat.i18n.again(last_line())),
+                )
             if not p.supported:
                 p.queue = []
         if not p.queue and not p.pending:
@@ -897,7 +926,7 @@ class Engine:
                         "time": time.strftime("%H:%M")}  # fmt: skip
         self.journal.set("outcome", self.outcome)
         self.message = text
-        self.log("PREVIEW", "finished", text)
+        self.log("PREVIEW", tr("finished"), text)
         self.install_viewer()
         self.publish()
 
@@ -909,7 +938,11 @@ class Engine:
         try:
             install_viewer(self.root)
         except OSError:
-            self.log("WARN", "viewer", "could not copy the viewer into the backup: " + last_line())
+            self.log(
+                "WARN",
+                tr("window"),
+                lifeboat.i18n.join(tr("could not copy the window into the backup:"), last_line()),
+            )
 
     def begin_running(self):
         self.mode = "running"
@@ -931,7 +964,7 @@ class Engine:
             self.timer.cancel()
         self.journal.set("run", {**(self.journal.get("run") or {}), "state": "paused"})
         self.message = reason
-        self.log("RUN", "pause", reason)
+        self.log("RUN", tr("paused"), reason)
         self.publish()
 
     def resume(self):
@@ -941,7 +974,7 @@ class Engine:
         self.journal.set(
             "run", {**(self.journal.get("run") or {}), "state": "running", "auto_resumes": 0}
         )
-        self.log("RUN", "resume")
+        self.log("RUN", tr("resumed"))
         self.begin_running()
 
     def stop_run(self):
@@ -960,7 +993,7 @@ class Engine:
                         "time": time.strftime("%H:%M")}  # fmt: skip
         if self.journal:
             self.journal.set("outcome", self.outcome)
-        self.log("RUN", "stop")
+        self.log("RUN", tr("stopped"))
         self.publish()
 
     def resume_after_restart(self):
@@ -981,7 +1014,7 @@ class Engine:
         try:
             self.show_palette()
         except Exception:  # the backup matters more than the panel
-            self.log("WARN", "panel", last_line())
+            self.log("WARN", tr("panel"), last_line())
         if attempts > MAX_AUTO_RESUMES:
             # Fusion went down again and again right after resuming: stop the loop.
             self.mode = "running"  # so pause() applies
@@ -997,14 +1030,18 @@ class Engine:
         self.mode = "countdown"
         self.countdown_until = time.time() + RESUME_COUNTDOWN
         self.message = tr("The backup that was running resumes by itself.")
-        self.log("RUN", "resume after restart", f"in {RESUME_COUNTDOWN} s unless cancelled")
+        self.log(
+            "RUN",
+            tr("resumes after the restart"),
+            tr("in {n} s unless cancelled", n=RESUME_COUNTDOWN),
+        )
         self.publish()
         self.schedule(1)
 
     def countdown_step(self):
         left = self.countdown_until - time.time()
         if left <= 0:
-            self.log("RUN", "resume", "countdown over")
+            self.log("RUN", tr("resumed"), tr("countdown over"))
             return self.begin_running()
         self.message = tr("The backup that was running resumes in {n} s.", n=int(left) + 1)
         self.publish()
@@ -1013,13 +1050,19 @@ class Engine:
     def data_file(self, task):
         data_file = self.app.data.findFileById(task["file_id"])
         if not data_file:
-            raise RuntimeError("file not found in the cloud (deleted or moved?): rescan")
+            raise RuntimeError(
+                lifeboat.i18n.english(
+                    tr("not found in the cloud (deleted or moved?): take the inventory again")
+                )
+            )
         if int(task["version"]) == data_file.versionNumber:
             return data_file
         for version in items_of(data_file.versions):
             if version.versionNumber == int(task["version"]):
                 return version
-        raise RuntimeError(f"version {task['version']} not found in the cloud")
+        raise RuntimeError(
+            lifeboat.i18n.fmt("version {version} not found in the cloud", version=task["version"])
+        )
 
     def already_open(self, data_file):
         """The user's own open document for exactly this file version, if any."""
@@ -1072,7 +1115,7 @@ class Engine:
             self.timer.cancel()
         self.mode = "restart"
         self.message = message
-        self.log("MEMORY", "restart Fusion", message)
+        self.log("MEMORY", tr("restart Fusion"), message)
         self.publish()
 
     def open_and_export(self, data_file, folder, task, keys, label, visible):
@@ -1080,7 +1123,7 @@ class Engine:
         doc = self.app.documents.open(data_file, visible)
         try:
             if not doc:
-                raise RuntimeError("Fusion could not open the document")
+                raise RuntimeError(lifeboat.i18n.english(tr("Fusion could not open the document")))
             self.trace.segment("open")
 
             def status(step):
@@ -1098,7 +1141,9 @@ class Engine:
                 try:
                     doc.close(False)  # never save anything in the user's cloud
                 except Exception:
-                    self.log("WARN", label, "could not close: " + last_line())
+                    self.log(
+                        "WARN", label, lifeboat.i18n.join(tr("could not close it:"), last_line())
+                    )
             doc = None
 
     def add_memory_stats(self, trace):
@@ -1144,15 +1189,20 @@ class Engine:
                 os.makedirs(folder, exist_ok=True)
                 path = upload_path((folder, task["export_name"], None, task["ext"], None))
                 if not data_file.download(path, None):
-                    raise RuntimeError("download returned False")
-                written, notes = ["orig"], ["downloaded"]
+                    raise RuntimeError(lifeboat.i18n.english(tr("the download failed")))
+                written, notes = ["orig"], [tr("downloaded")]
             else:
                 user_doc = self.already_open(data_file)
                 if user_doc is not None:
                     # The user has this very version open: export it, but never close it.
                     if user_doc.isModified:
                         raise RuntimeError(
-                            "open in Fusion with unsaved changes: save or close it, then Retry"
+                            lifeboat.i18n.english(
+                                tr(
+                                    "open in Fusion with unsaved changes: save or close it, "
+                                    "then Retry"
+                                )
+                            )
                         )
                     written, notes = export_document(
                         user_doc, folder, task["export_name"], keys, lambda s: self.step(label, s)
@@ -1170,12 +1220,13 @@ class Engine:
                             # one took 18 GB) is not opened a second time.
                             raise
                         # Some designs may need a window to export: try once more with one.
-                        self.log("WARN", label, "background export failed, retrying with a "
-                                 "window: " + last_line())  # fmt: skip
+                        self.log("WARN", label, lifeboat.i18n.join(
+                            tr("export in the background failed, trying again with a window:"),
+                            lifeboat.i18n.again(last_line())))  # fmt: skip
                         written, notes = self.open_and_export(
                             data_file, folder, task, keys, label, visible=True
                         )
-                        notes.append("(with window)")
+                        notes.append(tr("(with window)"))
             self.journal.finish(task, written)
             self.failures_in_a_row = 0
             ok = True
@@ -1203,10 +1254,10 @@ class Engine:
             run = self.journal.get("run") or {}
             if run.get("auto_resumes"):
                 self.journal.set("run", {**run, "auto_resumes": 0})
-        if ok:
-            self.log("OK", label, " ".join(notes) + (f"  [{memory}]" if memory else ""))
-        else:
-            self.log("FAIL", label, error + (f"  [{memory}]" if memory else ""))
+        detail = lifeboat.i18n.join(*notes) if ok else lifeboat.i18n.again(error)
+        if memory:  # for the log only
+            detail = lifeboat.i18n.both(detail, f"{lifeboat.i18n.english(detail)}  [{memory}]")
+        self.log("OK" if ok else "FAIL", label, detail)
 
         limit = self.settings()["max_failures_in_a_row"]
         if self.failures_in_a_row >= limit:
@@ -1233,7 +1284,7 @@ class Engine:
             try:
                 self.journal.progress(task, self.step_written, key)
             except Exception:
-                self.log("WARN", label, "journal: " + last_line())
+                self.log("WARN", label, lifeboat.i18n.join(tr("journal:"), last_line()))
         if self.current:
             self.current["step"] = step
         self.message = tr("{file}: writing {step}", file=label, step=tr(step))
@@ -1266,7 +1317,7 @@ class Engine:
                         "time": time.strftime("%H:%M")}  # fmt: skip
         self.journal.set("outcome", self.outcome)
         self.message = text
-        self.log("RUN", "finished", text)
+        self.log("RUN", tr("finished"), text)
         self.install_viewer()
         self.publish()
         if self.previews.pending:
@@ -1278,7 +1329,11 @@ class Engine:
         if not self.plan:
             raise UserError(tr("No backup to retry yet."))
         self.journal.retry(self.plan, keys)
-        self.log("RUN", "retry " + ("all problems" if keys is None else f"{len(keys)} file(s)"))
+        self.log(
+            "RUN",
+            tr("retry"),
+            tr("all problems") if keys is None else tr("{n} file(s)", n=len(keys)),
+        )
         self.publish()
 
     def skip(self, keys, undo=False):
@@ -1291,7 +1346,7 @@ class Engine:
             self.journal.unskip(keys)
         else:
             self.journal.skip(keys)
-        self.log("RUN", ("unskip " if undo else "skip ") + f"{len(keys)} file(s)")
+        self.log("RUN", tr("undo skip") if undo else tr("skip"), tr("{n} file(s)", n=len(keys)))
         self.publish()
 
     # --- reporting ----------------------------------------------------------------
@@ -1477,7 +1532,11 @@ class Engine:
                     done = self.journal.db.execute(
                         "SELECT COUNT(*) FROM tasks WHERE state = 'done'"
                     ).fetchone()[0]
-                    self.log("ROOT", "existing backup found", f"{done} versions already saved")
+                    self.log(
+                        "ROOT",
+                        tr("existing backup found"),
+                        tr("{n} versions already saved", n=done),
+                    )
                     self.message = tr(
                         "Existing backup found here: {n} versions already saved. It continues "
                         "from here; nothing is exported again.",
@@ -1590,7 +1649,7 @@ class Previews:
             future = data_file.thumbnail
         except AttributeError:
             self.supported = False
-            self.engine.log("WARN", "previews", "this Fusion version has no cloud thumbnails")
+            self.engine.log("WARN", tr("previews"), tr("this Fusion version has no cloud previews"))
             return False
         if future is None:
             self.counts["none"] += 1
@@ -1613,13 +1672,19 @@ class Previews:
                     self.counts["saved"] += 1
                     continue
                 if future.state == failed_state:
-                    raise RuntimeError("no preview in the cloud for this file")
+                    raise RuntimeError(
+                        lifeboat.i18n.english(tr("no preview in the cloud for this file"))
+                    )
                 if time.time() - asked > PREVIEW_TIMEOUT:
-                    raise RuntimeError("no answer from the cloud")
+                    raise RuntimeError(lifeboat.i18n.english(tr("no answer from the cloud")))
                 waiting.append(item)
             except Exception:
                 self.counts["none"] += 1
-                self.engine.log("PREVIEW", label, "none: " + last_line())
+                self.engine.log(
+                    "PREVIEW",
+                    label,
+                    lifeboat.i18n.join(tr("no preview:"), lifeboat.i18n.again(last_line())),
+                )
         self.pending = waiting
 
     def save(self, folder, data):
@@ -1632,7 +1697,7 @@ class Previews:
             try:
                 lbthumbs.set_folder_icon(folder)
             except (OSError, ValueError):
-                self.engine.log("WARN", folder, "folder icon: " + last_line())
+                self.engine.log("WARN", folder, lifeboat.i18n.join(tr("folder icon:"), last_line()))
 
 
 def open_in_system(target):
@@ -1935,7 +2000,7 @@ class ShowPaletteHandler(adsk.core.CommandCreatedEventHandler):
             engine().show_palette()
         except Exception:
             adsk.core.Application.get().userInterface.messageBox(
-                "Fusion Lifeboat could not open its panel:\n" + traceback.format_exc()
+                tr("Fusion Lifeboat could not open its panel:") + "\n" + traceback.format_exc()
             )
 
 
@@ -1951,6 +2016,18 @@ def register_event(app, event_id, handler):
     handlers.append(handler)
 
 
+def tooltip():
+    """The text under the button's name in Fusion's toolbar, in the user's language."""
+    try:
+        engine().apply_language()
+    except Exception:  # noqa: S110  # English then
+        pass
+    return tr(
+        "Back up your Fusion projects to disk: inventory, selection, versions, and a backup that "
+        "survives crashes. Not affiliated with Autodesk."
+    )
+
+
 def run(context):
     app = adsk.core.Application.get()
     ui = app.userInterface
@@ -1963,8 +2040,7 @@ def run(context):
             cmd_def = ui.commandDefinitions.addButtonDefinition(
                 CMD_ID,
                 "Fusion Lifeboat",
-                "Back up your Fusion projects to disk: inventory, selection, versions, and a "
-                "backup that survives crashes. Not affiliated with Autodesk.",
+                tooltip(),
                 os.path.join(ADDIN_DIR, "resources"),
             )
         on_created = ShowPaletteHandler()
@@ -1980,7 +2056,7 @@ def run(context):
             fire_later(RESUME_DELAY, RESUME_EVENT_ID)
         check_in_background()
     except Exception:
-        ui.messageBox("Fusion Lifeboat failed to start:\n" + traceback.format_exc())
+        ui.messageBox(tr("Fusion Lifeboat failed to start:") + "\n" + traceback.format_exc())
 
 
 def stop(context):

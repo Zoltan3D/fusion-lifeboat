@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, "*-check"]
 
 permissions:
   contents: read
@@ -39,3 +39,16 @@ jobs:
           .venv/bin/pip install pytest==9.2.0
       - run: .venv/bin/pytest -q
       - run: .venv/bin/python scripts/mac_smoke.py mac-smoke
+
+  # The Windows window in every language, in the PowerShell 5.1 of a real Windows.
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          python -m venv .venv
+          .venv\Scripts\pip install pytest==9.2.0
+      - run: .venv\Scripts\python scripts/win_smoke.py win-smoke

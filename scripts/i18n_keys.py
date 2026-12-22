@@ -25,6 +25,7 @@ I18N = os.path.join(ADDIN, "i18n")
 EXTRA = [
     "opening", "download", "Fusion archive", "STEP", "sketch DXF", "PDF", "DWG",
     "open", "export", "close",
+    "the DXF export of sketch '{sketch}' failed", "version {version} not found in the cloud",
 ]  # fmt: skip
 
 
@@ -74,7 +75,7 @@ def from_python(path):
         ):
             keys.append(node.args[0].value)
         if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "") in (
-            "FORMATS", "PROFILES", "FORMAT_NAMES",
+            "FORMATS", "PROFILES", "FORMAT_NAMES", "TAG_LABELS",
         ):  # fmt: skip
             value = ast.literal_eval(node.value) if not isinstance(node.value, ast.List) else None
             if isinstance(value, dict):

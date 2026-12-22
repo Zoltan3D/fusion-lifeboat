@@ -12,8 +12,10 @@ written {name} and filled after translation:
 The log file stays in English on purpose: it goes into bug reports.
 """
 
+import functools
 import json
 import os
+import re
 import sys
 
 I18N_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "i18n")
@@ -34,6 +36,12 @@ FUSION_NAMES = {
 }  # fmt: skip
 
 MAC_FILE = "mac.json"  # {code: {English text: text to show on macOS}}
+
+# Kept in the journal in English, see again().
+ERRORS_WITH_VALUES = (
+    "the DXF export of sketch '{sketch}' failed",
+    "version {version} not found in the cloud",
+)
 
 _catalogs = {}
 _current = "en"
@@ -93,6 +101,36 @@ def tr(text, **values):
     English text as .en."""
     out = catalog(_current).get(text, text)
     return _msg(out.format(**values) if values else out, fmt(text, **values))
+
+
+def both(shown, en):
+    """A text shown as `shown` but written to the log as `en`."""
+    return _msg(shown, en)
+
+
+def again(text):
+    """An English text from an earlier tr() (an error kept in the journal) in the current
+    language. Texts that are not ours, such as Fusion's own errors, come back unchanged."""
+    text = text or ""
+    bare = text.removeprefix("RuntimeError: ")
+    known = catalog(_current)
+    if bare in known:
+        return _msg(known[bare], text)
+    for key, pattern in _patterns():
+        if key in known:
+            m = pattern.fullmatch(bare)
+            if m:
+                return _msg(known[key].format(**m.groupdict()), text)
+    return _msg(text, text)
+
+
+@functools.lru_cache(maxsize=1)
+def _patterns():
+    """The error texts with a value inside, as patterns that find the value back."""
+    return [
+        (key, re.compile(re.sub(r"\\{(\w+)\\}", r"(?P<\1>.+)", re.escape(key)), re.S))
+        for key in ERRORS_WITH_VALUES
+    ]
 
 
 def join(*parts, sep=" "):

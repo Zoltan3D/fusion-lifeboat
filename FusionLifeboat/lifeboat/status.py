@@ -60,7 +60,7 @@ def format_duration(seconds):
     hours, rest = divmod(rest, 3600)
     minutes = rest // 60
     if days:
-        return f"{days} d {hours} h"
+        return str(tr("{days} d {hours} h", days=days, hours=hours))
     if hours:
         return f"{hours} h {minutes:02d} min"
     return f"{minutes} min"

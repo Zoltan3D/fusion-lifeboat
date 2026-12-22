@@ -52,7 +52,7 @@ function Format-Duration([double]$seconds) {
     if ($s -lt 60) { return "$s s" }
     if ($s -lt 3600) { return ("{0} min {1:00} s" -f [Math]::Floor($s / 60), ($s % 60)) }
     if ($s -lt 86400) { return ("{0} h {1:00} min" -f [Math]::Floor($s / 3600), [Math]::Floor(($s % 3600) / 60)) }
-    return ("{0} d {1} h" -f [Math]::Floor($s / 86400), [Math]::Floor(($s % 86400) / 3600))
+    return (T "{days} d {hours} h" @{ days = [Math]::Floor($s / 86400); hours = [Math]::Floor(($s % 86400) / 3600) })
 }
 
 # The backup folder: given by -Root (the add-in and the launcher pass it), else the folder this
@@ -147,9 +147,14 @@ function Load-Language {
         $file = Join-Path $dir ($code + ".json")
         if (Test-Path -LiteralPath $file) {
             try {
-                $json = Get-Content -LiteralPath $file -Raw -Encoding UTF8 | ConvertFrom-Json
-                foreach ($prop in $json.PSObject.Properties) {
-                    if (-not $prop.Name.StartsWith("_")) { $script:Str[$prop.Name] = [string]$prop.Value }
+                # Not ConvertFrom-Json: it refuses a file where two texts differ only by a
+                # capital ("Saved" and "saved"), and the window then stayed in English.
+                Add-Type -AssemblyName System.Web.Extensions
+                $reader = New-Object System.Web.Script.Serialization.JavaScriptSerializer
+                $reader.MaxJsonLength = 20MB
+                $json = $reader.DeserializeObject([System.IO.File]::ReadAllText($file, [System.Text.Encoding]::UTF8))
+                foreach ($entry in $json.GetEnumerator()) {
+                    if (-not $entry.Key.StartsWith("_")) { $script:Str[$entry.Key] = [string]$entry.Value }
                 }
             } catch {}
             return
@@ -411,7 +416,7 @@ function Update-Window {
         Set-Banner $blue (T "Taking inventory") $sc
     } elseif ($phase -eq "countdown") {
         $left = ""
-        if ($st.countdown_until) { $left = " in " + (Format-Duration ([double]$st.countdown_until - $now)) }
+        if ($st.countdown_until) { $left = ": " + (Format-Duration ([double]$st.countdown_until - $now)) }
         Set-Banner $amber ((T "Backup resumes") + $left) (T "Fusion was restarted during a backup. In the Fusion Lifeboat panel: Resume now, or Don't resume.")
     } elseif ($phase -eq "restart") {
         Set-Banner $red (T "Restart Fusion now") ([string]$st.message)
@@ -429,7 +434,7 @@ function Update-Window {
     if ($working -and $file) {
         $nowLabel.Text = (T "Now:") + "  " + $file
         $t = (T "Step:") + " " + (T $step)
-        if ($since) { $t += "      for " + (Format-Duration ($now - $since)) }
+        if ($since) { $t += "      (" + (Format-Duration ($now - $since)) + ")" }
         $stepLabel.Text = $t
     } else {
         $nowLabel.Text = ""
@@ -441,7 +446,7 @@ function Update-Window {
         $bar.Value = [int][Math]::Min(1000, [Math]::Round(1000.0 * $finished / $total))
         $p = ("{0:0.0} %  " -f (100.0 * $finished / $total)) + (T "({done} of {total} file versions)" @{ done = $finished; total = $total })
         if ($phase -eq "running" -and $st.started) { $p += "   " + (T "running for {time}" @{ time = (Format-Duration ($now - [double]$st.started)) }) }
-        if ($phase -eq "running" -and $st.eta_text) { $p += "   about " + $st.eta_text + " left" }
+        if ($phase -eq "running" -and $st.eta_text) { $p += "   " + (T "about {time} left" @{ time = [string]$st.eta_text }) }
         $progressLabel.Text = $p
     } else {
         $bar.Value = 0
@@ -456,13 +461,13 @@ function Update-Window {
     # --- machine ---
     if ($null -ne $proc) {
         $mem = [Math]::Round($proc.PrivateMemorySize64 / 1GB, 1)
-        $resp = "responding"
+        $resp = T "responding"
         try { if (-not $proc.Responding) { $resp = T "not responding (busy)" } } catch {}
         $cpuText = "..."
         if ($null -ne $cpu) { $cpuText = "$cpu %" }
         $ed = ""
         if ($st.fusion.edition) { $ed = " (" + $st.fusion.edition + ")" }
-        $fusionLabel.Text = "Fusion" + $ed + ":  CPU " + $cpuText + "    " + (T "memory") + " " + $mem + " GB    " + (T "window") + " " + $resp
+        $fusionLabel.Text = "Fusion" + $ed + ":  CPU " + $cpuText + "    " + (T "memory") + " " + (T "{n} GB" @{ n = $mem }) + "    " + (T "window") + " " + $resp
     } else {
         $fusionLabel.Text = "Fusion: " + (T "not running")
     }
@@ -489,7 +494,7 @@ function Update-Window {
     $recent.Items.Clear()
     if ($st.recent) {
         foreach ($r in $st.recent) {
-            [void]$recent.Items.Add(("{0}  {1,-10} {2}  {3}" -f $r.time, $r.tag, $r.what, $r.detail))
+            [void]$recent.Items.Add(("{0}  {1,-12} {2}  {3}" -f $r.time, $(if ($r.label) { $r.label } else { $r.tag }), $r.what, $r.detail))
         }
     }
     $recent.EndUpdate()
@@ -524,7 +529,7 @@ function New-Placeholder {
     $sf.Alignment = [System.Drawing.StringAlignment]::Center
     $sf.LineAlignment = [System.Drawing.StringAlignment]::Far
     $rect = New-Object System.Drawing.RectangleF(0, 0, $ThumbSize, ($ThumbSize - (Px 6)))
-    $g.DrawString("no preview", $fSmall, $brush, $rect, $sf)
+    $g.DrawString((T "no preview"), $fSmall, $brush, $rect, $sf)
     $pen.Dispose(); $brush.Dispose(); $g.Dispose()
     return $bmp
 }
@@ -827,7 +832,7 @@ $view.Add_SelectedIndexChanged({
     if (-not $d) { $info.Text = $DefaultInfo; return }
     $t = $d.Name + "      " + $d.Dir + "`n" + $d.Formats
     if ($d.Older -gt 0) { $t += " - " + (T "{n} older versions" @{ n = $d.Older }) }
-    $t += " - saved " + $d.Date.ToString("yyyy-MM-dd HH:mm")
+    $t += " - " + $d.Date.ToString("yyyy-MM-dd HH:mm")
     $info.Text = $t
 })
 $view.Add_DoubleClick({ $d = Get-Selected; if ($d) { Open-Folder $d.Dir } })
@@ -951,5 +956,33 @@ $form.Add_FormClosed({
         }
     } catch {}
 })
+
+# For the automatic test only (scripts/win_smoke.py): show both tabs, write every text and a
+# picture of each next to this file, and close.
+if ($env:LIFEBOAT_TEST_FILE) {
+    function Get-Texts($control) {
+        if ($control.Text) { $control.Text }
+        if ($control -is [System.Windows.Forms.ListBox] -or $control -is [System.Windows.Forms.ComboBox]) { foreach ($i in $control.Items) { [string]$i } }
+        if ($control -is [System.Windows.Forms.TreeView]) { foreach ($n in $control.Nodes) { $n.Text } }
+        foreach ($c in $control.Controls) { Get-Texts $c }
+    }
+    function Save-Tab([string]$name) {
+        [System.Windows.Forms.Application]::DoEvents()
+        $pic = New-Object System.Drawing.Bitmap($form.Width, $form.Height)
+        $form.DrawToBitmap($pic, (New-Object System.Drawing.Rectangle(0, 0, $form.Width, $form.Height)))
+        $pic.Save($env:LIFEBOAT_TEST_FILE + "." + $name + ".png")
+        $texts = @(Get-Texts $form) + @($menu.Items | ForEach-Object { $_.Text })
+        [System.IO.File]::WriteAllLines($env:LIFEBOAT_TEST_FILE + "." + $name + ".txt", [string[]]$texts)
+    }
+    $testTimer = New-Object System.Windows.Forms.Timer
+    $testTimer.Interval = 5000
+    $script:TestStep = 0
+    $testTimer.Add_Tick({
+        $script:TestStep++
+        if ($script:TestStep -eq 1) { Save-Tab "backup"; $tabs.SelectedTab = $pageC }
+        elseif ($script:TestStep -eq 3) { Save-Tab "catalog"; $form.Close() }
+    })
+    $testTimer.Start()
+}
 
 [void][System.Windows.Forms.Application]::Run($form)

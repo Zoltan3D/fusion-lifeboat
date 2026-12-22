@@ -176,7 +176,7 @@ function duration(seconds) {
   if (s < 60) return `${s} s`;
   if (s < 3600) return `${Math.floor(s / 60)} min ${two(s % 60)} s`;
   if (s < 86400) return `${Math.floor(s / 3600)} h ${two(Math.floor((s % 3600) / 60))} min`;
-  return `${Math.floor(s / 86400)} d ${Math.floor((s % 86400) / 3600)} h`;
+  return t("{days} d {hours} h", { days: Math.floor(s / 86400), hours: Math.floor((s % 86400) / 3600) });
 }
 function banner(color, title, detail) {
   $("banner").className = color;
@@ -265,7 +265,7 @@ function showBackup(d) {
   $("disks").textContent = disks.join("    ");
   $("news").textContent = st.heartbeat ? t("Last news from the add-in: {time} ago", { time: duration(now - st.heartbeat) }) : "";
   $("foot").textContent = `Fusion Lifeboat${st.addin_version ? " v" + st.addin_version : ""} by Zoltan3D (zoltan3d.fr). ` + t("Only reads; closing it does not affect the backup.");
-  const lines = (st.recent || []).map((r) => `${r.time}  ${String(r.tag).padEnd(10)} ${r.what}  ${r.detail || ""}`).join("\n");
+  const lines = (st.recent || []).map((r) => `${r.time}  ${String(r.label || r.tag).padEnd(12)} ${r.what}  ${r.detail || ""}`).join("\n");
   if ($("recent").textContent !== lines) $("recent").textContent = lines;
 }
 
@@ -382,7 +382,7 @@ function applyFilter() {
   shown.sort($("sort").value === "new" ? (a, b) => b.date - a.date : (a, b) => a.key.localeCompare(b.key));
   $("grid").innerHTML = shown.map((d, i) =>
     `<div class="tile" tabindex="0" data-i="${i}" title="${esc(d.name + "\n" + d.rel + "\n" + d.formats)}">` +
-    `<div class="pic">${d.preview ? `<img loading="lazy" alt="" src="${esc(fileUrl(d.preview))}">` : "no preview"}</div>` +
+    `<div class="pic">${d.preview ? `<img loading="lazy" alt="" src="${esc(fileUrl(d.preview))}">` : esc(t("no preview"))}</div>` +
     `<div class="name">${esc(d.name)}</div></div>`).join("");
   select(null);
   let text = t("{shown} shown of {total} designs", { shown: shown.length, total: all.length });

@@ -27,7 +27,7 @@ import sqlite3
 import time
 
 from . import policy as pol
-from .i18n import tr
+from .i18n import again, tr
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
@@ -558,6 +558,8 @@ class Journal:
                 p["kind"] = p["state"]
                 if (p["error"] or "").startswith("Fusion stopped during this file"):
                     p["error"] = tr("Fusion stopped during this file ({n}x)", n=p["crashes"])
+                else:
+                    p["error"] = again(p["error"])
             result.append(p)
         return result
 

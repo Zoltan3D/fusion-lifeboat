@@ -492,7 +492,9 @@ def test_memory_growth_is_measured_per_step(env, monkeypatch):
     engine.start_run()
     drive(engine)
     ok = next(r for r in engine.recent if r["tag"] == "OK")
-    assert "mem +" in ok["detail"] and "open +100" in ok["detail"] and "STEP +100" in ok["detail"]
+    assert "mem +" not in ok["detail"]  # technical: in the log file only
+    log = open(os.path.join(root, ".fusion-lifeboat", "export-log.txt"), encoding="utf-8").read()
+    assert "mem +" in log and "open +100" in log and "STEP +100" in log
     by_step = engine.status()["memory_by_step"]
     assert by_step["open"]["files"] == 1 and by_step["close"]["mb"] == 100
 

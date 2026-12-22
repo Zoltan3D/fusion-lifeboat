@@ -859,7 +859,7 @@ function renderStatus() {
 
   $("recent").innerHTML = (s.recent || []).map((r) =>
     `<div title="${esc(r.what + " " + r.detail)}"><span class="tag-${esc(r.tag)}">${esc(r.time)} ` +
-    `${esc(r.tag)}</span> ${esc(r.what)} ${esc(r.detail)}</div>`).join("");
+    `${esc(r.label || r.tag)}</span> ${esc(r.what)} ${esc(r.detail)}</div>`).join("");
 
   const mem = s.memory_by_step || {};
   const rows = Object.keys(mem).map((k) => [k, mem[k].mb, mem[k].files])

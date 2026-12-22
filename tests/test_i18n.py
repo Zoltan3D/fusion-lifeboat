@@ -55,3 +55,33 @@ def test_fusion_language_is_matched_by_enum_name():
     assert i18n.resolve("auto", lambda: "it") == "it"
     assert i18n.resolve("es", lambda: "it") == "es"
     assert i18n.resolve("auto", lambda: 1 / 0) == "en"
+
+
+def test_an_error_kept_in_the_journal_is_shown_in_the_current_language():
+    i18n.set_language("fr")
+    try:
+        assert i18n.again("RuntimeError: the STEP export failed") == "l'export STEP a échoué"
+        shown = i18n.again("RuntimeError: version 12 not found in the cloud")
+        assert shown == "version 12 introuvable dans le cloud"
+        assert i18n.english(shown) == "RuntimeError: version 12 not found in the cloud"
+        # Fusion's own errors stay as they are
+        assert i18n.again("RuntimeError: 2 : Internal") == "RuntimeError: 2 : Internal"
+        assert i18n.again(None) == ""
+    finally:
+        i18n.set_language("en")
+
+
+def test_the_recent_list_is_translated_and_the_log_stays_in_english(tmp_path, monkeypatch):
+    import FusionLifeboat as fe
+
+    lines = []
+    monkeypatch.setattr(fe, "append_log", lambda root, line: lines.append(line))
+    engine = fe.Engine.__new__(fe.Engine)
+    engine.recent, engine.root = [], str(tmp_path)
+    i18n.set_language("fr")
+    try:
+        engine.log("RUN", i18n.tr("started"), i18n.tr("{n} file versions to export", n=3))
+    finally:
+        i18n.set_language("en")
+    assert engine.recent[0]["label"] == "Sauvegarde" and engine.recent[0]["what"] == "démarré"
+    assert lines[0].endswith("RUN\tstarted\t3 file versions to export")
