@@ -2472,8 +2472,10 @@ def installed_version():
 
 
 def is_newer(candidate, current):
-    new, cur = parse_version(candidate), parse_version(current)
-    return bool(new and cur and new > cur)
+    """A test build (1.2.3-test4, see scripts/test_zip.py) is older than the release 1.2.3."""
+    base, test, _ = current.partition("-test")
+    new, cur = parse_version(candidate), parse_version(base)
+    return bool(new and cur and (new >= cur if test else new > cur))
 
 
 def check_due(settings, now):

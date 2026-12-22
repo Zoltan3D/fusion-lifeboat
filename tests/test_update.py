@@ -128,3 +128,9 @@ def test_update_notes_are_shown_in_the_users_language():
     assert "<" not in fr and "`" not in fr
     assert fe.notes_for_language(body, "ko").startswith("First public release")
     assert fe.notes_for_language("Plain notes", "fr") == "Plain notes"
+
+
+def test_a_test_build_is_offered_the_release_it_prepares():
+    assert fe.is_newer("0.8.0", "0.8.0-test8")
+    assert fe.is_newer("0.8.1", "0.8.0-test8")
+    assert not fe.is_newer("0.7.1", "0.8.0-test8")
