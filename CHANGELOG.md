@@ -19,8 +19,12 @@ the change) are credited at the end of their line as `(#N, thanks @handle)`.
   next Start backup writes only the bad ones again. Their STEP, DXF and PDF were fine.
 - Every Fusion archive is checked after it is written: Fusion sometimes leaves an almost empty
   file and says it worked. Such a file is now listed as a problem.
+- **Important fix: designs with the same name** in the same folder. Fusion lists them in a
+  changing order, so a new inventory could swap their folders (Part, Part_2...). Each design now
+  keeps its folder for good. Designs that share a name are written again once, to be sure.
 - Autodesk packs each .f3z in its cloud: it takes longer, and it sends you an email for each
-  (you can ignore it). To open a .f3z, use Upload in Fusion's Data Panel (see the README).
+  (you can ignore it). Fusion Lifeboat saves everything else first, tells you how many emails
+  to expect, and asks for the .f3z only when you press Get the .f3z files. To open a .f3z, use Upload in Fusion's Data Panel (see the README).
 - The .f3z export uses a command of Fusion that is not documented, learned from Norbert Rovira's
   fusion-local-backup (MIT).
 - Fixed on macOS: the L and XL panel sizes gave an error, and the panel could end up above or

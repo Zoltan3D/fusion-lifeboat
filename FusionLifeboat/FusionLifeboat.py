@@ -123,6 +123,7 @@ DEFAULTS = {
     "max_fusion_gb": 0.0,  # restart Fusion above this much memory; 0 = 40 % of the PC's RAM
     "min_free_gb": 5.0,  # pause when the backup disk or the Windows disk has less free space
     "update_check": True,
+    "linked_f3z": False,  # ask Autodesk for the .f3z of linked designs (it emails each one)
     "hide_start_warning": False,  # "Don't show again" on the warning before a backup starts
     "open_monitor": True,  # open the monitor window (outside Fusion) when a backup starts
     "panel_size": "normal",
@@ -212,6 +213,31 @@ def kind(ext):
     if ext in NATIVE_EXTENSIONS:
         return None
     return "upload"  # a file someone uploaded: downloadable as it is
+
+
+def stable_names(items, previous, reserved=()):
+    """Export names for one cloud folder: [(id, name)] -> [export name]. The cloud lists files
+    in a changing order, so a file keeps the name it had (previous: {id: name}) as long as it
+    still fits; only new ones get the next free _2, _3. reserved: names on disk that belong to
+    files no longer in the cloud, whose backup must not be overwritten."""
+    result, used = {}, set()
+    for fid, raw in items:
+        base, name = safe(raw).lower(), previous.get(fid)
+        rest = (name or "").lower().removeprefix(base)
+        fits = name and name.lower().startswith(base) and re.fullmatch(r"(_\d+)?", rest)
+        if fits and name.lower() not in used:
+            result[fid] = name
+            used.add(name.lower())
+    used |= {r.lower() for r in reserved}
+    for fid, raw in items:
+        if fid not in result:
+            base = safe(raw)
+            name, n = base, 2
+            while name.lower() in used:
+                name, n = f"{base}_{n}", n + 1
+            result[fid] = name
+            used.add(name.lower())
+    return [result[fid] for fid, _ in items]
 
 
 def output_exists(folder, name, fmt_key):
@@ -513,6 +539,8 @@ class Engine:
         self.cloud, self.asked, self.audit = [], None, None  # see request_f3z()
         self.cloud_count = self.cloud_lost = self.cloud_received = 0
         self.cloud_broken = ""
+        self.held = False
+        self.written_names = {}  # folder -> [(name on disk, file id)], during an inventory
         self.timer = None
         self.busy = False
         self.ready = False  # the panel's page has loaded
@@ -621,8 +649,14 @@ class Engine:
             raise UserError(tr("Pause or stop the backup first."))
         moves = self.journal.layout_moves()
         notes = []
+        places = {move["old"] for move in moves}
         for move in moves:
-            done, remarks = lifeboat.layout.move_outputs(self.root, move)
+            if move["new"] in places:
+                # Its new place still holds another design (two of them swapped names in the
+                # cloud): both are written again rather than taken for each other.
+                done, remarks = [], []
+            else:
+                done, remarks = lifeboat.layout.move_outputs(self.root, move)
             self.journal.relocate(move["file_id"], move["version"], *move["new"], done)
             for remark in remarks:
                 notes.append(f"{move['new'][0]}/{move['new'][1]}: {remark}")
@@ -708,6 +742,7 @@ class Engine:
         self.scan_counts = {"folders": 0, "files": 0}
         self.queue = [("hubs",)]
         self.message = tr("Inventory started")
+        self.written_names = self.journal.written_names()
         self.log("SCAN", tr("started"))
         self.publish()
         self.schedule(0.05)
@@ -725,11 +760,15 @@ class Engine:
         self.publish(throttle=True)
         self.schedule(SCAN_PAUSE)
 
+    def node_names(self, nodes, parent_id):
+        previous = self.journal.node_names(parent_id)
+        return stable_names([(n.id, n.name) for n in nodes], previous)
+
     def scan_job(self, job):
         scan, j = self.scan_id, self.journal
         if job[0] == "hubs":
             hubs = items_of(self.app.data.dataHubs)
-            names = unique_names(h.name for h in hubs)
+            names = self.node_names(hubs, None)
             for n, (hub, name) in enumerate(zip(hubs, names, strict=True)):
                 j.add_node(hub.id, None, "hub", hub.name, name, None, scan, n)
             self.queue.extend(
@@ -739,7 +778,7 @@ class Engine:
             _, hub, rel = job
             self.message = tr("Inventory: projects of {hub}", hub=hub.name)
             projects = items_of(hub.dataProjects)
-            names = unique_names(p.name for p in projects)
+            names = self.node_names(projects, hub.id)
             for n, (project, name) in enumerate(zip(projects, names, strict=True)):
                 path = os.path.join(rel, name)
                 j.add_node(project.id, hub.id, "project", project.name, path, project.id, scan, n)
@@ -771,13 +810,16 @@ class Engine:
             if len(details) < len(files):
                 self.queue.append(job)  # more to read: continue in the next step
                 return
-            # Names need every file of the folder: duplicates get _2, _3 in cloud order.
+            # Names need every file of the folder: duplicates get _2, _3.
+            here = {d[1] for d in details}
+            reserved = [nm for nm, fid in self.written_names.get(rel, ()) if fid not in here]
+            exports = stable_names([(d[1], d[0]) for d in details], j.file_names(node_id), reserved)
             for n, ((name, fid, ext, version), export) in enumerate(
-                zip(details, unique_names(d[0] for d in details), strict=True)
+                zip(details, exports, strict=True)
             ):
                 j.add_file(fid, node_id, project_id, name, export, ext, version, scan, n)
             subs = items_of(folder.dataFolders)
-            names = unique_names(s.name for s in subs)
+            names = self.node_names(subs, node_id)
             for n, (sub, name) in enumerate(zip(subs, names, strict=True)):
                 j.add_node(sub.id, node_id, "folder", sub.name, os.path.join(rel, name),
                            project_id, scan, n)  # fmt: skip
@@ -1223,7 +1265,7 @@ class Engine:
         name, keys = task["export_name"], list(keys)
         linked = "f3d" in keys and uses_other_designs(doc, data_file)
         if linked:
-            if not visible:
+            if self.may_ask_autodesk() and not visible:
                 raise NeedsWindow
             keys.remove("f3d")
         written, notes = export_document(doc, folder, name, keys, status) if keys else ([], [])
@@ -1235,15 +1277,33 @@ class Engine:
             else:  # a link the API did not tell about
                 written.remove("f3d")
                 self.journal.forget(task, "f3d")
-                if not visible:
+                os.remove(path)  # only links: of no use without Fusion's cloud
+                if self.may_ask_autodesk() and not visible:
                     raise NeedsWindow
                 linked = True
-        if linked:
+        if linked and self.may_ask_autodesk():
             status("linked designs")
             self.asked = self.request_f3z(doc, folder, name)
+        elif linked:
+            self.held = True
+            notes.append(tr("(.f3z with its linked designs: waiting for your OK)"))
         return written, notes
 
     # --- .f3z: a design with the designs it uses ------------------------------------
+
+    def may_ask_autodesk(self):
+        """Autodesk sends an email for every .f3z: never without the user's OK, given once the
+        number is known (see fetch_linked)."""
+        return bool(self.settings()["linked_f3z"])
+
+    def fetch_linked(self):
+        """The user agreed: write the .f3z that were put aside, and future ones directly."""
+        self.need_root()
+        if self.mode in ("scanning", "running", "restart", "countdown", "previews"):
+            raise UserError(tr("Pause or stop first."))
+        self.save(linked_f3z=True)
+        self.journal.release_held()
+        self.start_run()
 
     def request_f3z(self, doc, folder, name):
         """Ask Fusion for a real .f3z, as File > Export does. The API has no call for it: this
@@ -1318,9 +1378,20 @@ class Engine:
 
     def start_archive_check(self):
         """Once per backup: find the Fusion archives that cannot be opened again."""
-        if self.journal.get("archives_checked") or self.audit is not None:
+        if self.audit is not None:
             return
-        self.audit = {"todo": self.journal.archives(), "bad": 0}
+        same = 0
+        if not self.journal.get("names_checked"):
+            groups = {}
+            for f in self.journal.file_list():
+                groups.setdefault((f["folder_id"], safe(f["name"]).lower()), []).append(f)
+            twins = [f["file_id"] for g in groups.values() if len(g) > 1 for f in g]
+            same = self.journal.redo_all(twins)
+            self.journal.set("names_checked", 1)
+        if self.journal.get("archives_checked") and not same:
+            return
+        todo = [] if self.journal.get("archives_checked") else self.journal.archives()
+        self.audit = {"todo": todo, "bad": 0, "same": same}
         self.schedule(0.5)
 
     def archive_check_step(self, limit=60):
@@ -1336,13 +1407,22 @@ class Engine:
             return self.schedule(0.1)
         self.audit = None
         self.journal.set("archives_checked", 1)
+        texts = []
         if audit["bad"]:
-            text = tr(
+            texts.append(tr(
                 "{n} Fusion archives of this backup cannot be opened again: they lack the "
                 "designs they use, or are incomplete. Press Start backup: only these are "
                 "written again. Their other formats are fine.",
                 n=audit["bad"],
-            )
+            ))  # fmt: skip
+        if audit["same"]:
+            texts.append(tr(
+                "{n} designs have the same name as another one: older versions of Fusion "
+                "Lifeboat could mix up their folders. Press Start backup: they are written again.",
+                n=audit["same"],
+            ))  # fmt: skip
+        if texts:
+            text = join(*texts)
             self.outcome = {"kind": "archives", "ok": False, "text": text,
                             "time": time.strftime("%H:%M")}  # fmt: skip
             self.journal.set("outcome", self.outcome)
@@ -1386,6 +1466,7 @@ class Engine:
         adsk.doEvents()
 
         written, notes = [], []
+        self.held = False
         self.trace = MemoryTrace()
         try:
             keys = sorted(set(json.loads(task["wanted"])) - set(json.loads(task["done"] or "[]")))
@@ -1398,6 +1479,9 @@ class Engine:
                 if not data_file.download(path, None):
                     raise RuntimeError(lifeboat.i18n.english(tr("the download failed")))
                 written, notes = ["orig"], [tr("downloaded")]
+            elif keys == ["f3d"] and not self.may_ask_autodesk() and all(cloud_links(data_file)):
+                self.held = True  # no need to open it to know
+                notes = [tr("(.f3z with its linked designs: waiting for your OK)")]
             else:
                 user_doc = self.already_open(data_file)
                 if user_doc is not None:
@@ -1417,8 +1501,8 @@ class Engine:
                     user_doc = None
                 else:
                     hidden = bool(self.settings()["open_hidden"]) and kind(task["ext"]) == "design"
-                    if hidden and "f3d" in keys and all(cloud_links(data_file)):
-                        hidden = False  # see NeedsWindow
+                    if hidden and "f3d" in keys and self.may_ask_autodesk():
+                        hidden = not all(cloud_links(data_file))  # see NeedsWindow
                     try:
                         written, notes = self.open_and_export(
                             data_file, folder, task, keys, label, visible=not hidden
@@ -1441,7 +1525,9 @@ class Engine:
                             data_file, folder, task, keys, label, visible=True
                         )
                         notes.append(tr("(with window)"))
-            if self.asked:  # its .f3z arrives later: poll_cloud() finishes the task
+            if self.held:
+                self.journal.hold(task, written)
+            elif self.asked:  # its .f3z arrives later: poll_cloud() finishes the task
                 self.journal.progress(task, written, CLOUD_STEP)
                 self.cloud.append({**self.asked, "task": task, "label": label, "notes": notes})
             else:
@@ -1607,6 +1693,7 @@ class Engine:
             addin_version=installed_version(),
         )
         status["language"] = lifeboat.i18n.current()  # for the window outside Fusion
+        status["held"] = self.journal.held() if self.journal else 0
         if self.mode == "previews":
             p = self.previews
             done = p.counts["saved"] + p.counts["none"]
@@ -1880,6 +1967,8 @@ class Engine:
                 return self.snapshot()  # the panel translates itself again
         elif action == "start":
             self.start_run()
+        elif action == "fetch_linked":
+            self.fetch_linked()
         elif action == "pause":
             self.pause()
         elif action == "dont_resume":

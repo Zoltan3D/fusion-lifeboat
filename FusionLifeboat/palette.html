@@ -173,6 +173,10 @@
 </div>
 
 <div id="page">
+<section id="heldBox" style="display:none">
+  <div id="heldText"></div>
+  <div class="row" style="margin-top:8px"><button class="primary" id="heldGo" data-t>Get the .f3z files</button></div>
+</section>
 <div id="error"></div>
 
 <section>
@@ -315,6 +319,8 @@
       starts again</span></label><br>
     <label><input type="checkbox" id="sWarn"> <span data-t>Show the explanation before a backup
       starts</span></label><br>
+    <label><input type="checkbox" id="sLinked"> <span data-t>Get the .f3z of designs with linked
+      designs without asking first (Autodesk emails you for each one)</span></label><br>
     <label><input type="checkbox" id="sMonitor"> <span data-t>Open the Fusion Lifeboat window when
       a backup starts</span></label><br>
     <label><input type="checkbox" id="sPreviews"> <span data-t>Save each design's preview
@@ -705,6 +711,7 @@ function applySnapshot(d) {
   $("sMem").value = d.settings.max_fusion_gb;
   $("sHidden").checked = d.settings.open_hidden !== false;
   $("sWarn").checked = !d.settings.hide_start_warning;
+  $("sLinked").checked = !!d.settings.linked_f3z;
   $("sMonitor").checked = d.settings.open_monitor !== false;
   $("sPreviews").checked = d.settings.previews !== false;
   $("sIcons").checked = d.settings.folder_icons !== false;
@@ -827,6 +834,8 @@ function renderStatus() {
   const halted = phase === "paused" || phase === "restart" || phase === "countdown";
   $("btnScan").disabled = !hasRoot || busy || halted;
   $("btnRoot").disabled = busy;
+  $("heldBox").style.display = s.held && !busy && !halted ? "" : "none";
+  $("heldText").textContent = t("{n} designs use other designs (linked parts, fixture, machine). Their STEP and other formats are saved, but their Fusion archive needs a .f3z, which Autodesk prepares in its cloud. Autodesk will send you {n} emails, one for each: you can ignore them. Designs may open on the screen meanwhile.", { n: s.held || 0 });
   $("btnStart").disabled = !hasRoot || busy || halted || !(snap && snap.scanned_at);
   $("btnPause").disabled = !(phase === "running" || phase === "countdown");
   $("btnResume").disabled = !halted;
@@ -933,6 +942,11 @@ function startBackup() {
   $("warnOverlay").style.display = "flex";
 }
 $("btnStart").onclick = startBackup;
+$("heldGo").onclick = () => {
+  if (snap) snap.settings.linked_f3z = true;
+  $("sLinked").checked = true;
+  send("fetch_linked");
+};
 $("warnCancel").onclick = () => { $("warnOverlay").style.display = "none"; };
 $("warnGo").onclick = () => {
   $("warnOverlay").style.display = "none";
@@ -1009,11 +1023,12 @@ const pushSettings = () => send("settings", {
   max_fusion_gb: +$("sMem").value, min_free_gb: +$("sDisk").value,
   open_hidden: $("sHidden").checked,
   hide_start_warning: !$("sWarn").checked,
+  linked_f3z: $("sLinked").checked,
   open_monitor: $("sMonitor").checked,
   previews: $("sPreviews").checked,
   folder_icons: $("sIcons").checked,
 });
-for (const id of ["sPause", "sCrashes", "sFailures", "sResume", "sMem", "sDisk", "sHidden", "sWarn", "sMonitor",
+for (const id of ["sPause", "sCrashes", "sFailures", "sResume", "sMem", "sDisk", "sHidden", "sWarn", "sLinked", "sMonitor",
                   "sPreviews", "sIcons"]) {
   $(id).onchange = () => {
     if (snap) snap.settings.hide_start_warning = !$("sWarn").checked;

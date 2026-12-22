@@ -504,7 +504,77 @@ class Journal:
         )  # fmt: skip
         self.db.commit()
 
-    PARTIAL = "state = 'done' AND dropped IS NOT NULL AND dropped != '[]'"
+    # A .f3z put aside until the user agrees (dropped = f3d, error = 'held') is no problem.
+    PARTIAL = (
+        "state = 'done' AND dropped IS NOT NULL AND dropped != '[]'"
+        " AND COALESCE(error, '') != 'held'"
+    )
+
+    def hold(self, task, written):
+        self.finish(task, written)
+        dropped = sorted({*json.loads(task.get("dropped") or "[]"), "f3d"})
+        self.db.execute(
+            "UPDATE tasks SET dropped = ?, error = 'held' WHERE file_id = ? AND version = ?",
+            (json.dumps(dropped), task["file_id"], task["version"]),
+        )
+        self.db.commit()
+
+    def held(self):
+        row = self.db.execute("SELECT COUNT(*) AS n FROM tasks WHERE error = 'held'").fetchone()
+        return row["n"]
+
+    def release_held(self):
+        for r in self.db.execute("SELECT * FROM tasks WHERE error = 'held'").fetchall():
+            dropped = [k for k in json.loads(r["dropped"]) if k != "f3d"]
+            self.db.execute(
+                "UPDATE tasks SET dropped = ?, error = NULL, state = 'todo' WHERE file_id = ?"
+                " AND version = ?",
+                (json.dumps(dropped), r["file_id"], r["version"]),
+            )
+        self.db.commit()
+
+    # --- names --------------------------------------------------------------------
+
+    def file_names(self, folder_id):
+        """{file id: export name} of one cloud folder, as the last inventory gave them."""
+        rows = self.db.execute(
+            "SELECT file_id, export_name FROM files WHERE folder_id = ?", (folder_id,)
+        )
+        return {r["file_id"]: r["export_name"] for r in rows}
+
+    def node_names(self, parent_id):
+        rows = self.db.execute("SELECT id, rel_path FROM nodes WHERE parent_id IS ?", (parent_id,))
+        return {r["id"]: os.path.basename(r["rel_path"]) for r in rows}
+
+    def written_names(self):
+        """{cloud folder path: [(export name, file id)]} of everything written."""
+        result = {}
+        for r in self.db.execute(
+            "SELECT file_id, rel_folder, export_name, ext FROM tasks"
+            " WHERE version = latest AND done IS NOT NULL AND done != '[]'"
+        ):
+            own = pol.own_folder(r["ext"])
+            folder = os.path.dirname(r["rel_folder"]) if own else r["rel_folder"]
+            result.setdefault(folder, []).append((r["export_name"], r["file_id"]))
+        return result
+
+    def file_list(self):
+        return [dict(r) for r in self.db.execute("SELECT file_id, folder_id, name FROM files")]
+
+    def redo_all(self, file_ids):
+        """Every format of these files is written again. Returns how many files. Failed and
+        quarantined ones stay so until Retry, but what they had written counts no more."""
+        count = 0
+        for fid in file_ids:
+            count += bool(self.db.execute(
+                "UPDATE tasks SET done = '[]', dropped = '[]',"
+                " error = CASE WHEN state = 'done' THEN NULL ELSE error END,"
+                " state = CASE WHEN state = 'done' THEN 'todo' ELSE state END"
+                " WHERE file_id = ? AND user_skip = 0 AND done IS NOT NULL AND done != '[]'",
+                (fid,),
+            ).rowcount)  # fmt: skip
+        self.db.commit()
+        return count
 
     def _where_keys(self, keys):
         """SQL and parameters for a list of (file_id, version), or all when keys is None."""

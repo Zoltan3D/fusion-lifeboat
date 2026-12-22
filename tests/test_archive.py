@@ -99,6 +99,7 @@ def first_design(engine):
 def test_a_design_that_uses_others_gets_a_real_f3z(env, monkeypatch, tell):  # noqa: F811
     app, root = env
     engine = scanned(root)
+    engine.save(linked_f3z=True)
     name = first_design(engine)
     cloud = Cloud(app, monkeypatch, linked=name, tell=tell)
     engine.handle("check", {"ids": ["p1"], "checked": True})
@@ -123,6 +124,7 @@ def test_a_design_that_uses_others_gets_a_real_f3z(env, monkeypatch, tell):  # n
 def test_a_f3z_that_never_comes_is_a_failure_and_the_rest_is_kept(env, monkeypatch):  # noqa: F811
     app, root = env
     engine = scanned(root)
+    engine.save(linked_f3z=True)
     name = first_design(engine)
     Cloud(app, monkeypatch, linked=name)
     engine.handle("check", {"ids": ["p1"], "checked": True})
@@ -139,6 +141,7 @@ def test_a_f3z_that_never_comes_is_a_failure_and_the_rest_is_kept(env, monkeypat
 def test_stopping_fusion_while_waiting_is_not_counted_as_a_crash(env, monkeypatch):  # noqa: F811
     app, root = env
     engine = scanned(root)
+    engine.save(linked_f3z=True)
     Cloud(app, monkeypatch, linked=first_design(engine))
     engine.handle("check", {"ids": ["p1"], "checked": True})
     engine.start_run()
@@ -152,6 +155,7 @@ def test_stopping_fusion_while_waiting_is_not_counted_as_a_crash(env, monkeypatc
 def test_an_older_backup_is_checked_once_and_only_bad_archives_are_redone(env, monkeypatch):  # noqa: F811
     app, root = env
     engine = scanned(root)
+    engine.save(linked_f3z=True)
     cloud = Cloud(app, monkeypatch, linked="")
     engine.handle("check", {"ids": ["p1"], "checked": True})
     engine.start_run()
@@ -177,3 +181,29 @@ def test_an_older_backup_is_checked_once_and_only_bad_archives_are_redone(env, m
     drive(engine)
     assert len(app.opened) == opened + 2 or len(app.opened) == opened + 1  # only that one
     assert archive.check(path + ".f3z") == "ok"
+
+
+@pytest.mark.parametrize("tell", [True, False])
+def test_autodesk_is_not_asked_before_the_user_agrees(env, monkeypatch, tell):  # noqa: F811
+    app, root = env
+    engine = scanned(root)
+    name = first_design(engine)
+    cloud = Cloud(app, monkeypatch, linked=name, tell=tell)
+    engine.handle("check", {"ids": ["p1"], "checked": True})
+    engine.start_run()
+    drive(engine)
+    assert cloud.asked == [] and engine.status()["held"] == 1
+    files = names_on_disk(root)
+    assert name + ".step" in files and name + ".f3d" not in files
+    assert engine.journal.problems(engine.plan) == []
+    opened = len(app.opened)
+    engine.start_run()  # a later backup neither asks nor opens it again
+    drive(engine)
+    assert cloud.asked == [] and len(app.opened) == opened and engine.status()["held"] == 1
+    engine.handle("fetch_linked", {})
+    for _ in range(6):
+        engine.on_tick()
+    assert len(cloud.asked) == 1
+    cloud.deliver()
+    drive(engine)
+    assert name + ".f3z" in names_on_disk(root) and engine.status()["held"] == 0

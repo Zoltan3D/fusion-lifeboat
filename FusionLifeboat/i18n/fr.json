@@ -404,5 +404,10 @@
  "archives": "archives",
  "linked designs": "designs liés",
  "{n} Fusion archives of this backup cannot be opened again: they lack the designs they use, or are incomplete. Press Start backup: only these are written again. Their other formats are fine.": "{n} archives Fusion de cette sauvegarde ne peuvent pas être rouvertes : il leur manque les designs qu'elles utilisent, ou elles sont incomplètes. Cliquez sur Lancer la sauvegarde : seules celles-ci seront refaites. Leurs autres formats sont bons.",
- "Some archives must be written again": "Des archives sont à refaire"
+ "Some archives must be written again": "Des archives sont à refaire",
+ "(.f3z with its linked designs: waiting for your OK)": "(.f3z avec ses designs liés : en attente de votre accord)",
+ "Get the .f3z files": "Récupérer les fichiers .f3z",
+ "{n} designs have the same name as another one: older versions of Fusion Lifeboat could mix up their folders. Press Start backup: they are written again.": "{n} designs portent le même nom qu'un autre : les anciennes versions de Fusion Lifeboat pouvaient mélanger leurs dossiers. Cliquez sur Lancer la sauvegarde : ils seront refaits.",
+ "{n} designs use other designs (linked parts, fixture, machine). Their STEP and other formats are saved, but their Fusion archive needs a .f3z, which Autodesk prepares in its cloud. Autodesk will send you {n} emails, one for each: you can ignore them. Designs may open on the screen meanwhile.": "{n} designs utilisent d'autres designs (pièces liées, montage, machine). Leur STEP et leurs autres formats sont sauvegardés, mais leur archive Fusion demande un .f3z, qu'Autodesk prépare dans son cloud. Autodesk vous enverra {n} emails, un par design : vous pouvez les ignorer. Des designs peuvent s'ouvrir à l'écran pendant ce temps.",
+ "Get the .f3z of designs with linked designs without asking first (Autodesk emails you for each one)": "Récupérer les .f3z des designs avec designs liés sans demander avant (Autodesk vous envoie un email pour chacun)"
 }

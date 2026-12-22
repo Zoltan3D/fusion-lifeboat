@@ -404,5 +404,10 @@
  "archives": "アーカイブ",
  "linked designs": "リンクされたデザイン",
  "{n} Fusion archives of this backup cannot be opened again: they lack the designs they use, or are incomplete. Press Start backup: only these are written again. Their other formats are fine.": "このバックアップの Fusion アーカイブ {n} 件は再度開けません：使用しているデザインが含まれていないか、不完全です。バックアップを開始すると、これらだけが書き直されます。ほかの形式に問題はありません。",
- "Some archives must be written again": "書き直しが必要なアーカイブがあります"
+ "Some archives must be written again": "書き直しが必要なアーカイブがあります",
+ "(.f3z with its linked designs: waiting for your OK)": "（リンクされたデザインを含む .f3z：確認待ち）",
+ "Get the .f3z files": ".f3z ファイルを取得",
+ "{n} designs have the same name as another one: older versions of Fusion Lifeboat could mix up their folders. Press Start backup: they are written again.": "{n} 件のデザインは、ほかのデザインと同じ名前です。以前のバージョンの Fusion Lifeboat ではフォルダーが入れ替わることがありました。バックアップを開始すると書き直されます。",
+ "{n} designs use other designs (linked parts, fixture, machine). Their STEP and other formats are saved, but their Fusion archive needs a .f3z, which Autodesk prepares in its cloud. Autodesk will send you {n} emails, one for each: you can ignore them. Designs may open on the screen meanwhile.": "{n} 件のデザインがほかのデザイン（リンクされた部品、治具、機械）を使用しています。STEP などの形式は保存済みですが、Fusion アーカイブには Autodesk がクラウドで準備する .f3z が必要です。Autodesk から 1 件につき 1 通、合計 {n} 通のメールが届きますが、無視して構いません。その間、デザインが画面に開くことがあります。",
+ "Get the .f3z of designs with linked designs without asking first (Autodesk emails you for each one)": "リンクされたデザインを含む .f3z を確認なしで取得する（1 件ごとに Autodesk からメールが届きます）"
 }
