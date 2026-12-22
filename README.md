@@ -24,7 +24,7 @@ trademarks of Autodesk, Inc.
 > ♥ **Fusion Lifeboat is free.** If it saved your work, you can support its development on
 > **[Ko-fi](https://ko-fi.com/zoltan3d)** or **[PayPal](https://paypal.me/Zoltan3D)**. Thank you!
 
-> **Status: beta.** Windows, and macOS as an **untested beta** (see below). Used for real on an account with more than 1,000
+> **Status: beta.** Windows, and macOS as an **barely tested beta** (see below). Used for real on an account with more than 1,000
 > designs. Read [Before you start](#before-you-start) once: during a backup Fusion looks frozen,
 > and that is normal.
 
@@ -44,9 +44,10 @@ trademarks of Autodesk, Inc.
 > **Fusion also opens its own "Job Status" window** while Autodesk prepares these files. Fusion Lifeboat
 > cannot prevent that either. You can close it: the backup continues.
 
-> ⚠️ **macOS: not tested yet.** The Mac version has never run in a real Fusion on a Mac: only
-> its window and measurements were checked, on an automated Mac without Fusion. Try it on a few
-> designs first, and [tell us what happens](https://github.com/Zoltan3D/fusion-lifeboat/issues/1): testers wanted! Guide: [docs/MACOS.md](docs/MACOS.md).
+> ⚠️ **macOS: beta, barely tested.** One user has run 0.7.0 in a real Fusion on a Mac: the backup seemed
+> to work, and the two display problems reported are fixed in 0.8.0. The author has no Mac, so these fixes
+> are not confirmed yet. Try it on a few designs first, and [tell us what happens](https://github.com/Zoltan3D/fusion-lifeboat/issues/1):
+> testers wanted! Guide: [docs/MACOS.md](docs/MACOS.md).
 
 ## Why another backup add-in?
 
@@ -95,7 +96,7 @@ without you watching:
 3. Move that folder into Fusion's add-in folder. Paste this in the Explorer address bar:
    `%APPDATA%\Autodesk\Autodesk Fusion 360\API\AddIns`
 
-   On a Mac (untested beta): in the Finder, **Go > Go to Folder...**, paste
+   On a Mac (barely tested beta): in the Finder, **Go > Go to Folder...**, paste
    `~/Library/Application Support/Autodesk/Autodesk Fusion 360/API/AddIns`
 4. In Fusion: **Utilities > Add-Ins > Scripts and Add-Ins**, tab **Add-Ins**, select
    **FusionLifeboat**, click **Run** (tick *Run on Startup* to have it every time).
@@ -106,7 +107,7 @@ The **Fusion Lifeboat** button is then in **Utilities > Add-Ins** and opens the 
 replace the `FusionLifeboat` folder, then stop and run the add-in again (or restart Fusion).
 Your settings and backups are kept.
 
-Requirements: Windows 10 or 11 (or macOS, untested beta), a current Fusion (standard or Insider), and enough free disk
+Requirements: Windows 10 or 11 (or macOS, barely tested beta), a current Fusion (standard or Insider), and enough free disk
 space on the backup disk.
 
 **Languages:** English, French, German, Italian, Spanish, Portuguese (Brazil) and Japanese. The panel and the window follow

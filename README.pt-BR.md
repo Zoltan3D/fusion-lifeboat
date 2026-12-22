@@ -24,7 +24,7 @@ marcas da Autodesk, Inc.
 > ♥ **O Fusion Lifeboat é gratuito.** Se ele salvou o seu trabalho, você pode apoiar o
 > desenvolvimento no **[Ko-fi](https://ko-fi.com/zoltan3d)** ou no **[PayPal](https://paypal.me/Zoltan3D)**. Obrigado!
 
-> **Status: beta.** Windows, e macOS como **beta não testado** (veja abaixo). Usado de verdade em uma conta com mais de 1.000
+> **Status: beta.** Windows, e macOS como **beta muito pouco testado** (veja abaixo). Usado de verdade em uma conta com mais de 1.000
 > designs. Leia uma vez [Antes de começar](#antes-de-começar): durante um backup o Fusion parece
 > congelado, e isso é normal.
 
@@ -44,10 +44,11 @@ marcas da Autodesk, Inc.
 > **O Fusion também abre sua própria janela "Job Status"** enquanto a Autodesk prepara esses arquivos. O
 > Fusion Lifeboat também não pode impedir isso. Você pode fechá-la: o backup continua.
 
-> ⚠️ **macOS: ainda não testado.** A versão para Mac nunca rodou em um Fusion de verdade em um Mac:
-> só a janela e as medições foram verificadas, em um Mac automatizado sem o Fusion. Experimente
-> primeiro com poucos designs e [conte o que aconteceu](https://github.com/Zoltan3D/fusion-lifeboat/issues/1):
-> procuramos testadores! Guia: [docs/MACOS.md](docs/MACOS.md).
+> ⚠️ **macOS: beta, muito pouco testado.** Um usuário executou a 0.7.0 em um Fusion de verdade em um Mac: o
+> backup parecia funcionar, e os dois problemas de exibição relatados foram corrigidos na 0.8.0. O autor não
+> tem Mac, então essas correções ainda não foram confirmadas. Experimente primeiro com poucos designs e
+> [conte o que aconteceu](https://github.com/Zoltan3D/fusion-lifeboat/issues/1): procuramos testadores!
+> Guia: [docs/MACOS.md](docs/MACOS.md).
 
 As capturas de tela estão em inglês; o add-in fica em português se o Fusion estiver.
 
@@ -100,7 +101,7 @@ horas sem supervisão:
 3. Mova essa pasta para a pasta de add-ins do Fusion. Cole isto na barra de endereço do
    Explorador: `%APPDATA%\Autodesk\Autodesk Fusion 360\API\AddIns`
 
-   No Mac (beta não testado): no Finder, **Ir > Ir para a Pasta...**, cole
+   No Mac (beta muito pouco testado): no Finder, **Ir > Ir para a Pasta...**, cole
    `~/Library/Application Support/Autodesk/Autodesk Fusion 360/API/AddIns`
 4. No Fusion: **Utilitários > Suplementos > Scripts e suplementos**, aba **Suplementos**,
    selecione **FusionLifeboat** e clique em **Executar** (marque *Executar na inicialização*
@@ -112,7 +113,7 @@ O botão **Fusion Lifeboat** fica então em **Utilitários > Suplementos** e abr
 substitua a pasta `FusionLifeboat`, depois pare e execute o add-in de novo (ou reinicie o
 Fusion). Suas configurações e backups são mantidos.
 
-Requisitos: Windows 10 ou 11 (ou macOS, beta não testado), um Fusion atualizado (padrão ou Insider) e espaço livre suficiente
+Requisitos: Windows 10 ou 11 (ou macOS, beta muito pouco testado), um Fusion atualizado (padrão ou Insider) e espaço livre suficiente
 no disco do backup.
 
 **Idiomas:** inglês, francês, alemão, italiano, espanhol, português (Brasil) e japonês. O painel
