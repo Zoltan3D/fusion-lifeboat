@@ -25,7 +25,8 @@ the change) are credited at the end of their line as `(#N, thanks @handle)`.
 - Autodesk packs each .f3z in its cloud: it takes longer, and it sends you an email for each
   (you can ignore it). Fusion Lifeboat saves everything else first, tells you how many emails
   to expect, and asks for the .f3z only when you press Get the .f3z files. Fusion then
-  opens its own Job Status window, which you can close. To open a .f3z, use Upload in Fusion's Data Panel (see the README).
+  opens its own Job Status window, which you can close. To open a .f3z, use Upload in Fusion's
+  Data Panel (see the README).
 - The .f3z export uses a command of Fusion that is not documented, learned from Norbert Rovira's
   fusion-local-backup (MIT).
 - Fixed on macOS: the L and XL panel sizes gave an error, and the panel could end up above or
