@@ -1,6 +1,8 @@
 # Fusion Lifeboat : le guide complet
 
-[English](GUIDE.md) · **Français** · [Retour à la page principale](../README.fr.md)
+[English](GUIDE.md) · **Français** · [Deutsch](GUIDE.de.md) · [Italiano](GUIDE.it.md) · [Español](GUIDE.es.md) · [Português (Brasil)](GUIDE.pt-BR.md) · [日本語](GUIDE.ja.md)
+
+[Retour à la page principale](../README.fr.md)
 
 L'essentiel est sur la [page principale](../README.fr.md). Voici tout le reste. Les captures sont en anglais ;
 l'add-in est en français si Fusion l'est.

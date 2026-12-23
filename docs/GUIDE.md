@@ -1,6 +1,8 @@
 # Fusion Lifeboat: the full guide
 
-**English** · [Français](GUIDE.fr.md) · [Back to the main page](../README.md)
+**English** · [Français](GUIDE.fr.md) · [Deutsch](GUIDE.de.md) · [Italiano](GUIDE.it.md) · [Español](GUIDE.es.md) · [Português (Brasil)](GUIDE.pt-BR.md) · [日本語](GUIDE.ja.md)
+
+[Back to the main page](../README.md)
 
 The short version is on the [main page](../README.md). Here is everything else.
 
@@ -166,7 +168,7 @@ ruff format --check . && ruff check . && pytest
 
 The pictures in `docs/images` show the real panel and window with made-up data: `scripts/screenshots/`
 (`demo_state.py` and `shoot.py` for the panel, `demo_parts.py` and `demo_movie.py` for the animation and the
-window). `fusion-panel.png` is a capture of a real backup with the names replaced.
+window).
 
 Bugs and ideas: [open an issue](https://github.com/Zoltan3D/fusion-lifeboat/issues) (the
 panel's *Tools > Report a problem* fills in the versions for you). See

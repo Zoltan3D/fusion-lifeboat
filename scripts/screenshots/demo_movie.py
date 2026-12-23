@@ -25,11 +25,22 @@ PANEL, WINDOW, WIDE = (520, 620), (640, 620), (1000, 620)
 STAGE, TOP, FPS = (1240, 740), 92, 10
 BACK, INK = (31, 41, 55), (255, 255, 255)
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+FONT_JA = "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"
 CAPTIONS = {
     "en": ("1.  Take the inventory: everything is ticked", "2.  Start the backup",
            "3.  Browse your designs, even without Fusion"),
     "fr": ("1.  Faites l'inventaire : tout est coché", "2.  Lancez la sauvegarde",
            "3.  Parcourez vos designs, même sans Fusion"),
+    "de": ("1.  Bestandsaufnahme starten: alles ist angehakt", "2.  Sicherung starten",
+           "3.  Designs durchsehen, auch ohne Fusion"),
+    "it": ("1.  Fai l'inventario: è tutto selezionato", "2.  Avvia il backup",
+           "3.  Sfoglia i tuoi design, anche senza Fusion"),
+    "es": ("1.  Haz el inventario: todo está marcado", "2.  Inicia la copia",
+           "3.  Explora tus diseños, incluso sin Fusion"),
+    "pt": ("1.  Faça o inventário: tudo está marcado", "2.  Inicie o backup",
+           "3.  Navegue pelos seus designs, mesmo sem o Fusion"),
+    "ja": ("1.  一覧を作成：すべてチェック済み", "2.  バックアップを開始",
+           "3.  Fusion なしでもデザインを閲覧"),
 }  # fmt: skip
 
 
@@ -224,7 +235,8 @@ def framed(im, width, height, title):
 def stage(caption, panel=None, window=None, pointer=None, pressed=False, wide=None):
     im = Image.new("RGB", STAGE, BACK)
     d = ImageDraw.Draw(im)
-    font = ImageFont.truetype(FONT, 34)
+    japanese = any(ord(c) > 0x3000 for c in caption)
+    font = ImageFont.truetype(FONT_JA if japanese else FONT, 34)
     d.text((STAGE[0] / 2, 46), caption, font=font, fill=INK, anchor="mm")
     both = panel is not None and window is not None
     if panel is not None:
