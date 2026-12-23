@@ -20,6 +20,9 @@ Free and open source, for Windows and Mac.
 
 It speaks English, French, German, Italian, Spanish, Portuguese (Brazil) and Japanese.
 
+> [!IMPORTANT]
+> **This page is the only official source, and Fusion Lifeboat is free.** Donations are optional, and only through my [Ko-fi](https://ko-fi.com/zoltan3d) and [PayPal](https://paypal.me/Zoltan3D) links. If anyone asks you for money for it anywhere else, you're being ripped off.
+
 ## Get started
 
 1. **Download** `FusionLifeboat-x.y.z.zip` from the [latest release](https://github.com/Zoltan3D/fusion-lifeboat/releases/latest) and unzip it. It's the same
@@ -40,7 +43,7 @@ Then click the **Fusion Lifeboat** button in *Utilities > Add-Ins*: choose a fol
   next to it shows the progress. Don't use Fusion meanwhile; your other programs are fine.
 - **The first backup is long**: hours if you have hundreds of designs. You can pause it, stop it and
   continue later.
-- **Mac is a beta.** Two users have made a full backup on theirs, but I don't have a Mac.
+- **Mac is a beta.** Three users have made a full backup on theirs, but I don't have a Mac.
   [Tell me how it goes](https://github.com/Zoltan3D/fusion-lifeboat/issues/1), and see the
   [Mac guide](docs/MACOS.md).
 

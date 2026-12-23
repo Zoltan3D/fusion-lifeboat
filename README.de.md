@@ -20,6 +20,9 @@ Kostenlos und Open Source, für Windows und Mac.
 
 Es spricht Deutsch, Englisch, Französisch, Italienisch, Spanisch, Portugiesisch (Brasilien) und Japanisch.
 
+> [!IMPORTANT]
+> **Diese Seite ist die einzige offizielle Quelle, und Fusion Lifeboat ist kostenlos.** Spenden sind freiwillig und laufen nur über meine Links zu [Ko-fi](https://ko-fi.com/zoltan3d) und [PayPal](https://paypal.me/Zoltan3D). Wenn jemand anderswo Geld dafür verlangt, werden Sie abgezockt.
+
 ## Erste Schritte
 
 1. **Laden Sie** `FusionLifeboat-x.y.z.zip` aus der [neuesten Version](https://github.com/Zoltan3D/fusion-lifeboat/releases/latest) herunter und entpacken Sie die Datei. Sie gilt für Windows und Mac. (Nicht die grüne Schaltfläche *Code*.)
@@ -34,7 +37,7 @@ Klicken Sie dann auf die Schaltfläche **Fusion Lifeboat** unter *Dienstprogramm
 
 - **Fusion wird eingefroren wirken.** Das ist es nicht: Es öffnet und exportiert Ihre Designs eines nach dem anderen. Ein kleines Fenster daneben zeigt den Fortschritt. Benutzen Sie Fusion so lange nicht; Ihre anderen Programme schon.
 - **Die erste Sicherung dauert lange**: Stunden bei Hunderten von Designs. Sie können sie pausieren, anhalten und später fortsetzen.
-- **Der Mac ist noch Beta.** Zwei Nutzer haben auf ihrem eine vollständige Sicherung gemacht, aber ich habe keinen Mac. [Sagen Sie mir, wie es läuft](https://github.com/Zoltan3D/fusion-lifeboat/issues/1), und lesen Sie die [Mac-Anleitung](docs/MACOS.md) (Englisch).
+- **Der Mac ist noch Beta.** Drei Nutzer haben auf ihrem eine vollständige Sicherung gemacht, aber ich habe keinen Mac. [Sagen Sie mir, wie es läuft](https://github.com/Zoltan3D/fusion-lifeboat/issues/1), und lesen Sie die [Mac-Anleitung](docs/MACOS.md) (Englisch).
 
 > [!CAUTION]
 > **Autodesk wird Ihnen E-Mails senden, und das ist normal.** Sie erhalten eine für jedes Design, das andere Designs verwendet (verknüpfte Teile, Spannmittel, Maschine). Das Add-in sichert zuerst alles andere, sagt Ihnen, wie viele E-Mails kommen, und fragt vor dem Start. Löschen Sie am Ende alle auf einmal.

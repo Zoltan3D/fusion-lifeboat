@@ -20,6 +20,9 @@ Gratuito e de código aberto, para Windows e Mac.
 
 Ele fala português (Brasil), inglês, francês, alemão, italiano, espanhol e japonês.
 
+> [!IMPORTANT]
+> **Esta página é a única fonte oficial, e o Fusion Lifeboat é gratuito.** As doações são opcionais e passam só pelos meus links do [Ko-fi](https://ko-fi.com/zoltan3d) e do [PayPal](https://paypal.me/Zoltan3D). Se alguém pedir dinheiro em outro lugar, você está sendo enganado.
+
 ## Para começar
 
 1. **Baixe** `FusionLifeboat-x.y.z.zip` da [versão mais recente](https://github.com/Zoltan3D/fusion-lifeboat/releases/latest) e descompacte. É o mesmo arquivo para Windows e Mac. (Não o botão verde *Code*.)
@@ -34,7 +37,7 @@ Depois clique no botão **Fusion Lifeboat** em *Utilitários > Suplementos*: esc
 
 - **O Fusion vai parecer travado.** Não está: ele abre e exporta seus designs um por um. Uma pequena janela ao lado mostra o progresso. Não use o Fusion enquanto isso; seus outros programas, sim.
 - **O primeiro backup é demorado**: horas se você tem centenas de designs. Você pode pausar, parar e continuar depois.
-- **O Mac está em beta.** Dois usuários fizeram um backup completo no deles, mas eu não tenho Mac. [Conte como foi](https://github.com/Zoltan3D/fusion-lifeboat/issues/1), e leia o [guia para Mac](docs/MACOS.md) (em inglês).
+- **O Mac está em beta.** Três usuários fizeram um backup completo no deles, mas eu não tenho Mac. [Conte como foi](https://github.com/Zoltan3D/fusion-lifeboat/issues/1), e leia o [guia para Mac](docs/MACOS.md) (em inglês).
 
 > [!CAUTION]
 > **A Autodesk vai enviar e-mails, e isso é normal.** Você recebe um para cada design que usa outros designs (peças vinculadas, dispositivo, máquina). O add-in salva primeiro todo o resto, informa quantos e-mails vão chegar e pergunta antes de começar. Apague todos no final.
