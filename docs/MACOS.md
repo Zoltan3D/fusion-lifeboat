@@ -1,6 +1,6 @@
 # Fusion Lifeboat on macOS (beta)
 
-> ⚠️ **This version is a beta.** Two users have made a full backup on their own Mac (M1 Pro and M4), and
+> ⚠️ **This version is a beta.** Three users have made a full backup on their own Mac (M1 Pro, M3 Max and M4), and
 > one of them checked some of the files. The author has no Mac, so display problems may remain. Start with a
 > few designs, into an empty folder, and don't rely on it as your only backup yet.
 
@@ -56,7 +56,7 @@ Design previews as folder icons (a Windows Explorer feature), and the text-only 
 
 ## Français
 
-> ⚠️ **Cette version est une bêta.** Deux utilisateurs ont fait une sauvegarde complète sur leur Mac (M1 Pro
+> ⚠️ **Cette version est une bêta.** Trois utilisateurs ont fait une sauvegarde complète sur leur Mac (M1 Pro, M3 Max
 > et M4), et l'un d'eux a vérifié quelques fichiers. L'auteur n'a pas de Mac : des problèmes d'affichage
 > peuvent rester. Commencez par quelques designs, dans un dossier vide, et n'en faites pas votre seule
 > sauvegarde pour l'instant.
