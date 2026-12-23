@@ -47,11 +47,9 @@ Fusion は Autodesk, Inc. の商標です。
 > **Autodesk がファイルを準備している間、Fusion 自身の「Job Status」ウィンドウも開きます。** これも Fusion
 > Lifeboat から防ぐことはできません。閉じても構いません。バックアップは続きます。
 
-> ⚠️ **macOS：ほとんど検証されていないベータ版です。** 1 名のユーザーが Mac 上の実際の Fusion で 0.7.0 を実行し、
-> バックアップは動作しているようでした。報告された 2 件の表示の問題は 0.8.0 で修正しましたが、作者は Mac を
-> 持っていないため、修正はまだ確認されていません。まず少数のデザインで試し、
-> [結果をお知らせください](https://github.com/Zoltan3D/fusion-lifeboat/issues/1)。テスター募集中です！
-> ガイド：[docs/MACOS.md](docs/MACOS.md)（英語）
+> ⚠️ **macOS：ベータ版。** 2 名のユーザーが自分の Mac（M1 Pro と M4）で完全なバックアップに成功し、うち 1 名は
+> 一部のファイルも確認しました。作者は Mac を持っていないため、表示の問題が残っている可能性があります。まず少数の
+> デザインで試し、[結果をお知らせください](https://github.com/Zoltan3D/fusion-lifeboat/issues/1)。テスター募集中です！ ガイド：[docs/MACOS.md](docs/MACOS.md)（英語）
 
 スクリーンショットは英語版ですが、Fusion が日本語ならアドインも日本語で表示されます。
 

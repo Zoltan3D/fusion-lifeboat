@@ -9,7 +9,7 @@ the change) are credited at the end of their line as `(#N, thanks @handle)`.
 
 ## [Unreleased]
 
-## [0.8.1] - 2026-12-23
+## [0.8.2] - 2026-12-23
 
 - Fixed on macOS: with many designs, the Catalog cut off the previews and hid the names. Thanks to
   DangerousBroccoli679 for the photo.
@@ -18,8 +18,13 @@ the change) are credited at the end of their line as `(#N, thanks @handle)`.
   design Fusion is probably stuck on, and what to do. Thanks to charlie-x for the idea.
 - **Start backup did nothing** when no project was ticked, without saying so. The first inventory
   now ticks everything, and Start always tells why it has nothing to do. Thanks to Nali01.
+- The panel says how many files there are to back up as soon as the inventory is done, and when
+  you tick or untick something. It showed the numbers of the previous backup.
 - A calmer panel: shorter texts with the rest under "More details", and during a backup only the
   progress is shown. Thanks again to charlie-x.
+- macOS: two users made a full backup on their own Mac. Still a beta.
+
+(0.8.1 was a test version, never published.)
 
 ## [0.8.0] - 2026-12-22
 

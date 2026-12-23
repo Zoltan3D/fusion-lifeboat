@@ -224,6 +224,26 @@ def test_the_first_inventory_ticks_everything_later_ones_keep_the_choice(env):
     assert not ticked["fold-parts"] and ticked["p1"]
 
 
+def test_the_panel_counts_what_start_would_do(env):
+    app, root = env
+    engine = scanned(root)
+    todo = lambda: engine.status()["counts"]["todo"]  # noqa: E731
+    assert todo() == 0
+    engine.handle("check", {"ids": ["p1"], "checked": True})
+    first = todo()
+    assert first > 0 and engine.plan is None  # counted, not planned
+    engine.handle("start", {})
+    assert engine.journal.counts(engine.plan)["todo"] == first
+    drive(engine)
+    assert todo() == 0 and engine.status()["counts"]["done"] == first
+    engine.handle("check", {"ids": ["fold-parts"], "checked": True})
+    more = todo()
+    assert more > 0  # before, it kept the numbers of the last backup
+    engine.start_scan()
+    drive(engine)
+    assert f"{more} files to back up." in engine.outcome["text"]
+
+
 def test_start_says_why_it_has_nothing_to_do(env):
     app, root = env
     engine = scanned(root)

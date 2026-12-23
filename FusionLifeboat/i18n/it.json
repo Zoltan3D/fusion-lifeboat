@@ -424,5 +424,7 @@
  "What you ticked has no file for the formats of step 3.": "Ciò che hai selezionato non contiene file per i formati del passo 3.",
  "Nothing new to back up": "Nulla di nuovo da salvare",
  "{n} files have a problem: Retry or Skip each in the list below.": "{n} file hanno un problema: riprova o salta ciascuno nell'elenco qui sotto.",
- "Everything is ticked: untick what you don't want.": "Tutto è selezionato: deseleziona ciò che non vuoi."
+ "Everything is ticked: untick what you don't want.": "Tutto è selezionato: deseleziona ciò che non vuoi.",
+ "{n} files to back up.": "{n} file da salvare.",
+ "Nothing new to back up.": "Nulla di nuovo da salvare."
 }

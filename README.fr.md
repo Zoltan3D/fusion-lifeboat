@@ -48,10 +48,9 @@ marques d'Autodesk, Inc.
 > **Fusion ouvre aussi sa propre fenêtre « Job Status »** pendant qu'Autodesk prépare ces fichiers. Fusion
 > Lifeboat ne peut pas l'empêcher non plus. Vous pouvez la fermer : la sauvegarde continue.
 
-> ⚠️ **macOS : bêta, très peu testée.** Un utilisateur a lancé la 0.7.0 dans un vrai Fusion sur Mac : la
-> sauvegarde semblait fonctionner, et les deux problèmes d'affichage signalés sont corrigés dans la 0.8.0.
-> L'auteur n'a pas de Mac : ces corrections ne sont pas encore confirmées. Essayez d'abord sur quelques
-> designs et [dites-nous ce que ça donne](https://github.com/Zoltan3D/fusion-lifeboat/issues/1) : testeurs recherchés !
+> ⚠️ **macOS : bêta.** Deux utilisateurs ont fait une sauvegarde complète sur leur Mac (M1 Pro et M4), et
+> l'un d'eux a vérifié quelques fichiers. L'auteur n'a pas de Mac : des problèmes d'affichage peuvent rester.
+> Essayez d'abord sur quelques designs et [dites-nous ce que ça donne](https://github.com/Zoltan3D/fusion-lifeboat/issues/1) : testeurs recherchés !
 > Guide : [docs/MACOS.md](docs/MACOS.md#français).
 
 Les captures d'écran sont en anglais ; l'add-on est en français si Fusion l'est.

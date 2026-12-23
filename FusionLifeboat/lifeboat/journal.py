@@ -241,12 +241,42 @@ class Journal:
         cloud version arrives, the former latest version moves to "<name> - versions", its
         target changes and it is written again there."""
         plan = int(self.get("plan", 0)) + 1
+        order = 0
+        for f, version, folder, name, keys in self._wanted(wanted_for):
+            order += 1
+            self._plan_task(f, version, folder, name, keys, plan, order, exists)
+        self.db.execute(
+            "UPDATE tasks SET state = 'skipped' WHERE (plan IS NULL OR plan < ?)"
+            " AND state IN ('todo', 'failed', 'in_progress')",
+            (plan,),
+        )
+        self.db.commit()
+        self.set("plan", plan)
+        return plan
+
+    def expected(self, wanted_for):
+        """Counts by state as if a run were planned now, without planning it: what the panel
+        shows between two runs. (Files deleted from the disk only show up at Start.)"""
+        rows = {
+            (r["file_id"], r["version"]): r
+            for r in self.db.execute(
+                "SELECT file_id, version, state, done, dropped, user_skip FROM tasks"
+            )
+        }
+        result = dict.fromkeys(STATES, 0)
+        for f, version, _folder, _name, keys in self._wanted(wanted_for):
+            row = rows.get((f["file_id"], version))
+            done = json.loads(row["done"] or "[]") if row else []
+            result[self._next_state(row, keys, done) if row else "todo"] += 1
+        return result
+
+    def _wanted(self, wanted_for):
+        """(file, version, folder, name, format keys) of everything ticked, in order."""
         glob, overrides = self.global_policy(), self.overrides()
         files = self.db.execute(
             "SELECT f.*, n.rel_path FROM files f JOIN nodes n ON n.id = f.folder_id"
             " WHERE n.checked = 1 ORDER BY n.rel_path, f.ord"
         ).fetchall()
-        order = 0
         siblings = self.sibling_folders()
         for f in files:
             keys = list(wanted_for(f["ext"]))
@@ -257,16 +287,21 @@ class Journal:
             )
             for version in versions:
                 folder, name = self.target_for(f, version, siblings)
-                order += 1
-                self._plan_task(f, version, folder, name, keys, plan, order, exists)
-        self.db.execute(
-            "UPDATE tasks SET state = 'skipped' WHERE (plan IS NULL OR plan < ?)"
-            " AND state IN ('todo', 'failed', 'in_progress')",
-            (plan,),
-        )
-        self.db.commit()
-        self.set("plan", plan)
-        return plan
+                yield f, version, folder, name, keys
+
+    @staticmethod
+    def _next_state(row, keys, done):
+        """State of a known task in a new run, `done` being the formats still valid."""
+        dropped = set(json.loads(row["dropped"] or "[]"))
+        if row["user_skip"] and not done:
+            return "skipped"  # you chose Skip: stays skipped
+        if set(keys) - dropped <= set(done):
+            return "done"  # also when Fusion stopped on a format: that one is given up
+        if row["state"] in ("quarantined", "failed"):
+            # NOT retried by a new run: one corrupt design made Fusion grow by 18 GB on every
+            # attempt. Only "Retry" brings them back.
+            return row["state"]
+        return "todo"
 
     def sibling_folders(self):
         """folder id -> lower-case names of its cloud subfolders (as written on disk)."""
@@ -345,20 +380,11 @@ class Journal:
             )
             return
         done = json.loads(row["done"] or "[]")
-        dropped = set(json.loads(row["dropped"] or "[]"))
         if row["rel_folder"] != folder or row["export_name"] != name:
             done = []  # the file moves: write it again at its new place
         if exists:
             done = [k for k in done if exists(folder, name, k)]
-        state = row["state"]
-        if row["user_skip"] and not done:
-            state = "skipped"  # you chose Skip: stays skipped
-        elif set(keys) - dropped <= set(done):
-            state = "done"  # also when Fusion stopped on a format: that one is given up
-        elif state not in ("quarantined", "failed"):
-            # Failed and quarantined files are NOT retried by a new run: one corrupt design
-            # made Fusion grow by 18 GB on every attempt. Only "Retry" brings them back.
-            state = "todo"
+        state = self._next_state(row, keys, done)
         self.db.execute(
             "UPDATE tasks SET latest = ?, rel_folder = ?, export_name = ?, ext = ?, wanted = ?,"
             " done = ?, state = ?, plan = ?, ord = ?, error = CASE WHEN ? = 'todo' THEN NULL"

@@ -853,6 +853,10 @@ class Engine:
             )
         if self.journal.tick_all_at_first():
             text = join(text, tr("Everything is ticked: untick what you don't want."))
+        todo = self.expected()["todo"]
+        text = join(
+            text, tr("{n} files to back up.", n=todo) if todo else tr("Nothing new to back up.")
+        )
         self.outcome = {
             "kind": "scan",
             "ok": not self.scan_errors,
@@ -873,6 +877,10 @@ class Engine:
         self.send("snapshot", self.snapshot())
 
     # --- backup -------------------------------------------------------------------
+
+    def expected(self):
+        s = self.settings()
+        return self.journal.expected(wanted_for(profile_formats(s["profile"], s["custom"])))
 
     def nothing_to_do(self, counts):
         """Start had nothing to export: say why, or it looks as if the button did nothing."""
@@ -1088,7 +1096,8 @@ class Engine:
         self.failures_in_a_row = 0
         self.message = tr("Backup running")
         self.publish()
-        self.schedule(0.2)
+        adsk.doEvents()
+        self.schedule(1.0)  # the panel shows the numbers before Fusion is busy with a design
 
     def pause(self, reason=None):
         reason = reason or tr("Paused")
@@ -1686,6 +1695,8 @@ class Engine:
 
     def status(self):
         counts = self.journal.counts(self.plan) if (self.journal and self.plan) else {}
+        if self.mode == "idle" and self.journal and self.journal.get("scanned_at"):
+            counts = self.expected()  # what Start would do now, not what the last run did
         phase = self.mode
         if self.mode == "scanning":
             c = self.scan_counts
@@ -2010,6 +2021,8 @@ class Engine:
             self.skip(data.get("keys") or [], undo=action == "unskip")
         else:
             return {}
+        if action in ("check", "policy", "settings") and self.mode == "idle" and self.journal:
+            self.publish()  # another number of files to back up
         return {"ok": True, "mode": self.mode, "message": self.message}
 
 

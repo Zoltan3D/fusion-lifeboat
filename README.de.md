@@ -48,10 +48,9 @@ Fusion sind Marken von Autodesk, Inc.
 > **Fusion öffnet außerdem sein eigenes Fenster „Job Status“**, während Autodesk diese Dateien erstellt.
 > Auch das kann Fusion Lifeboat nicht verhindern. Sie können es schließen: Die Sicherung läuft weiter.
 
-> ⚠️ **macOS: Beta, kaum getestet.** Ein Nutzer hat 0.7.0 in einem echten Fusion auf dem Mac ausgeführt:
-> Die Sicherung schien zu funktionieren, und die zwei gemeldeten Anzeigeprobleme sind in 0.8.0 behoben. Der
-> Autor hat keinen Mac, diese Korrekturen sind also noch nicht bestätigt. Probieren Sie es zuerst mit wenigen
-> Designs und [berichten Sie uns](https://github.com/Zoltan3D/fusion-lifeboat/issues/1): Tester gesucht!
+> ⚠️ **macOS: Beta.** Zwei Nutzer haben auf ihrem eigenen Mac (M1 Pro und M4) eine vollständige Sicherung
+> gemacht, einer hat einige Dateien geprüft. Der Autor hat keinen Mac, Anzeigeprobleme sind also noch möglich.
+> Probieren Sie es zuerst mit wenigen Designs und [berichten Sie uns](https://github.com/Zoltan3D/fusion-lifeboat/issues/1): Tester gesucht!
 > Anleitung: [docs/MACOS.md](docs/MACOS.md).
 
 Die Bildschirmfotos sind auf Englisch; das Add-in ist auf Deutsch, wenn Fusion es ist.

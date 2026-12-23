@@ -1,10 +1,8 @@
-# Fusion Lifeboat on macOS (barely tested beta)
+# Fusion Lifeboat on macOS (beta)
 
-> ⚠️ **This version is barely tested.** One user has run 0.7.0 in a real Fusion on a Mac: the backup
-> seemed to work, and the two display problems reported are fixed in 0.8.0, not confirmed yet. The author has no Mac. An
-> automated Mac without Fusion checks that the window opens, that the catalog reads a backup and
-> that memory is measured; the export itself was only tested on Windows. Start with a few designs,
-> into an empty folder, and don't rely on it as your only backup until it is confirmed.
+> ⚠️ **This version is a beta.** Two users have made a full backup on their own Mac (M1 Pro and M4), and
+> one of them checked some of the files. The author has no Mac, so display problems may remain. Start with a
+> few designs, into an empty folder, and don't rely on it as your only backup yet.
 
 Your designs in the cloud are only opened and closed without saving, never changed.
 
@@ -58,12 +56,10 @@ Design previews as folder icons (a Windows Explorer feature), and the text-only 
 
 ## Français
 
-> ⚠️ **Cette version est très peu testée.** Un utilisateur a lancé la 0.7.0 dans un vrai Fusion sur Mac :
-> la sauvegarde semblait fonctionner, et les deux problèmes d'affichage signalés sont corrigés dans la 0.8.0,
-> sans confirmation pour l'instant. L'auteur n'a pas de Mac. Un
-> Mac automatisé, sans Fusion, vérifie que la fenêtre s'ouvre, que le catalogue lit une sauvegarde
-> et que la mémoire est mesurée ; l'export n'a été testé que sous Windows. Commencez par quelques
-> designs, dans un dossier vide, et n'en faites pas votre seule sauvegarde pour l'instant.
+> ⚠️ **Cette version est une bêta.** Deux utilisateurs ont fait une sauvegarde complète sur leur Mac (M1 Pro
+> et M4), et l'un d'eux a vérifié quelques fichiers. L'auteur n'a pas de Mac : des problèmes d'affichage
+> peuvent rester. Commencez par quelques designs, dans un dossier vide, et n'en faites pas votre seule
+> sauvegarde pour l'instant.
 
 Vos designs dans le cloud sont seulement ouverts puis fermés sans enregistrer, jamais modifiés.
 

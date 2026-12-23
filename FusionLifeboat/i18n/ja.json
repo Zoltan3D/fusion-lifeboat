@@ -424,5 +424,7 @@
  "What you ticked has no file for the formats of step 3.": "チェックした項目には、手順 3 の形式で保存できるファイルがありません。",
  "Nothing new to back up": "新しくバックアップするものはありません",
  "{n} files have a problem: Retry or Skip each in the list below.": "{n} 件のファイルに問題があります。下の一覧で、それぞれ再試行またはスキップしてください。",
- "Everything is ticked: untick what you don't want.": "すべてにチェックが入っています。不要なものはチェックを外してください。"
+ "Everything is ticked: untick what you don't want.": "すべてにチェックが入っています。不要なものはチェックを外してください。",
+ "{n} files to back up.": "バックアップするファイル：{n} 件。",
+ "Nothing new to back up.": "新しくバックアップするものはありません。"
 }

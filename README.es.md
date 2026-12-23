@@ -47,11 +47,9 @@ marcas de Autodesk, Inc.
 > **Fusion también abre su propia ventana "Job Status"** mientras Autodesk prepara estos archivos. Fusion
 > Lifeboat tampoco puede evitarlo. Puedes cerrarla: la copia continúa.
 
-> ⚠️ **macOS: beta, muy poco probada.** Un usuario ha ejecutado la 0.7.0 en un Fusion real en un Mac: la copia
-> parecía funcionar, y los dos problemas de visualización señalados están corregidos en la 0.8.0. El autor no
-> tiene Mac, así que estas correcciones aún no están confirmadas. Pruébala primero con pocos diseños y
-> [cuéntanos qué pasa](https://github.com/Zoltan3D/fusion-lifeboat/issues/1): ¡buscamos probadores!
-> Guía: [docs/MACOS.md](docs/MACOS.md).
+> ⚠️ **macOS: beta.** Dos usuarios han hecho una copia completa en su propio Mac (M1 Pro y M4), y uno de ellos
+> comprobó algunos archivos. El autor no tiene Mac: pueden quedar problemas de visualización. Pruébala primero
+> con pocos diseños y [cuéntanos qué pasa](https://github.com/Zoltan3D/fusion-lifeboat/issues/1): ¡buscamos probadores! Guía: [docs/MACOS.md](docs/MACOS.md).
 
 Las capturas están en inglés; el complemento está en español si Fusion lo está.
 

@@ -47,11 +47,9 @@ marcas da Autodesk, Inc.
 > **O Fusion também abre sua própria janela "Job Status"** enquanto a Autodesk prepara esses arquivos. O
 > Fusion Lifeboat também não pode impedir isso. Você pode fechá-la: o backup continua.
 
-> ⚠️ **macOS: beta, muito pouco testado.** Um usuário executou a 0.7.0 em um Fusion de verdade em um Mac: o
-> backup parecia funcionar, e os dois problemas de exibição relatados foram corrigidos na 0.8.0. O autor não
-> tem Mac, então essas correções ainda não foram confirmadas. Experimente primeiro com poucos designs e
-> [conte o que aconteceu](https://github.com/Zoltan3D/fusion-lifeboat/issues/1): procuramos testadores!
-> Guia: [docs/MACOS.md](docs/MACOS.md).
+> ⚠️ **macOS: beta.** Dois usuários fizeram um backup completo no próprio Mac (M1 Pro e M4), e um deles conferiu
+> alguns arquivos. O autor não tem Mac: ainda pode haver problemas de exibição. Experimente primeiro com poucos
+> designs e [conte o que aconteceu](https://github.com/Zoltan3D/fusion-lifeboat/issues/1): procuramos testadores! Guia: [docs/MACOS.md](docs/MACOS.md).
 
 As capturas de tela estão em inglês; o add-in fica em português se o Fusion estiver.
 
