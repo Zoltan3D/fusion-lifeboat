@@ -203,7 +203,6 @@
  "Monitor script not found: {path}": "Script de suivi introuvable : {path}",
  "Inventory finished with {errors} errors: {folders} folders, {files} files in {took}. See Recent activity, then run it again.": "Inventaire terminé avec {errors} erreurs : {folders} dossiers, {files} fichiers en {took}. Voir Activité récente, puis relancez-le.",
  "Inventory finished: {folders} folders, {files} files in {took}.": "Inventaire terminé : {folders} dossiers, {files} fichiers en {took}.",
- "Nothing to do: everything ticked is already backed up.": "Rien à faire : tout ce qui est coché est déjà sauvegardé.",
  "Every backed-up design already has its preview.": "Chaque design sauvegardé a déjà son aperçu.",
  "Target folder for the backup": "Dossier de destination de la sauvegarde",
  "Pause or stop the backup first.": "Mettez d'abord la sauvegarde en pause ou arrêtez-la.",
@@ -416,5 +415,14 @@
  "Double-click <b>Fusion Lifeboat Viewer.cmd</b> in the backup folder.": "Double-cliquez sur <b>Fusion Lifeboat Viewer.cmd</b> dans le dossier de sauvegarde.",
  "Last file saved {time} ago": "Dernier fichier sauvé il y a {time}",
  "{n} saved in the last hour": "{n} sauvés dans la dernière heure",
- "Probably stuck on {file}. If nothing changes within the hour, close Fusion in the Task Manager and start it again: what is saved stays saved, and the backup continues.": "Probablement bloqué sur {file}. Si rien ne change dans l'heure, fermez Fusion dans le Gestionnaire des tâches et relancez-le : ce qui est sauvé reste sauvé, et la sauvegarde continue."
+ "Probably stuck on {file}. If nothing changes within the hour, close Fusion in the Task Manager and start it again: what is saved stays saved, and the backup continues.": "Probablement bloqué sur {file}. Si rien ne change dans l'heure, fermez Fusion dans le Gestionnaire des tâches et relancez-le : ce qui est sauvé reste sauvé, et la sauvegarde continue.",
+ "Nothing is ticked": "Rien n'est coché",
+ "Tick your projects in step 2, or press All, then Start backup.": "Cochez vos projets à l'étape 2, ou cliquez sur Tout, puis Lancer la sauvegarde.",
+ "Everything is up to date": "Tout est à jour",
+ "All {n} files ticked are already backed up. After changes in Fusion, take the inventory again.": "Les {n} fichiers cochés sont déjà sauvegardés. Après des modifications dans Fusion, refaites l'inventaire.",
+ "Nothing to back up": "Rien à sauvegarder",
+ "What you ticked has no file for the formats of step 3.": "Ce que vous avez coché ne contient aucun fichier pour les formats de l'étape 3.",
+ "Nothing new to back up": "Rien de nouveau à sauvegarder",
+ "{n} files have a problem: Retry or Skip each in the list below.": "{n} fichiers ont un problème : Réessayer ou Ignorer pour chacun, dans la liste ci-dessous.",
+ "Everything is ticked: untick what you don't want.": "Tout est coché : décochez ce que vous ne voulez pas."
 }

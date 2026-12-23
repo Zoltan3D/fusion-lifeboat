@@ -145,7 +145,7 @@ folgen der Sprache von Fusion; das Menü oben im Panel (auch unter *Einstellunge
 1. **Zielordner**: wohin die Sicherung geht (ein lokaler Datenträger mit viel Platz).
 2. **Bestandsaufnahme starten**: listet jeden Hub, jedes Projekt und jeden Ordner mit der Zahl
    der Designs, Zeichnungen und Versionen. Nichts wird geöffnet oder heruntergeladen.
-3. **Haken Sie an**, was gesichert werden soll. Wählen Sie, wie viele Versionen für alle Projekte
+3. **Haken Sie an**, was gesichert werden soll (beim ersten Mal ist alles angehakt). Wählen Sie, wie viele Versionen für alle Projekte
    behalten werden (*nur die neueste*, *die letzten N*, *alle*), und ändern Sie es pro Projekt im
    Baum.
 

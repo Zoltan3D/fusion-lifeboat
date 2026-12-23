@@ -203,7 +203,6 @@
  "Monitor script not found: {path}": "Script di monitoraggio non trovato: {path}",
  "Inventory finished with {errors} errors: {folders} folders, {files} files in {took}. See Recent activity, then run it again.": "Inventario terminato con {errors} errori: {folders} cartelle, {files} file in {took}. Vedi Attività recente, poi rieseguilo.",
  "Inventory finished: {folders} folders, {files} files in {took}.": "Inventario terminato: {folders} cartelle, {files} file in {took}.",
- "Nothing to do: everything ticked is already backed up.": "Niente da fare: tutto ciò che è spuntato è già salvato.",
  "Every backed-up design already has its preview.": "Ogni design salvato ha già la sua anteprima.",
  "Target folder for the backup": "Cartella di destinazione del backup",
  "Pause or stop the backup first.": "Prima metti in pausa o ferma il backup.",
@@ -416,5 +415,14 @@
  "Double-click <b>Fusion Lifeboat Viewer.cmd</b> in the backup folder.": "Fai doppio clic su <b>Fusion Lifeboat Viewer.cmd</b> nella cartella del backup.",
  "Last file saved {time} ago": "Ultimo file salvato {time} fa",
  "{n} saved in the last hour": "{n} salvati nell'ultima ora",
- "Probably stuck on {file}. If nothing changes within the hour, close Fusion in the Task Manager and start it again: what is saved stays saved, and the backup continues.": "Probabilmente bloccato su {file}. Se entro un'ora non cambia nulla, chiudi Fusion da Gestione attività e riavvialo: ciò che è salvato resta salvato e il backup continua."
+ "Probably stuck on {file}. If nothing changes within the hour, close Fusion in the Task Manager and start it again: what is saved stays saved, and the backup continues.": "Probabilmente bloccato su {file}. Se entro un'ora non cambia nulla, chiudi Fusion da Gestione attività e riavvialo: ciò che è salvato resta salvato e il backup continua.",
+ "Nothing is ticked": "Nulla è selezionato",
+ "Tick your projects in step 2, or press All, then Start backup.": "Seleziona i tuoi progetti al passo 2, o premi Tutto, poi Avvia backup.",
+ "Everything is up to date": "È tutto aggiornato",
+ "All {n} files ticked are already backed up. After changes in Fusion, take the inventory again.": "Tutti i {n} file selezionati sono già salvati. Dopo modifiche in Fusion, rifai l'inventario.",
+ "Nothing to back up": "Nulla da salvare",
+ "What you ticked has no file for the formats of step 3.": "Ciò che hai selezionato non contiene file per i formati del passo 3.",
+ "Nothing new to back up": "Nulla di nuovo da salvare",
+ "{n} files have a problem: Retry or Skip each in the list below.": "{n} file hanno un problema: riprova o salta ciascuno nell'elenco qui sotto.",
+ "Everything is ticked: untick what you don't want.": "Tutto è selezionato: deseleziona ciò che non vuoi."
 }

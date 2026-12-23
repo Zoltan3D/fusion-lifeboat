@@ -767,6 +767,9 @@ function bannerState(s) {
     return { cls: "warn", icon: "⏸", title: t("Paused"), detail: s.message || t("Press Resume to continue.") };
   }
   const o = s.outcome;
+  const none = o && { unticked: t("Nothing is ticked"), empty: t("Nothing to back up"),
+    problems: t("Nothing new to back up"), uptodate: t("Everything is up to date") }[o.kind];
+  if (none) return { cls: o.ok ? "ok" : "warn", icon: o.ok ? "✓" : "⚠", title: none, detail: o.text };
   if (o) {
     const title = o.ok
       ? ({ scan: t("Inventory finished"), run: t("Backup finished"), stop: t("Backup stopped"),
@@ -932,6 +935,8 @@ $("btnRoot").onclick = () => send("choose_root").then((d) => { if (d && d.tree) 
 $("btnOpen").onclick = () => send("open_root");
 $("btnScan").onclick = () => send("scan");
 function startBackup() {
+  const ticked = snap && (kids[""] || []).some((id) => agg[id].checked);
+  if (!ticked) return send("start");  // Fusion Lifeboat answers that nothing is ticked
   if (snap && snap.settings && snap.settings.hide_start_warning) return send("start");
   $("warnHide").checked = false;
   $("warnOverlay").style.display = "flex";

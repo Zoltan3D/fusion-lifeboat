@@ -16,6 +16,8 @@ the change) are credited at the end of their line as `(#N, thanks @handle)`.
 - **Slow or stuck?** The Fusion Lifeboat window and the panel now say when the last file was saved,
   and the window how many were saved in the last hour. After 15 minutes without news it names the
   design Fusion is probably stuck on, and what to do. Thanks to charlie-x for the idea.
+- **Start backup did nothing** when no project was ticked, without saying so. The first inventory
+  now ticks everything, and Start always tells why it has nothing to do. Thanks to Nali01.
 - A calmer panel: shorter texts with the rest under "More details", and during a backup only the
   progress is shown. Thanks again to charlie-x.
 

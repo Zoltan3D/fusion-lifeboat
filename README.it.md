@@ -139,7 +139,7 @@ la lingua di Fusion; il menu in cima al pannello (anche in *Impostazioni*) la ca
 1. **Cartella di destinazione**: dove va il backup (un disco locale con molto spazio).
 2. **Fai l'inventario**: elenca ogni hub, progetto e cartella con il numero di design, disegni e
    versioni. Nulla viene aperto o scaricato.
-3. **Spunta** cosa salvare. Scegli quante versioni tenere per tutti i progetti (*solo l'ultima*,
+3. **Spunta** cosa salvare (la prima volta è tutto selezionato). Scegli quante versioni tenere per tutti i progetti (*solo l'ultima*,
    *ultime N*, *tutte*) e cambialo per progetto nell'albero.
 
    <img src="docs/images/panel-selection.png" width="420" alt="Albero di selezione con le versioni per progetto">

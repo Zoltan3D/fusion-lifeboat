@@ -851,6 +851,8 @@ class Engine:
                 files=c["files"],
                 took=took,
             )
+        if self.journal.tick_all_at_first():
+            text = join(text, tr("Everything is ticked: untick what you don't want."))
         self.outcome = {
             "kind": "scan",
             "ok": not self.scan_errors,
@@ -871,6 +873,30 @@ class Engine:
         self.send("snapshot", self.snapshot())
 
     # --- backup -------------------------------------------------------------------
+
+    def nothing_to_do(self, counts):
+        """Start had nothing to export: say why, or it looks as if the button did nothing."""
+        ok, problems = False, counts["failed"] + counts["quarantined"]
+        if not self.journal.any_checked():
+            kind, text = (
+                "unticked",
+                tr("Tick your projects in step 2, or press All, then Start backup."),
+            )
+        elif problems:
+            kind = "problems"
+            text = tr("{n} files have a problem: Retry or Skip each in the list below.", n=problems)
+        elif not counts["done"]:
+            kind, text = "empty", tr("What you ticked has no file for the formats of step 3.")
+        else:
+            ok, kind = True, "uptodate"
+            text = tr(
+                "All {n} files ticked are already backed up. After changes in Fusion, take the "
+                "inventory again.",
+                n=counts["done"],
+            )
+        self.message = text
+        self.outcome = {"kind": kind, "ok": ok, "text": text, "time": time.strftime("%H:%M")}
+        self.publish()
 
     def start_run(self):
         self.need_root()
@@ -896,8 +922,7 @@ class Engine:
         self.plan = self.journal.plan(wanted_for(fmt), exists)
         counts = self.journal.counts(self.plan)
         if not counts["todo"]:
-            self.message = tr("Nothing to do: everything ticked is already backed up.")
-            self.publish()
+            self.nothing_to_do(counts)
             return
         self.journal.set("run", {"plan": self.plan, "state": "running", "started": time.time()})
         self.save(active_root=root)

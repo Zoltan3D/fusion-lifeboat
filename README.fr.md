@@ -144,7 +144,7 @@ la langue de Fusion ; le menu en haut du panneau (aussi dans *Réglages*) permet
 1. **Dossier de destination** : où va la sauvegarde (un disque local avec beaucoup de place).
 2. **Faire l'inventaire** : liste chaque hub, projet et dossier avec son nombre de designs, de
    mises en plan et de versions. Rien n'est ouvert ni téléchargé.
-3. **Cochez** ce qu'il faut sauvegarder. Choisissez combien de versions garder pour tous les
+3. **Cochez** ce qu'il faut sauvegarder (la première fois, tout est coché). Choisissez combien de versions garder pour tous les
    projets (*dernière uniquement*, *N dernières*, *toutes*), et changez-le par projet dans
    l'arbre.
 

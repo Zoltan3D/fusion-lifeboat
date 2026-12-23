@@ -133,7 +133,7 @@ Fusion's language; the menu at the top of the panel (also in *Settings*) changes
 1. **Target folder**: where the backup goes (a local disk with plenty of space).
 2. **Take inventory**: lists every hub, project and folder with its number of designs,
    drawings and versions. Nothing is opened or downloaded.
-3. **Tick** what to back up. Choose how many versions to keep for all projects (*latest only*,
+3. **Tick** what to back up (the first time, everything is ticked). Choose how many versions to keep for all projects (*latest only*,
    *last N*, *all*), and override it per project in the tree.
 
    <img src="docs/images/panel-selection.png" width="420" alt="Selection tree with versions per project">

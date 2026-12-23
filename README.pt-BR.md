@@ -140,7 +140,7 @@ muda.
 1. **Pasta de destino**: para onde vai o backup (um disco local com bastante espaço).
 2. **Fazer inventário**: lista cada hub, projeto e pasta com o número de designs, desenhos e
    versões. Nada é aberto nem baixado.
-3. **Marque** o que salvar. Escolha quantas versões manter para todos os projetos (*só a mais
+3. **Marque** o que salvar (na primeira vez, tudo está marcado). Escolha quantas versões manter para todos os projetos (*só a mais
    recente*, *últimas N*, *todas*) e mude por projeto na árvore.
 
    <img src="docs/images/panel-selection.png" width="420" alt="Árvore de seleção com versões por projeto">

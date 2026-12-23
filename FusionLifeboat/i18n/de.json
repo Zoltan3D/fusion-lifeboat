@@ -203,7 +203,6 @@
  "Monitor script not found: {path}": "Monitor-Skript nicht gefunden: {path}",
  "Inventory finished with {errors} errors: {folders} folders, {files} files in {took}. See Recent activity, then run it again.": "Bestandsaufnahme mit {errors} Fehlern beendet: {folders} Ordner, {files} Dateien in {took}. Siehe Letzte Aktivität, dann erneut ausführen.",
  "Inventory finished: {folders} folders, {files} files in {took}.": "Bestandsaufnahme fertig: {folders} Ordner, {files} Dateien in {took}.",
- "Nothing to do: everything ticked is already backed up.": "Nichts zu tun: Alles Angehakte ist schon gesichert.",
  "Every backed-up design already has its preview.": "Jedes gesicherte Design hat bereits seine Vorschau.",
  "Target folder for the backup": "Zielordner für die Sicherung",
  "Pause or stop the backup first.": "Halten Sie die Sicherung zuerst an oder stoppen Sie sie.",
@@ -416,5 +415,14 @@
  "Double-click <b>Fusion Lifeboat Viewer.cmd</b> in the backup folder.": "Doppelklicken Sie auf <b>Fusion Lifeboat Viewer.cmd</b> im Sicherungsordner.",
  "Last file saved {time} ago": "Letzte Datei vor {time} gesichert",
  "{n} saved in the last hour": "{n} in der letzten Stunde gesichert",
- "Probably stuck on {file}. If nothing changes within the hour, close Fusion in the Task Manager and start it again: what is saved stays saved, and the backup continues.": "Hängt wahrscheinlich bei {file}. Wenn sich innerhalb einer Stunde nichts ändert, schließen Sie Fusion im Task-Manager und starten Sie es neu: Was gesichert ist, bleibt gesichert, und die Sicherung geht weiter."
+ "Probably stuck on {file}. If nothing changes within the hour, close Fusion in the Task Manager and start it again: what is saved stays saved, and the backup continues.": "Hängt wahrscheinlich bei {file}. Wenn sich innerhalb einer Stunde nichts ändert, schließen Sie Fusion im Task-Manager und starten Sie es neu: Was gesichert ist, bleibt gesichert, und die Sicherung geht weiter.",
+ "Nothing is ticked": "Nichts ist angehakt",
+ "Tick your projects in step 2, or press All, then Start backup.": "Haken Sie Ihre Projekte in Schritt 2 an oder klicken Sie auf Alle, dann auf Sicherung starten.",
+ "Everything is up to date": "Alles ist aktuell",
+ "All {n} files ticked are already backed up. After changes in Fusion, take the inventory again.": "Alle {n} angehakten Dateien sind bereits gesichert. Nach Änderungen in Fusion nehmen Sie die Bestandsaufnahme erneut vor.",
+ "Nothing to back up": "Nichts zu sichern",
+ "What you ticked has no file for the formats of step 3.": "In Ihrer Auswahl gibt es keine Datei für die Formate aus Schritt 3.",
+ "Nothing new to back up": "Nichts Neues zu sichern",
+ "{n} files have a problem: Retry or Skip each in the list below.": "{n} Dateien haben ein Problem: in der Liste unten jeweils erneut versuchen oder überspringen.",
+ "Everything is ticked: untick what you don't want.": "Alles ist angehakt: Entfernen Sie den Haken bei dem, was Sie nicht wollen."
 }

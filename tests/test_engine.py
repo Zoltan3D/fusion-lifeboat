@@ -205,7 +205,36 @@ def scanned(root):
     engine = new_engine(root)
     engine.start_scan()
     drive(engine)
+    everything = [n["id"] for n in engine.journal.tree()]
+    engine.handle("check", {"ids": everything, "checked": False})  # each test ticks its own
     return engine
+
+
+def test_the_first_inventory_ticks_everything_later_ones_keep_the_choice(env):
+    app, root = env
+    engine = new_engine(root)
+    engine.start_scan()
+    drive(engine)
+    assert all(n["checked"] for n in engine.journal.tree())
+    assert "Everything is ticked" in engine.outcome["text"]
+    engine.handle("check", {"ids": ["fold-parts"], "checked": False})
+    engine.start_scan()
+    drive(engine)
+    ticked = {n["id"]: n["checked"] for n in engine.journal.tree()}
+    assert not ticked["fold-parts"] and ticked["p1"]
+
+
+def test_start_says_why_it_has_nothing_to_do(env):
+    app, root = env
+    engine = scanned(root)
+    engine.handle("start", {})
+    assert engine.outcome["kind"] == "unticked" and not engine.outcome["ok"]
+    engine.handle("check", {"ids": ["p1"], "checked": True})
+    engine.handle("start", {})
+    drive(engine)
+    assert engine.outcome["kind"] == "run"
+    engine.handle("start", {})
+    assert engine.outcome["kind"] == "uptodate" and engine.outcome["ok"]
 
 
 def test_inventory_builds_the_tree_without_opening_anything(env):
@@ -307,7 +336,7 @@ def test_a_second_run_only_does_what_is_new(env):
     drive(engine)
     opened = len(app.opened)
     engine.start_run()
-    assert engine.mode == "idle" and "Nothing to do" in engine.message
+    assert engine.mode == "idle" and "already backed up" in engine.message
     assert len(app.opened) == opened
 
 
@@ -666,7 +695,7 @@ def test_a_moved_backup_folder_is_reported_and_continues_from_its_new_place(env,
     assert snap["root"] is None and snap["missing_root"] == root
     panel.open_root(moved)  # what "Choose..." does with the new place
     panel.start_run()
-    assert "Nothing to do" in panel.message  # everything already saved is recognised
+    assert "already backed up" in panel.message  # everything already saved is recognised
 
 
 # --- previews -----------------------------------------------------------------------------

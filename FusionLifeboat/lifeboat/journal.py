@@ -180,6 +180,19 @@ class Journal:
             nodes.append(node)
         return nodes
 
+    def any_checked(self):
+        return self.db.execute("SELECT 1 FROM nodes WHERE checked = 1").fetchone() is not None
+
+    def tick_all_at_first(self):
+        """Before anything was ever ticked or backed up, tick everything: people want all of
+        it, and with nothing ticked Start has nothing to do. Returns True when it did."""
+        used = self.db.execute("SELECT 1 FROM tasks").fetchone()
+        if used or self.any_checked():
+            return False
+        count = self.db.execute("UPDATE nodes SET checked = 1").rowcount
+        self.db.commit()
+        return count > 0
+
     def set_checked(self, node_ids, checked):
         self.db.executemany(
             "UPDATE nodes SET checked = ? WHERE id = ?",

@@ -139,7 +139,7 @@ de Fusion; el menú de la parte superior del panel (también en *Ajustes*) lo ca
 1. **Carpeta de destino**: adónde va la copia (un disco local con mucho espacio).
 2. **Hacer inventario**: enumera cada hub, proyecto y carpeta con su número de diseños, planos y
    versiones. No se abre ni se descarga nada.
-3. **Marca** lo que quieras guardar. Elige cuántas versiones conservar para todos los proyectos
+3. **Marca** lo que quieras guardar (la primera vez, todo está marcado). Elige cuántas versiones conservar para todos los proyectos
    (*solo la última*, *últimas N*, *todas*) y cámbialo por proyecto en el árbol.
 
    <img src="docs/images/panel-selection.png" width="420" alt="Árbol de selección con las versiones por proyecto">
