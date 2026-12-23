@@ -264,7 +264,7 @@ werden die Namen von Hubs, Projekten, Ordnern und Dateien, der Zielordner und Ih
 Windows-Benutzername durch Codes ersetzt.
 
 Technische Details (geschriebene Dateien, Entwicklung) stehen in der
-[englischen README](README.md#files-it-writes).
+[englischen README](docs/GUIDE.md#files-it-writes).
 
 ## Das Projekt unterstützen
 

@@ -253,7 +253,7 @@ proyectos, carpetas y archivos, la carpeta de destino y tu nombre de usuario de 
 sustituyen por códigos.
 
 Los detalles técnicos (archivos que escribe, desarrollo) están en el
-[README en inglés](README.md#files-it-writes).
+[README en inglés](docs/GUIDE.md#files-it-writes).
 
 ## Apoya el proyecto
 

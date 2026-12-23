@@ -250,7 +250,7 @@ Com **Ocultar os nomes** (padrão), os nomes de hubs, projetos, pastas e arquivo
 destino e seu nome de usuário do Windows são substituídos por códigos.
 
 Os detalhes técnicos (arquivos gravados, desenvolvimento) estão no
-[README em inglês](README.md#files-it-writes).
+[README em inglês](docs/GUIDE.md#files-it-writes).
 
 ## Apoie o projeto
 

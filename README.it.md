@@ -250,7 +250,7 @@ contatori, i dati di memoria e disco, le versioni e le impostazioni, mai i tuoi 
 esportati. Con **Nascondi i nomi** (predefinito) i nomi di hub, progetti, cartelle e file, la
 cartella di destinazione e il tuo nome utente di Windows vengono sostituiti da codici.
 
-I dettagli tecnici (file scritti, sviluppo) sono nel [README inglese](README.md#files-it-writes).
+I dettagli tecnici (file scritti, sviluppo) sono nel [README inglese](docs/GUIDE.md#files-it-writes).
 
 ## Sostieni il progetto
 

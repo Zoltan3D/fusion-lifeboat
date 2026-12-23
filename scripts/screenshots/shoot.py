@@ -25,7 +25,7 @@ def main(data_dir, out):
     os.makedirs(out, exist_ok=True)
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path="/usr/bin/google-chrome")
-        page = browser.new_page(viewport={"width": 520, "height": 900}, device_scale_factor=2)
+        page = browser.new_page(viewport={"width": 520, "height": 1500}, device_scale_factor=2)
         page.add_init_script(stub)
         page.goto("file://" + PAGE)
         page.wait_for_timeout(600)
@@ -46,24 +46,23 @@ def main(data_dir, out):
                     const el = id ? document.getElementById(id)
                                   : document.querySelectorAll('section')[i];
                     const r = el.getBoundingClientRect();
-                    return {x: 0, y: r.top + window.scrollY - 8, width: 520, height: r.height + 16};
+                    return {x: 0, y: r.top - 8, width: 520, height: r.height + 16};
                 }""",
                 [element_id, index],
             )
             if height:
                 box["height"] = min(box["height"], height)
-            page.screenshot(path=os.path.join(out, name), clip=box, full_page=True)
+            page.screenshot(path=os.path.join(out, name), clip=box)
 
         # the selection tree, expanded, with a per-project version policy
-        page.evaluate("window.scrollTo(0, 0)")
+        # (the panel hides it while a backup runs)
+        finished = json.load(open(os.path.join(data_dir, "status-finished.json")))
+        show = "s => window.fusionJavaScriptHandler.handle('progress', JSON.stringify(s))"
+        page.evaluate(show, finished)
         page.get_by_role("button", name="Expand").click()
         page.wait_for_timeout(200)
-        section("panel-selection.png", index=1)
+        section("panel-selection.png", index=2)
         # after the backup: problems list with Retry / Skip
-        finished = json.load(open(os.path.join(data_dir, "status-finished.json")))
-        page.evaluate(
-            "s => window.fusionJavaScriptHandler.handle('progress', JSON.stringify(s))", finished
-        )
         page.evaluate("""() => {
             for (const d of document.querySelectorAll('details')) d.open = false;
             document.getElementById('problemsBox').open = true;
