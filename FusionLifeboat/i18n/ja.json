@@ -429,12 +429,19 @@
  "Nothing new to back up.": "新しくバックアップするものはありません。",
  "(without hidden bodies: this Fusion cannot add them to a STEP file)": "（非表示のボディなし：この Fusion では STEP ファイルに追加できません）",
  "Adds the hidden bodies to the STEP files of older versions. Fusion opens each design again: it can take hours.": "以前のバージョンで作成した STEP ファイルに非表示のボディを追加します。Fusion が各デザインを開き直すため、数時間かかることがあります。",
- "Autodesk did not deliver the .f3z of this design with linked designs: open it in Fusion, right-click its linked designs in the browser on the left, choose Get Latest, save it, then Retry": "リンクされたデザインを含むこのデザインの .f3z が Autodesk から届きませんでした：Fusion で開き、左のブラウザでリンクされたデザインを右クリックして最新バージョンを取得（Get Latest）し、保存してから再試行してください",
  "Fusion leaves hidden bodies out of STEP files, and older versions of Fusion Lifeboat did not add them: {n} files to check. Your Fusion archives (.f3d, .f3z) are complete. Only the STEP files are written again, without any email, but Fusion opens each design: it can take hours. You can also do it later, in Tools.": "Fusion は非表示のボディを STEP ファイルに含めず、以前の Fusion Lifeboat もそれを追加していませんでした：確認が必要なファイル {n} 件。Fusion アーカイブ（.f3d、.f3z）は完全です。書き直すのは STEP ファイルだけで、メールは届きませんが、Fusion が各デザインを開くため数時間かかることがあります。後で「ツール」から実行することもできます。",
  "Later": "後で",
  "No STEP file to write again: all are up to date.": "書き直す STEP ファイルはありません：すべて最新です。",
  "Redo": "書き直す",
  "Redo the STEP files": "STEP ファイルを書き直す",
  "Some STEP files may be incomplete": "一部の STEP ファイルが不完全な可能性があります",
- "{n} STEP files to write again": "書き直す STEP ファイル {n} 件"
+ "{n} STEP files to write again": "書き直す STEP ファイル {n} 件",
+ "Autodesk did not deliver the .f3z of this design with linked designs. You can do it by hand: open it in Fusion, File > Export, type f3z, save it in this design's folder of the backup, then press Skip here. If Fusion shows linked designs that are out of date, update them first.": "リンクされたデザインを含むこのデザインの .f3z が Autodesk から届きませんでした。手動で行えます：Fusion で開き、ファイル > エクスポート、種類 f3z を選び、バックアップ内のこのデザインのフォルダーに保存してから、ここで「スキップ」を押してください。リンクされたデザインが最新でないと表示される場合は、先に更新してください。",
+ "Don't redo the others": "残りは書き直さない",
+ "Fusion could not download the last {n} files: it has probably lost its connection to Autodesk. Check your internet connection, then close Fusion (File > Exit) and start it again: the backup continues by itself, and these files are tried again at the end.": "直近の {n} 個のファイルを Fusion がダウンロードできませんでした。Autodesk との接続が切れている可能性があります。インターネット接続を確認し、Fusion を終了（ファイル > 終了）して起動し直してください。バックアップは自動で続き、これらのファイルは最後に再試行されます。",
+ "the .f3z did not come: asked for again": ".f3z が届きませんでした：再度要求しました",
+ "{n} STEP files are still to be written again. The backup does it when it continues. If you prefer, keep the STEP files you already have.": "書き直す STEP ファイルがまだ {n} 件あります。バックアップを続けると書き直されます。今ある STEP ファイルをそのまま残すこともできます。",
+ "{n} STEP files stay as they were.": "{n} 件の STEP ファイルはそのまま残ります。",
+ "{n} files Fusion could not download": "Fusion がダウンロードできなかったファイル {n} 件",
+ "{n} had already failed before and were not tried again.": "{n} 件は以前にも失敗しており、再試行していません。"
 }

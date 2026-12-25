@@ -99,3 +99,9 @@ def test_the_measurements_work_on_a_real_mac():
     assert system["total_mb"] > 2000 and system["pressure"] in (1, 2, 4)
     assert os.path.exists(status.process_exe())
     assert status.disk_free_gb(status.system_drive()) > 0
+
+
+def test_restarting_fusion_is_advised_when_it_frees_enough():
+    # Live case: 96.8 of 112.5 GB committed, 18.9 by Fusion. Without it, 69 %: a restart helps.
+    pc = {"total_mb": 65172, "commit_limit_mb": 115172, "commit_used_mb": 99113}
+    assert status.guard(fusion={"private_mb": 19324}, system=pc)[0] == "restart"

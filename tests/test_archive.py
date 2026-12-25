@@ -126,13 +126,20 @@ def test_a_f3z_that_never_comes_is_a_failure_and_the_rest_is_kept(env, monkeypat
     engine = scanned(root)
     engine.save(linked_f3z=True)
     name = first_design(engine)
-    Cloud(app, monkeypatch, linked=name)
+    cloud = Cloud(app, monkeypatch, linked=name)
     engine.handle("check", {"ids": ["p1"], "checked": True})
     engine.start_run()
     for _ in range(12):
         engine.on_tick()
     engine.cloud[0]["since"] -= fe.CLOUD_TIMEOUT + 1
+    for _ in range(3):
+        engine.on_tick()
+    assert len(cloud.asked) == 2  # a second try, alone, the document left open
+    again = app.opened[-1]
+    assert not again.closed and cloud.asked[1] != cloud.asked[0]
+    engine.cloud[0]["since"] -= fe.CLOUD_TIMEOUT + 1
     drive(engine)
+    assert again.closed and not os.path.exists(cloud.asked[1])
     assert engine.journal.counts(engine.plan)["failed"] == 1
     assert "did not deliver" in engine.journal.problems(engine.plan)[0]["error"]
     assert name + ".step" in names_on_disk(root)
@@ -207,3 +214,38 @@ def test_autodesk_is_not_asked_before_the_user_agrees(env, monkeypatch, tell):  
     cloud.deliver()
     drive(engine)
     assert name + ".f3z" in names_on_disk(root) and engine.status()["held"] == 0
+
+
+def test_the_second_try_can_work_and_closes_the_document(env, monkeypatch):  # noqa: F811
+    app, root = env
+    engine = scanned(root)
+    engine.save(linked_f3z=True)
+    name = first_design(engine)
+    cloud = Cloud(app, monkeypatch, linked=name)
+    engine.handle("check", {"ids": ["p1"], "checked": True})
+    engine.start_run()
+    for _ in range(12):
+        engine.on_tick()
+    engine.cloud[0]["since"] -= fe.CLOUD_TIMEOUT + 1
+    for _ in range(3):
+        engine.on_tick()
+    cloud.deliver()
+    drive(engine)
+    assert name + ".f3z" in names_on_disk(root) and all(d.closed for d in app.opened)
+    assert engine.journal.counts(engine.plan)["failed"] == 0
+
+
+def test_stop_during_the_second_try_closes_the_document(env, monkeypatch):  # noqa: F811
+    app, root = env
+    engine = scanned(root)
+    engine.save(linked_f3z=True)
+    Cloud(app, monkeypatch, linked=first_design(engine))
+    engine.handle("check", {"ids": ["p1"], "checked": True})
+    engine.start_run()
+    for _ in range(12):
+        engine.on_tick()
+    engine.cloud[0]["since"] -= fe.CLOUD_TIMEOUT + 1
+    for _ in range(3):
+        engine.on_tick()
+    engine.handle("stop", {})
+    assert all(d.closed for d in app.opened)

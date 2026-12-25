@@ -249,6 +249,10 @@ def output_exists(folder, name, fmt_key):
     return os.path.exists(f"{base}.{fmt_key}")
 
 
+def task_key(task):
+    return (task["file_id"], task["version"])
+
+
 def arrived_f3z(folder, design_name=""):
     """The finished .f3z in a request's folder, or None while it is on its way."""
     try:
@@ -559,6 +563,7 @@ class Engine:
         self.cloud, self.asked, self.audit = [], None, None  # see request_f3z()
         self.cloud_count = self.cloud_lost = self.cloud_received = 0
         self.cloud_broken = ""
+        self.second_try = set()  # .f3z that never came once: asked for again, see request_f3z()
         self.held = False
         self.written_names = {}  # folder -> [(name on disk, file id)], during an inventory
         self.timer = None
@@ -1258,7 +1263,8 @@ class Engine:
         if not verdict:
             return False
         action, message = verdict
-        if action == "restart" and not self.files_this_session:
+        used = (lbstatus.process_memory() or {}).get("private_mb") or 0
+        if action == "restart" and not self.files_this_session and used < 6 * 1024:
             # Nothing exported since Fusion started: a Fusion restart cannot help. Pause
             # instead of asking for restarts in a loop (seen when Windows itself was full).
             self.pause(
@@ -1304,14 +1310,17 @@ class Engine:
             self.trace.current = None
             return result
         finally:
-            if doc is not None:
-                try:
-                    doc.close(False)  # never save anything in the user's cloud
-                except Exception:
-                    self.log(
-                        "WARN", label, lifeboat.i18n.join(tr("could not close it:"), last_line())
-                    )
+            if doc is not None and self.asked and self.asked["keep_open"]:
+                self.asked["doc"] = doc  # closed by end_cloud_job()
+            elif doc is not None:
+                self.close_document(doc, label)
             doc = None
+
+    def close_document(self, doc, label):
+        try:
+            doc.close(False)  # never save anything in the user's cloud
+        except Exception:
+            self.log("WARN", label, lifeboat.i18n.join(tr("could not close it:"), last_line()))
 
     def export_open(self, doc, data_file, folder, task, keys, status, visible):
         """Write the formats of an open document. A design that uses others gets a .f3z,
@@ -1337,7 +1346,7 @@ class Engine:
                 linked = True
         if linked and self.may_ask_autodesk():
             status("linked designs")
-            self.asked = self.request_f3z(doc, folder, name)
+            self.asked = self.request_f3z(doc, folder, name, task_key(task) in self.second_try)
         elif linked:
             self.held = True
             notes.append(tr("(.f3z with its linked designs: waiting for your OK)"))
@@ -1359,11 +1368,15 @@ class Engine:
         self.journal.release_held()
         self.start_run()
 
-    def request_f3z(self, doc, folder, name):
+    def request_f3z(self, doc, folder, name, again=False):
         """Ask Fusion for a real .f3z, as File > Export does. The API has no call for it: this
         text command exports the active document. Autodesk packs it in its cloud and Fusion
         downloads it some seconds or minutes later, the document can be closed meanwhile.
-        (Approach learned from github.com/norbertut/fusion-local-backup, MIT.)"""
+        (Approach learned from github.com/norbertut/fusion-local-backup, MIT.)
+
+        Some designs never arrive although exporting them by hand works. They get a second try
+        that is closer to what a hand does: alone, the document left open until the file is
+        there, and a short path in the temporary folder."""
         if self.cloud_broken:
             raise RuntimeError(self.cloud_broken)
         doc.activate()
@@ -1375,10 +1388,12 @@ class Engine:
         target = os.path.join(
             meta_path_only(self.root, INCOMING_DIR), f"{int(time.time())}-{self.cloud_count}"
         )
+        if again:
+            target = tempfile.mkdtemp(prefix="flb-")
         os.makedirs(target, exist_ok=True)
         self.app.executeTextCommand(f'data.fileExport f3z "{target}"')
         return {"dir": target, "folder": folder, "name": name, "since": time.time(),
-                "design": doc.dataFile.name}  # fmt: skip
+                "design": doc.dataFile.name, "keep_open": again}  # fmt: skip
 
     def poll_cloud(self):
         """Put the .f3z that arrived in place; give up those that never come."""
@@ -1389,7 +1404,8 @@ class Engine:
                 base = os.path.join(job["folder"], job["name"])
                 try:
                     os.makedirs(job["folder"], exist_ok=True)
-                    os.replace(arrived, base + ".f3z")
+                    shutil.move(arrived, base + ".part")  # may come from another disk
+                    os.replace(base + ".part", base + ".f3z")
                 except OSError:
                     continue  # still being written: next time
                 if os.path.exists(base + ".f3d"):  # held only links
@@ -1397,23 +1413,45 @@ class Engine:
                 self.journal.finish(task, ["f3d"])
                 self.cloud_received += 1
                 self.log("OK", label, tr(".f3z with its linked designs"))
+            elif time.time() - job["since"] > CLOUD_TIMEOUT and self.ask_again(job):
+                pass
             elif time.time() - job["since"] > CLOUD_TIMEOUT:
                 error = lifeboat.i18n.english(
                     tr(
-                        "Autodesk did not deliver the .f3z of this design with linked designs: "
-                        "open it in Fusion, right-click its linked designs in the browser on "
-                        "the left, choose Get Latest, save it, then Retry"
+                        "Autodesk did not deliver the .f3z of this design with linked designs. "
+                        "You can do it by hand: open it in Fusion, File > Export, type f3z, save "
+                        "it in this design's folder of the backup, then press Skip here. If "
+                        "Fusion shows linked designs that are out of date, update them first."
                     )
                 )
                 self.journal.fail(task, error)
                 self.log("FAIL", label, lifeboat.i18n.again(error))
-                self.cloud_lost += 1
                 if self.cloud_lost >= CLOUD_PARALLEL and not self.cloud_received:
                     self.cloud_broken = error  # do not wait 10 minutes for each of the others
             else:
                 continue
             self.cloud.remove(job)
-            shutil.rmtree(job["dir"], ignore_errors=True)
+            self.end_cloud_job(job)
+
+    def ask_again(self, job):
+        """A .f3z that never came: put its task back for a second try, once."""
+        key = task_key(job["task"])
+        if key in self.second_try or not self.count_lost():
+            return False
+        self.second_try.add(key)
+        self.journal.release(job["task"])
+        self.log("WARN", job["label"], tr("the .f3z did not come: asked for again"))
+        return True
+
+    def count_lost(self):
+        """Whether Autodesk's packing still seems to work."""
+        self.cloud_lost += 1
+        return self.cloud_lost < CLOUD_PARALLEL or self.cloud_received > 0
+
+    def end_cloud_job(self, job):
+        if job.get("doc"):
+            self.close_document(job.pop("doc"), job["label"])
+        shutil.rmtree(job["dir"], ignore_errors=True)
 
     def wait_for_cloud(self):
         self.message = tr(
@@ -1427,6 +1465,7 @@ class Engine:
     def drop_cloud(self):
         for job in self.cloud:
             self.journal.release(job["task"])
+            self.end_cloud_job(job)
         self.cloud = []
 
     # --- archives written by 0.7.2 and older ----------------------------------------
@@ -1498,10 +1537,11 @@ class Engine:
         if self.check_guard():
             return
         task = self.journal.next_task(self.plan)
-        if self.cloud and (task is None or len(self.cloud) >= CLOUD_PARALLEL):
+        alone = task and task_key(task) in self.second_try or any(j.get("doc") for j in self.cloud)
+        if self.cloud and (task is None or alone or len(self.cloud) >= CLOUD_PARALLEL):
             return self.wait_for_cloud()
         if task is None:
-            return self.finish_run()
+            return None if self.second_pass() else self.finish_run()
         what = os.path.join(task["rel_folder"], task["export_name"])
         label = f"{what}.{task['ext']}" + (
             "" if task["version"] == task["latest"] else f" (v{task['version']})"
@@ -1625,6 +1665,16 @@ class Engine:
         self.log("WAIT" if waiting else "OK" if ok else "FAIL", label, detail)
 
         limit = self.settings()["max_failures_in_a_row"]
+        if self.failures_in_a_row >= limit and lifeboat.journal.is_download_error(error):
+            return self.need_restart(
+                tr(
+                    "Fusion could not download the last {n} files: it has probably lost its "
+                    "connection to Autodesk. Check your internet connection, then close Fusion "
+                    "(File > Exit) and start it again: the backup continues by itself, and these "
+                    "files are tried again at the end.",
+                    n=limit,
+                )
+            )
         if self.failures_in_a_row >= limit:
             return self.pause(
                 tr(
@@ -1656,8 +1706,25 @@ class Engine:
         self.publish(throttle=True)
         adsk.doEvents()
 
+    def second_pass(self):
+        """Before finishing, once per run: try the files Fusion could not download again."""
+        run = self.journal.get("run") or {}
+        if run.get("second_pass"):
+            return False
+        self.journal.set("run", {**run, "second_pass": True})
+        count = self.journal.retry_downloads(self.plan)
+        if not count:
+            return False
+        self.log("RUN", tr("retry"), tr("{n} files Fusion could not download", n=count))
+        self.failures_in_a_row = 0
+        self.publish()
+        self.schedule(1.0)
+        return True
+
     def finish_run(self):
         counts = self.journal.counts(self.plan)
+        started = (self.journal.get("run") or {}).get("started") or 0
+        older = self.journal.failed_before(self.plan, started)
         self.journal.set("run", {**(self.journal.get("run") or {}), "state": "finished"})
         self.save(active_root=None)
         self.mode = "idle"
@@ -1669,12 +1736,16 @@ class Engine:
             "quarantine.",
             took=took,
             saved=counts["done"],
-            failed=counts["failed"],
+            failed=counts["failed"] - older,
             quarantined=counts["quarantined"],
         )
         if partial:
             text = join(
                 text, tr("{n} saved only in part (Fusion stopped on one format).", n=partial)
+            )
+        if older:
+            text = join(
+                text, tr("{n} had already failed before and were not tried again.", n=older)
             )
         if problems:
             text = join(text, tr("See the list of problems below: Retry or Skip each."))
@@ -1717,6 +1788,23 @@ class Engine:
             raise UserError(tr("No STEP file to write again: all are up to date."))
         self.log("RUN", "STEP", tr("{n} STEP files to write again", n=count))
         self.start_run()
+
+    def cancel_steps(self):
+        """Give up writing the STEP files again: the older ones, still on disk, count again."""
+        self.need_root()
+        if self.mode in ("paused", "restart", "countdown"):
+            self.stop_run()
+        if self.mode != "idle":
+            raise UserError(tr("Pause or stop first."))
+
+        def exists(rel_folder, name):
+            return output_exists(os.path.join(self.root, rel_folder), name, "step")
+
+        count = self.journal.cancel_steps(exists)
+        self.journal.set("steps_later", True)
+        self.message = tr("{n} STEP files stay as they were.", n=count)
+        self.log("RUN", "STEP", self.message)
+        self.publish()
 
     def skip(self, keys, undo=False):
         """Skip: never export these file versions again (what is written stays). Undo puts
@@ -1775,6 +1863,8 @@ class Engine:
         status["held"] = self.journal.held() if self.journal else 0
         idle = self.mode == "idle" and self.journal and self.journal.get("scanned_at")
         status["old_steps"] = self.old_steps() if idle else 0
+        busy = self.mode in ("running", "scanning", "previews")
+        status["steps_pending"] = self.journal.pending_steps() if self.journal and not busy else 0
         status["steps_later"] = bool(self.journal and self.journal.get("steps_later"))
         if self.mode == "previews":
             p = self.previews
@@ -2053,6 +2143,8 @@ class Engine:
             self.fetch_linked()
         elif action == "redo_steps":
             self.redo_steps()
+        elif action == "cancel_steps":
+            self.cancel_steps()
         elif action == "steps_later":  # the button in Tools stays
             self.need_root()
             self.journal.set("steps_later", True)

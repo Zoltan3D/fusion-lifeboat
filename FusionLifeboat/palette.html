@@ -185,6 +185,10 @@
   <div class="row" style="margin-top:8px"><button class="primary" id="stepsGo" data-t>Redo the STEP files</button>
     <button id="stepsLater" data-t>Later</button></div>
 </section>
+<section id="stepsLeft" style="display:none">
+  <div id="stepsLeftText"></div>
+  <div class="row" style="margin-top:8px"><button id="stepsCancel" data-t>Don't redo the others</button></div>
+</section>
 <div id="error"></div>
 
 <section class="setup">
@@ -853,6 +857,9 @@ function renderStatus() {
   $("stepsBox").style.display = old && !s.steps_later ? "" : "none";
   $("stepsText").textContent = t("Fusion leaves hidden bodies out of STEP files, and older versions of Fusion Lifeboat did not add them: {n} files to check. Your Fusion archives (.f3d, .f3z) are complete. Only the STEP files are written again, without any email, but Fusion opens each design: it can take hours. You can also do it later, in Tools.", { n: old });
   $("btnSteps").disabled = !old;
+  const left = busy ? 0 : s.steps_pending || 0;
+  $("stepsLeft").style.display = left ? "" : "none";
+  $("stepsLeftText").textContent = t("{n} STEP files are still to be written again. The backup does it when it continues. If you prefer, keep the STEP files you already have.", { n: left });
   $("btnStart").disabled = !hasRoot || busy || halted || !(snap && snap.scanned_at);
   $("btnPause").disabled = !(phase === "running" || phase === "countdown");
   $("btnResume").disabled = !halted;
@@ -965,6 +972,7 @@ $("heldGo").onclick = () => {
   send("fetch_linked");
 };
 $("stepsGo").onclick = $("btnSteps").onclick = () => send("redo_steps");
+$("stepsCancel").onclick = () => send("cancel_steps");
 $("stepsLater").onclick = () => send("steps_later");
 $("warnCancel").onclick = () => { $("warnOverlay").style.display = "none"; };
 $("warnGo").onclick = () => {

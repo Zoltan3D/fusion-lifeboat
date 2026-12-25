@@ -16,7 +16,15 @@ the change) are credited at the end of their line as `(#N, thanks @handle)`.
   Thanks to Woodcat64 for the report.
 - **Backups made by older versions:** the panel offers "Redo the STEP files" (also in Tools). Only
   the STEP files are written again, but Fusion opens each design, so you choose when.
-- When Autodesk does not deliver a .f3z, the message now says how to update the linked designs.
+- "Redo the STEP files" can be given up on the way: the STEP files you already have are kept.
+- **Files Fusion could not download are tried again by themselves**, at the end of the backup and at
+  the next Start. When several fail in a row, the panel asks to restart Fusion, which has most
+  likely lost its connection to Autodesk.
+- **Memory:** the panel asks to restart Fusion when that frees enough memory, instead of blaming the
+  other programs.
+- A .f3z that Autodesk does not deliver is asked for a second time in another way. If it still does
+  not come, the message says how to export it by hand.
+- At the end of a backup, failures of earlier backups are counted apart from the new ones.
 - Fixed: a few words stayed in English during the inventory, whatever the language.
 
 ## [0.8.2] - 2026-12-23

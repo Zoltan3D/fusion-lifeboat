@@ -74,6 +74,18 @@ def format_names(keys, translate=False):
     return ", ".join(tr(n) if translate else n for n in names)
 
 
+def is_download_error(error):
+    """Fusion could not fetch a file (error 3, whatever the language): most often its
+    connection to the cloud, not the design. Trying again costs a few seconds."""
+    error = str(error or "")
+    return error.startswith("RuntimeError: 3 : ") or "the download failed" in error
+
+
+def download_failed(row):
+    nothing_written = not json.loads(row["done"] or "[]")
+    return row["state"] == "failed" and nothing_written and is_download_error(row["error"])
+
+
 class Journal:
     def __init__(self, path):
         self.path = path
@@ -262,7 +274,7 @@ class Journal:
         rows = {
             (r["file_id"], r["version"]): r
             for r in self.db.execute(
-                "SELECT file_id, version, state, done, dropped, user_skip FROM tasks"
+                "SELECT file_id, version, state, error, done, dropped, user_skip FROM tasks"
             )
         }
         result = dict.fromkeys(STATES, 0)
@@ -301,8 +313,8 @@ class Journal:
             return "done"  # also when Fusion stopped on a format: that one is given up
         if row["state"] in ("quarantined", "failed"):
             # NOT retried by a new run: one corrupt design made Fusion grow by 18 GB on every
-            # attempt. Only "Retry" brings them back.
-            return row["state"]
+            # attempt. Only "Retry" brings them back, except when only the download failed.
+            return "todo" if download_failed(row) else row["state"]
         return "todo"
 
     def sibling_folders(self):
@@ -572,6 +584,53 @@ class Journal:
             )
         self.db.commit()
         return len(keys)
+
+    def _step_only(self):
+        """Tasks with nothing left to write but a STEP file: put back by redo_steps()."""
+        rows = self.db.execute(
+            "SELECT * FROM tasks WHERE state IN ('todo', 'skipped') AND user_skip = 0"
+            " AND step_full = 0 AND done != '[]'"
+        ).fetchall()
+        for r in rows:
+            missing = set(json.loads(r["wanted"] or "[]")) - set(json.loads(r["done"]))
+            if missing - set(json.loads(r["dropped"] or "[]")) == {"step"}:
+                yield r
+
+    def pending_steps(self):
+        return sum(1 for r in self._step_only() if r["state"] == "todo")
+
+    def cancel_steps(self, exists):
+        """The opposite of redo_steps(), for the files not written again yet."""
+        count = 0
+        for r in list(self._step_only()):
+            if not exists(r["rel_folder"], r["export_name"]):
+                continue
+            held = "f3d" in json.loads(r["dropped"] or "[]")
+            done = sorted({*json.loads(r["done"]), "step"})
+            self.db.execute(
+                "UPDATE tasks SET state = 'done', done = ?, error = ? WHERE file_id = ?"
+                " AND version = ?",
+                (json.dumps(done), "held" if held else None, r["file_id"], r["version"]),
+            )
+            count += 1
+        self.db.commit()
+        return count
+
+    def retry_downloads(self, plan):
+        rows = self.db.execute(
+            "SELECT * FROM tasks WHERE plan = ? AND state = 'failed' AND user_skip = 0", (plan,)
+        ).fetchall()
+        keys = [(r["file_id"], r["version"]) for r in rows if download_failed(r)]
+        for i in range(0, len(keys), 200):  # SQLite limits the length of a condition
+            self.retry(plan, keys[i : i + 200])
+        return len(keys)
+
+    def failed_before(self, plan, started):
+        """Failures of an earlier run that this one did not try again."""
+        return self.db.execute(
+            "SELECT COUNT(*) FROM tasks WHERE plan = ? AND state = 'failed' AND finished < ?",
+            (plan, started),
+        ).fetchone()[0]
 
     def fail(self, task, error, written=()):
         now = time.time()

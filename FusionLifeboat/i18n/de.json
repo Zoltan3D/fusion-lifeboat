@@ -429,12 +429,19 @@
  "Nothing new to back up.": "Nichts Neues zu sichern.",
  "(without hidden bodies: this Fusion cannot add them to a STEP file)": "(ohne ausgeblendete Körper: Dieses Fusion kann sie nicht in eine STEP-Datei aufnehmen)",
  "Adds the hidden bodies to the STEP files of older versions. Fusion opens each design again: it can take hours.": "Ergänzt die ausgeblendeten Körper in den STEP-Dateien älterer Versionen. Fusion öffnet jedes Design erneut: Das kann Stunden dauern.",
- "Autodesk did not deliver the .f3z of this design with linked designs: open it in Fusion, right-click its linked designs in the browser on the left, choose Get Latest, save it, then Retry": "Autodesk hat die .f3z dieses Designs mit verknüpften Designs nicht geliefert: in Fusion öffnen, im Browser links mit der rechten Maustaste auf die verknüpften Designs klicken, die neueste Version abrufen (Get Latest), speichern, dann Wiederholen",
  "Fusion leaves hidden bodies out of STEP files, and older versions of Fusion Lifeboat did not add them: {n} files to check. Your Fusion archives (.f3d, .f3z) are complete. Only the STEP files are written again, without any email, but Fusion opens each design: it can take hours. You can also do it later, in Tools.": "Fusion lässt ausgeblendete Körper in STEP-Dateien weg, und ältere Versionen von Fusion Lifeboat haben sie nicht ergänzt: {n} Dateien zu prüfen. Ihre Fusion-Archive (.f3d, .f3z) sind vollständig. Nur die STEP-Dateien werden neu geschrieben, ohne E-Mails, aber Fusion öffnet jedes Design: Das kann Stunden dauern. Sie können es auch später unter Werkzeuge tun.",
  "Later": "Später",
  "No STEP file to write again: all are up to date.": "Keine STEP-Datei neu zu schreiben: Alle sind aktuell.",
  "Redo": "Neu schreiben",
  "Redo the STEP files": "STEP-Dateien neu schreiben",
  "Some STEP files may be incomplete": "Einige STEP-Dateien sind möglicherweise unvollständig",
- "{n} STEP files to write again": "{n} STEP-Dateien neu zu schreiben"
+ "{n} STEP files to write again": "{n} STEP-Dateien neu zu schreiben",
+ "Autodesk did not deliver the .f3z of this design with linked designs. You can do it by hand: open it in Fusion, File > Export, type f3z, save it in this design's folder of the backup, then press Skip here. If Fusion shows linked designs that are out of date, update them first.": "Autodesk hat die .f3z dieses Designs mit verknüpften Designs nicht geliefert. Sie können es von Hand tun: in Fusion öffnen, Datei > Exportieren, Typ f3z, im Ordner dieses Designs in der Sicherung speichern, dann hier auf Überspringen klicken. Wenn Fusion veraltete verknüpfte Designs anzeigt, aktualisieren Sie diese zuerst.",
+ "Don't redo the others": "Die übrigen nicht neu schreiben",
+ "Fusion could not download the last {n} files: it has probably lost its connection to Autodesk. Check your internet connection, then close Fusion (File > Exit) and start it again: the backup continues by itself, and these files are tried again at the end.": "Fusion konnte die letzten {n} Dateien nicht herunterladen: Wahrscheinlich ist die Verbindung zu Autodesk verloren gegangen. Prüfen Sie Ihre Internetverbindung, schließen Sie dann Fusion (Datei > Beenden) und starten Sie es neu: Die Sicherung geht von selbst weiter, und diese Dateien werden am Ende erneut versucht.",
+ "the .f3z did not come: asked for again": "die .f3z ist nicht angekommen: erneut angefordert",
+ "{n} STEP files are still to be written again. The backup does it when it continues. If you prefer, keep the STEP files you already have.": "{n} STEP-Dateien sind noch neu zu schreiben. Die Sicherung erledigt das, wenn sie weiterläuft. Sie können auch die vorhandenen STEP-Dateien behalten.",
+ "{n} STEP files stay as they were.": "{n} STEP-Dateien bleiben, wie sie sind.",
+ "{n} files Fusion could not download": "{n} Dateien, die Fusion nicht herunterladen konnte",
+ "{n} had already failed before and were not tried again.": "{n} waren schon früher fehlgeschlagen und wurden nicht erneut versucht."
 }

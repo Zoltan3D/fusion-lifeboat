@@ -379,7 +379,9 @@ def guard(
         pct = 100.0 * system["commit_used_mb"] / system["commit_limit_mb"]
         if pct > max_commit_pct:
             others_gb = (system["commit_used_mb"] - (private_mb or 0)) / 1024
-            if private_mb and private_mb < 0.25 * system["commit_used_mb"]:
+            without = system["commit_used_mb"] - (private_mb or 0)
+            enough = 100.0 * without / system["commit_limit_mb"] < max_commit_pct - 10
+            if private_mb and private_mb < 0.25 * system["commit_used_mb"] and not enough:
                 # Fusion holds little of it: restarting Fusion would not help.
                 return (
                     "pause",

@@ -136,3 +136,46 @@ def test_the_inventory_message_is_translated(env):  # noqa: F811
         engine.save(language="en")
         engine.apply_language()
     assert os.path.isdir(root)
+
+
+def test_redoing_the_step_files_can_be_cancelled(env):  # noqa: F811
+    _, root = env
+    engine = backed_up(root)
+    as_written_by_0_8_2(engine)
+    engine.handle("redo_steps", {})
+    engine.on_tick()  # one of the two is written
+    engine.handle("pause", {})
+    assert engine.status()["steps_pending"] == 1
+    engine.handle("cancel_steps", {})
+    assert engine.mode == "idle" and engine.status()["steps_pending"] == 0
+    engine.start_run()
+    assert engine.outcome["kind"] == "uptodate"  # nothing opened again
+    assert engine.status()["old_steps"] == 1  # and it can still be done later
+
+
+def test_cancelling_keeps_a_design_waiting_for_the_ok(env, monkeypatch):  # noqa: F811
+    app, root = env
+    engine = scanned(root)
+    Cloud(app, monkeypatch, linked=first_design(engine))
+    engine.handle("check", {"ids": ["p1"], "checked": True})
+    engine.start_run()
+    drive(engine)
+    as_written_by_0_8_2(engine)
+    engine.handle("redo_steps", {})
+    engine.handle("pause", {})
+    engine.handle("cancel_steps", {})
+    assert engine.status()["held"] == 1
+
+
+def test_a_step_file_that_is_gone_is_not_called_saved(env):  # noqa: F811
+    _, root = env
+    engine = backed_up(root)
+    as_written_by_0_8_2(engine)
+    engine.handle("redo_steps", {})
+    engine.handle("pause", {})
+    for folder, _, files in os.walk(root):
+        for name in files:
+            if name.endswith(".step"):
+                os.remove(os.path.join(folder, name))
+    engine.handle("cancel_steps", {})
+    assert engine.status()["steps_pending"] == 2
