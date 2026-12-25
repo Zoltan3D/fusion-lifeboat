@@ -26,6 +26,9 @@ EXTRA = [
     "opening", "download", "Fusion archive", "STEP", "sketch DXF", "PDF", "DWG",
     "open", "export", "close", "linked designs",
     "the DXF export of sketch '{sketch}' failed", "version {version} not found in the cloud",
+    # up to 0.8.2, still in the journals of existing backups
+    "Autodesk did not deliver the .f3z of this design with linked designs: "
+    "open it in Fusion, update its links, save it, then Retry",
 ]  # fmt: skip
 
 

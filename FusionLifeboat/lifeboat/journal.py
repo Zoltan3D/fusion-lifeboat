@@ -57,10 +57,12 @@ JOURNAL_FILE = "journal.sqlite"
 #              what Fusion was doing
 #   dropped    formats given up because Fusion stopped while writing them; the rest is kept
 #   user_skip  1 = you chose Skip: never exported again, not listed as a problem
+#   step_full  1 = the STEP file was written by 0.8.3 or later, hidden bodies included
 MIGRATIONS = (
     ("step", "TEXT"),
     ("dropped", "TEXT DEFAULT '[]'"),
     ("user_skip", "INTEGER DEFAULT 0"),
+    ("step_full", "INTEGER DEFAULT 0"),
 )
 CLOUD_STEP = "cloud"  # waiting for the .f3z Autodesk packs, the document is closed already
 FORMAT_NAMES = {"f3d": "Fusion archive", "step": "STEP", "dxf": "sketch DXF", "pdf": "PDF",
@@ -530,6 +532,46 @@ class Journal:
             (task["file_id"], task["version"]),
         )
         self.db.commit()
+
+    # --- STEP files written by 0.8.2 and older: Fusion left the hidden bodies out ---
+
+    def mark_step_full(self, task):
+        self.db.execute(
+            "UPDATE tasks SET step_full = 1 WHERE file_id = ? AND version = ?",
+            (task["file_id"], task["version"]),
+        )
+        self.db.commit()
+
+    def old_steps(self, wanted_for):
+        """[(file_id, version)] of what is ticked and has a STEP file that may lack hidden
+        bodies. Those Fusion stopped on are left alone: only Retry brings them back."""
+        rows = {
+            (r["file_id"], r["version"])
+            for r in self.db.execute(
+                "SELECT file_id, version, done FROM tasks WHERE state = 'done' AND step_full = 0"
+                " AND user_skip = 0 AND (COALESCE(dropped, '[]') = '[]' OR error = 'held')"
+            )
+            if "step" in json.loads(r["done"] or "[]")
+        }
+        if not rows:
+            return []
+        return [
+            (f["file_id"], version)
+            for f, version, _folder, _name, keys in self._wanted(wanted_for)
+            if "step" in keys and (f["file_id"], version) in rows
+        ]
+
+    def redo_steps(self, wanted_for):
+        """The next Start writes these STEP files again, and nothing else. Returns how many."""
+        keys = self.old_steps(wanted_for)
+        for file_id, version in keys:
+            self.forget({"file_id": file_id, "version": version}, "step")
+            self.db.execute(
+                "UPDATE tasks SET state = 'todo', crashes = 0 WHERE file_id = ? AND version = ?",
+                (file_id, version),
+            )
+        self.db.commit()
+        return len(keys)
 
     def fail(self, task, error, written=()):
         now = time.time()

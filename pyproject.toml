@@ -1,6 +1,6 @@
 [project]
 name = "fusion-lifeboat"
-version = "0.8.2"  # must match FusionLifeboat/FusionLifeboat.manifest; checked by scripts/check-version.sh
+version = "0.8.3"  # must match FusionLifeboat/FusionLifeboat.manifest; checked by scripts/check-version.sh
 description = "Fusion add-in: reliable bulk backup of designs and drawings"
 license = "GPL-3.0-or-later"
 requires-python = ">=3.12"

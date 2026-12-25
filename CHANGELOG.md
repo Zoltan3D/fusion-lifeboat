@@ -9,6 +9,16 @@ the change) are credited at the end of their line as `(#N, thanks @handle)`.
 
 ## [Unreleased]
 
+## [0.8.3] - unreleased
+
+- **STEP files now include hidden bodies and components.** Fusion leaves them out unless told
+  otherwise, so a STEP file could be incomplete. The Fusion archives always had everything.
+  Thanks to Woodcat64 for the report.
+- **Backups made by older versions:** the panel offers "Redo the STEP files" (also in Tools). Only
+  the STEP files are written again, but Fusion opens each design, so you choose when.
+- When Autodesk does not deliver a .f3z, the message now says how to update the linked designs.
+- Fixed: a few words stayed in English during the inventory, whatever the language.
+
 ## [0.8.2] - 2026-12-23
 
 - Fixed on macOS: with many designs, the Catalog cut off the previews and hid the names. Thanks to

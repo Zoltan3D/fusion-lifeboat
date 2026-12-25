@@ -426,5 +426,15 @@
  "{n} files have a problem: Retry or Skip each in the list below.": "{n} 件のファイルに問題があります。下の一覧で、それぞれ再試行またはスキップしてください。",
  "Everything is ticked: untick what you don't want.": "すべてにチェックが入っています。不要なものはチェックを外してください。",
  "{n} files to back up.": "バックアップするファイル：{n} 件。",
- "Nothing new to back up.": "新しくバックアップするものはありません。"
+ "Nothing new to back up.": "新しくバックアップするものはありません。",
+ "(without hidden bodies: this Fusion cannot add them to a STEP file)": "（非表示のボディなし：この Fusion では STEP ファイルに追加できません）",
+ "Adds the hidden bodies to the STEP files of older versions. Fusion opens each design again: it can take hours.": "以前のバージョンで作成した STEP ファイルに非表示のボディを追加します。Fusion が各デザインを開き直すため、数時間かかることがあります。",
+ "Autodesk did not deliver the .f3z of this design with linked designs: open it in Fusion, right-click its linked designs in the browser on the left, choose Get Latest, save it, then Retry": "リンクされたデザインを含むこのデザインの .f3z が Autodesk から届きませんでした：Fusion で開き、左のブラウザでリンクされたデザインを右クリックして最新バージョンを取得（Get Latest）し、保存してから再試行してください",
+ "Fusion leaves hidden bodies out of STEP files, and older versions of Fusion Lifeboat did not add them: {n} files to check. Your Fusion archives (.f3d, .f3z) are complete. Only the STEP files are written again, without any email, but Fusion opens each design: it can take hours. You can also do it later, in Tools.": "Fusion は非表示のボディを STEP ファイルに含めず、以前の Fusion Lifeboat もそれを追加していませんでした：確認が必要なファイル {n} 件。Fusion アーカイブ（.f3d、.f3z）は完全です。書き直すのは STEP ファイルだけで、メールは届きませんが、Fusion が各デザインを開くため数時間かかることがあります。後で「ツール」から実行することもできます。",
+ "Later": "後で",
+ "No STEP file to write again: all are up to date.": "書き直す STEP ファイルはありません：すべて最新です。",
+ "Redo": "書き直す",
+ "Redo the STEP files": "STEP ファイルを書き直す",
+ "Some STEP files may be incomplete": "一部の STEP ファイルが不完全な可能性があります",
+ "{n} STEP files to write again": "書き直す STEP ファイル {n} 件"
 }

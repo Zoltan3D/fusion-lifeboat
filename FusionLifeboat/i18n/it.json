@@ -426,5 +426,15 @@
  "{n} files have a problem: Retry or Skip each in the list below.": "{n} file hanno un problema: riprova o salta ciascuno nell'elenco qui sotto.",
  "Everything is ticked: untick what you don't want.": "Tutto è selezionato: deseleziona ciò che non vuoi.",
  "{n} files to back up.": "{n} file da salvare.",
- "Nothing new to back up.": "Nulla di nuovo da salvare."
+ "Nothing new to back up.": "Nulla di nuovo da salvare.",
+ "(without hidden bodies: this Fusion cannot add them to a STEP file)": "(senza i corpi nascosti: questo Fusion non può aggiungerli a un file STEP)",
+ "Adds the hidden bodies to the STEP files of older versions. Fusion opens each design again: it can take hours.": "Aggiunge i corpi nascosti ai file STEP delle versioni precedenti. Fusion riapre ogni design: può richiedere ore.",
+ "Autodesk did not deliver the .f3z of this design with linked designs: open it in Fusion, right-click its linked designs in the browser on the left, choose Get Latest, save it, then Retry": "Autodesk non ha fornito il .f3z di questo design con design collegati: aprilo in Fusion, fai clic destro sui design collegati nel browser a sinistra, scegli di ottenere l'ultima versione (Get Latest), salvalo, poi Riprova",
+ "Fusion leaves hidden bodies out of STEP files, and older versions of Fusion Lifeboat did not add them: {n} files to check. Your Fusion archives (.f3d, .f3z) are complete. Only the STEP files are written again, without any email, but Fusion opens each design: it can take hours. You can also do it later, in Tools.": "Fusion esclude i corpi nascosti dai file STEP, e le versioni precedenti di Fusion Lifeboat non li aggiungevano: {n} file da verificare. I tuoi archivi Fusion (.f3d, .f3z) sono completi. Vengono riscritti solo i file STEP, senza alcuna email, ma Fusion apre ogni design: può richiedere ore. Puoi farlo anche più tardi, in Strumenti.",
+ "Later": "Più tardi",
+ "No STEP file to write again: all are up to date.": "Nessun file STEP da rifare: sono tutti aggiornati.",
+ "Redo": "Rifai",
+ "Redo the STEP files": "Rifai i file STEP",
+ "Some STEP files may be incomplete": "Alcuni file STEP potrebbero essere incompleti",
+ "{n} STEP files to write again": "{n} file STEP da riscrivere"
 }

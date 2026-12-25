@@ -68,6 +68,8 @@
   #heldBox { border: 2px solid var(--bad); background: #fdecea; color: #1d2430; }
   #heldBox h2 { color: var(--bad); font-size: 16px; text-transform: none; letter-spacing: 0; }
   #heldNormal { color: var(--bad); font-weight: 600; margin: 0 0 8px; }
+  #stepsBox { border: 2px solid var(--warn); background: #fff8ec; color: #1d2430; }
+  #stepsBox h2 { color: var(--warn); text-transform: none; letter-spacing: 0; }
   #warnBox li.alert { color: var(--bad); }
   #error { color: var(--bad); margin: 0 10px; min-height: 0; }
   .log { max-height: 160px; overflow: auto; font-family: Consolas, monospace; font-size: 11px;
@@ -177,6 +179,12 @@
   <details style="margin-top:8px"><summary data-t>More details</summary>
     <div id="heldText" class="small"></div></details>
 </section>
+<section id="stepsBox" style="display:none">
+  <h2 data-t>Some STEP files may be incomplete</h2>
+  <div id="stepsText"></div>
+  <div class="row" style="margin-top:8px"><button class="primary" id="stepsGo" data-t>Redo the STEP files</button>
+    <button id="stepsLater" data-t>Later</button></div>
+</section>
 <div id="error"></div>
 
 <section class="setup">
@@ -264,6 +272,11 @@
       <span class="grow small"><b data-t>Repair missing previews</b><br>
         <span class="muted" data-t>Fetches the missing pictures of your designs. Nothing is exported again.</span></span>
       <button id="btnPreviews" disabled data-t>Repair</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <span class="grow small"><b data-t>Redo the STEP files</b><br>
+        <span class="muted" data-t>Adds the hidden bodies to the STEP files of older versions. Fusion opens each design again: it can take hours.</span></span>
+      <button id="btnSteps" disabled data-t>Redo</button>
     </div>
     <div class="row" style="margin-top:8px">
       <span class="grow small"><b data-t>Browse the backup without Fusion</b><br>
@@ -836,6 +849,10 @@ function renderStatus() {
   $("heldBox").style.display = s.held && !busy && !halted ? "" : "none";
   $("heldTitle").textContent = t("⚠ Autodesk will send you {n} emails", { n: s.held || 0 });
   $("heldText").textContent = t("{n} designs use other designs (linked parts, fixture, machine). Their other formats are saved. Their Fusion archive needs a .f3z, which Autodesk prepares in its cloud, and Autodesk sends an email for each one. Fusion Lifeboat cannot turn these emails off. You need none of them: the files arrive in your backup by themselves. Let them come and delete them all at once at the end: Gmail, for example, groups them into one conversation. Meanwhile, designs open on the screen and Fusion shows its own Job Status window: Fusion Lifeboat cannot prevent that. You can close that window, the backup continues.", { n: s.held || 0 });
+  const old = busy || halted ? 0 : s.old_steps || 0;
+  $("stepsBox").style.display = old && !s.steps_later ? "" : "none";
+  $("stepsText").textContent = t("Fusion leaves hidden bodies out of STEP files, and older versions of Fusion Lifeboat did not add them: {n} files to check. Your Fusion archives (.f3d, .f3z) are complete. Only the STEP files are written again, without any email, but Fusion opens each design: it can take hours. You can also do it later, in Tools.", { n: old });
+  $("btnSteps").disabled = !old;
   $("btnStart").disabled = !hasRoot || busy || halted || !(snap && snap.scanned_at);
   $("btnPause").disabled = !(phase === "running" || phase === "countdown");
   $("btnResume").disabled = !halted;
@@ -947,6 +964,8 @@ $("heldGo").onclick = () => {
   $("sLinked").checked = true;
   send("fetch_linked");
 };
+$("stepsGo").onclick = $("btnSteps").onclick = () => send("redo_steps");
+$("stepsLater").onclick = () => send("steps_later");
 $("warnCancel").onclick = () => { $("warnOverlay").style.display = "none"; };
 $("warnGo").onclick = () => {
   $("warnOverlay").style.display = "none";

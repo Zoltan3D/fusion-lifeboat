@@ -420,6 +420,23 @@ def export_sketches(design, folder, name):
     return len(sketches)
 
 
+def include_hidden(opts):
+    """Fusion leaves hidden bodies and components out of a STEP file unless told otherwise.
+    These options are recent and hardly documented. The class is asked, not the object:
+    setting an unknown attribute on a Fusion object raises nothing. Returns whether both
+    were set."""
+    names = ("isIncludingInvisibleBodies", "isIncludingInvisibleComponents")
+    done = 0
+    for name in names:
+        if hasattr(type(opts), name):
+            try:
+                setattr(opts, name, True)
+                done += 1
+            except Exception:  # this Fusion has the option but refuses it
+                pass
+    return done == len(names)
+
+
 def export_design(design, folder, name, keys, status):
     em = design.exportManager
     written, notes = [], []
@@ -442,10 +459,13 @@ def export_design(design, folder, name, keys, status):
         opts = em.createSTEPExportOptions(
             os.path.join(folder, name + ".step"), design.rootComponent
         )
+        hidden = include_hidden(opts)
         if not em.execute(opts):
             raise RuntimeError(lifeboat.i18n.english(tr("the STEP export failed")))
         written.append("step")
         notes.append(".step")
+        if not hidden:
+            notes.append(tr("(without hidden bodies: this Fusion cannot add them to a STEP file)"))
     if "dxf" in keys:
         status("sketch DXF")
         notes.append(tr("{n} sketch DXF", n=export_sketches(design, folder, name)))
@@ -1381,7 +1401,8 @@ class Engine:
                 error = lifeboat.i18n.english(
                     tr(
                         "Autodesk did not deliver the .f3z of this design with linked designs: "
-                        "open it in Fusion, update its links, save it, then Retry"
+                        "open it in Fusion, right-click its linked designs in the browser on "
+                        "the left, choose Get Latest, save it, then Retry"
                     )
                 )
                 self.journal.fail(task, error)
@@ -1566,6 +1587,8 @@ class Engine:
                 self.cloud.append({**self.asked, "task": task, "label": label, "notes": notes})
             else:
                 self.journal.finish(task, written)
+            if "step" in written:
+                self.journal.mark_step_full(task)
             self.failures_in_a_row = 0
             ok = True
             if (
@@ -1678,6 +1701,23 @@ class Engine:
         )
         self.publish()
 
+    def old_steps(self):
+        """How many STEP files an older version wrote without the hidden bodies."""
+        s = self.settings()
+        return len(self.journal.old_steps(wanted_for(profile_formats(s["profile"], s["custom"]))))
+
+    def redo_steps(self):
+        self.need_root()
+        if self.mode != "idle":
+            raise UserError(tr("Pause or stop first."))
+        s = self.settings()
+        fmt = profile_formats(s["profile"], s["custom"])
+        count = self.journal.redo_steps(wanted_for(fmt))
+        if not count:
+            raise UserError(tr("No STEP file to write again: all are up to date."))
+        self.log("RUN", "STEP", tr("{n} STEP files to write again", n=count))
+        self.start_run()
+
     def skip(self, keys, undo=False):
         """Skip: never export these file versions again (what is written stays). Undo puts
         them back for the next Start or Resume."""
@@ -1701,7 +1741,8 @@ class Engine:
         if self.mode == "scanning":
             c = self.scan_counts
             counts = {}
-            message = f"{self.message} · {c['folders']} folders, {c['files']} files so far"
+            found = tr("{folders} folders, {files} files found so far", **c)
+            message = f"{self.message} · {found}"
         else:
             message = self.message
         spt = self.journal.seconds_per_task(self.plan, self.run_started) if self.plan else None
@@ -1732,6 +1773,9 @@ class Engine:
         pace = self.journal.pace(self.run_started) if self.mode == "running" else (None, 0)
         status["last_saved"], status["saved_hour"] = pace
         status["held"] = self.journal.held() if self.journal else 0
+        idle = self.mode == "idle" and self.journal and self.journal.get("scanned_at")
+        status["old_steps"] = self.old_steps() if idle else 0
+        status["steps_later"] = bool(self.journal and self.journal.get("steps_later"))
         if self.mode == "previews":
             p = self.previews
             done = p.counts["saved"] + p.counts["none"]
@@ -2007,6 +2051,12 @@ class Engine:
             self.start_run()
         elif action == "fetch_linked":
             self.fetch_linked()
+        elif action == "redo_steps":
+            self.redo_steps()
+        elif action == "steps_later":  # the button in Tools stays
+            self.need_root()
+            self.journal.set("steps_later", True)
+            self.publish()
         elif action == "pause":
             self.pause()
         elif action == "dont_resume":

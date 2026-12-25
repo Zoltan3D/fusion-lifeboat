@@ -426,5 +426,15 @@
  "{n} files have a problem: Retry or Skip each in the list below.": "{n} Dateien haben ein Problem: in der Liste unten jeweils erneut versuchen oder überspringen.",
  "Everything is ticked: untick what you don't want.": "Alles ist angehakt: Entfernen Sie den Haken bei dem, was Sie nicht wollen.",
  "{n} files to back up.": "{n} Dateien zu sichern.",
- "Nothing new to back up.": "Nichts Neues zu sichern."
+ "Nothing new to back up.": "Nichts Neues zu sichern.",
+ "(without hidden bodies: this Fusion cannot add them to a STEP file)": "(ohne ausgeblendete Körper: Dieses Fusion kann sie nicht in eine STEP-Datei aufnehmen)",
+ "Adds the hidden bodies to the STEP files of older versions. Fusion opens each design again: it can take hours.": "Ergänzt die ausgeblendeten Körper in den STEP-Dateien älterer Versionen. Fusion öffnet jedes Design erneut: Das kann Stunden dauern.",
+ "Autodesk did not deliver the .f3z of this design with linked designs: open it in Fusion, right-click its linked designs in the browser on the left, choose Get Latest, save it, then Retry": "Autodesk hat die .f3z dieses Designs mit verknüpften Designs nicht geliefert: in Fusion öffnen, im Browser links mit der rechten Maustaste auf die verknüpften Designs klicken, die neueste Version abrufen (Get Latest), speichern, dann Wiederholen",
+ "Fusion leaves hidden bodies out of STEP files, and older versions of Fusion Lifeboat did not add them: {n} files to check. Your Fusion archives (.f3d, .f3z) are complete. Only the STEP files are written again, without any email, but Fusion opens each design: it can take hours. You can also do it later, in Tools.": "Fusion lässt ausgeblendete Körper in STEP-Dateien weg, und ältere Versionen von Fusion Lifeboat haben sie nicht ergänzt: {n} Dateien zu prüfen. Ihre Fusion-Archive (.f3d, .f3z) sind vollständig. Nur die STEP-Dateien werden neu geschrieben, ohne E-Mails, aber Fusion öffnet jedes Design: Das kann Stunden dauern. Sie können es auch später unter Werkzeuge tun.",
+ "Later": "Später",
+ "No STEP file to write again: all are up to date.": "Keine STEP-Datei neu zu schreiben: Alle sind aktuell.",
+ "Redo": "Neu schreiben",
+ "Redo the STEP files": "STEP-Dateien neu schreiben",
+ "Some STEP files may be incomplete": "Einige STEP-Dateien sind möglicherweise unvollständig",
+ "{n} STEP files to write again": "{n} STEP-Dateien neu zu schreiben"
 }
